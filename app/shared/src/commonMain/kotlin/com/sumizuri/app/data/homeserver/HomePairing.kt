@@ -51,7 +51,7 @@ class HomePairing(
             throw SyncProblem(OtherServer, "This computer already syncs with another server.")
         }
         val up = host.start() ?: throw SyncProblem(NotStarted, "The server of this computer could not start.")
-        val account = signedIn ?: enter(up)
+        val account = signedIn?.let { atAddress(it, up) } ?: enter(up)
         val addresses = up.addresses()
         if (addresses.isEmpty()) throw SyncProblem(NoHomeNetwork, "This computer is on no home network.")
         val secret = client.offerPairing(account)
@@ -62,11 +62,19 @@ class HomePairing(
     suspend fun resume() {
         val account = store.account.value ?: return
         if (!isHomeAccount(account)) return
-        if (withContext(Dispatchers.IO) { host.start() } ==
-            null
-        ) {
+        val up = withContext(Dispatchers.IO) { host.start() }
+        if (up == null) {
             AppLog.warn("homeserver", "paired phones cannot sync until the server starts")
+            return
         }
+        atAddress(account, up)
+    }
+
+    // The server takes other ports when another program holds its own, so the account of this computer follows it there.
+    private fun atAddress(account: SyncAccount, up: HomeUp): SyncAccount {
+        if (account.server == up.local) return account
+        AppLog.info("homeserver", "the server of this computer moved to ${up.local}, the account follows it")
+        return account.copy(server = up.local).also(store::save)
     }
 
     private fun isHomeAccount(account: SyncAccount): Boolean =

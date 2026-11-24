@@ -50,7 +50,13 @@ class HomeServer(
     private val lock = Mutex()
     private var process: Process? = null
     private var up: HomeServerUp? = null
-    private val onExit = Thread { process?.destroy() }
+
+    // The app waits for the server to end before it does: a packed app takes its files away as it ends, and a server still running then crashes with nothing to read.
+    private val onExit = Thread {
+        val running = process ?: return@Thread
+        running.destroy()
+        if (!running.waitFor(StopWithinSeconds, TimeUnit.SECONDS)) running.destroyForcibly()
+    }
 
     val available: Boolean get() = jars?.isDirectory == true && java.isFile
 
