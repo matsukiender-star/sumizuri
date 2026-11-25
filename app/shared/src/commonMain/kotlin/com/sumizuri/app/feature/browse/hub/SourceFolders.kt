@@ -1,9 +1,12 @@
 package com.sumizuri.app.feature.browse.hub
 
+import com.sumizuri.app.data.settings.SessionRepository
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.source.repo.SourceCategory
 import com.sumizuri.app.source.repo.categoryOf
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
+import kotlin.random.Random
 
 // Suki: the folders of Browse. A source sits in the folder its repo gave it, unless the person moved it, and a folder of their own that was deleted sends its sources back.
 
@@ -39,7 +42,8 @@ fun folderKeyOf(text: String): FolderKey? = when {
 data class SourceFolder(val key: FolderKey, val name: String?, val sources: List<InstalledSource>)
 
 // Where the repo puts the source, before anything the person moved.
-fun factoryFolderOf(source: InstalledSource): FolderKey = categoryOf(source)?.let { FolderKey.Factory(it) } ?: FolderKey.None
+fun factoryFolderOf(source: InstalledSource): FolderKey =
+    categoryOf(source)?.let { FolderKey.Factory(it) } ?: FolderKey.None
 
 fun folderOf(source: InstalledSource, own: List<OwnFolder>, moved: Map<String, String>): FolderKey {
     val chosen = moved[source.id]?.let(::folderKeyOf)
@@ -71,3 +75,13 @@ fun moved(before: Map<String, String>, sourceId: String, to: FolderKey, factory:
 // What was moved after a folder of the person is deleted: its sources go back to the folder of their repo.
 fun withoutFolder(before: Map<String, String>, folderId: String): Map<String, String> =
     before.filterValues { it != FolderKey.Own(folderId).text() }
+
+// Saving what the person does, the same on a phone, a computer and a TV.
+suspend fun SessionRepository.moveSource(source: InstalledSource, to: FolderKey) =
+    setBrowseFolderOf(moved(browseFolderOf().first(), source.id, to, factoryFolderOf(source)))
+
+suspend fun SessionRepository.addBrowseFolder(name: String): FolderKey {
+    val id = Random.nextLong().toULong().toString(36)
+    setBrowseFolders(browseFolders().first() + OwnFolder(id, name))
+    return FolderKey.Own(id)
+}

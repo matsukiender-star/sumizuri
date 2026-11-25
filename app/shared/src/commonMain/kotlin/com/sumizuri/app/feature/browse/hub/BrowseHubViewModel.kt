@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.random.Random
 
 // The row of shortcuts shows once there are this many sources, or as soon as one is pinned, and holds this many used lately.
 private const val JumpFrom = 6
@@ -65,7 +64,17 @@ class BrowseHubViewModel(
             grouping,
             query,
             combine(removing, openFolder, moving, ::Triple),
-        ) { tab, kind, grouping, query, (removing, folder, move) -> Choices(tab, kind, grouping, query, removing, folder, move) }
+        ) { tab, kind, grouping, query, (removing, folder, move) ->
+            Choices(
+                tab,
+                kind,
+                grouping,
+                query,
+                removing,
+                folder,
+                move,
+            )
+        }
     private val folderSettings = combine(session.browseFolders(), session.browseFolderOf(), ::Pair)
     private val installedWithRepos = combine(sources.installed, repos.repos) { installed, list -> installed to list }
 
@@ -99,16 +108,31 @@ class BrowseHubViewModel(
         val byFolder = choice.grouping == SourceGrouping.Folder
         // By folder, the files on the device keep their own group, and a folder of the person with nothing of the chosen kind is left out.
         val (local, inRepos) = on.partition { LocalSources.isLocal(it.id) }
-        val folders = if (byFolder) foldersOf(inRepos, own, moved).filter { kind == null || it.sources.isNotEmpty() } else emptyList()
+        val folders = if (byFolder) {
+            foldersOf(inRepos, own, moved).filter {
+                kind == null || it.sources.isNotEmpty()
+            }
+        } else {
+            emptyList()
+        }
         val open = folders.firstOrNull { it.key == choice.openFolder }?.takeIf { words.isEmpty() }
-        val device = if (local.isEmpty()) emptyList() else listOf(SourceGroup(DeviceKey, GroupName.Device, local.sortedWith(byName)))
+        val device = if (local.isEmpty()) {
+            emptyList()
+        } else {
+            listOf(
+                SourceGroup(DeviceKey, GroupName.Device, local.sortedWith(byName)),
+            )
+        }
         val groups = when {
             !byFolder -> groupsOf(on, choice.grouping, repoList)
+
             open != null -> listOf(SourceGroup("folder:open", GroupName.Folder(open.key, open.name), open.sources))
+
             // A search shows every source that matches, under the name of its folder, so none stays hidden in a closed one.
             words.isNotEmpty() -> folders.filter { it.sources.isNotEmpty() }.map {
                 SourceGroup("folder:${it.key.text()}", GroupName.Folder(it.key, it.name), it.sources)
             } + device
+
             else -> device
         }
         BrowseHubState(
@@ -165,16 +189,10 @@ class BrowseHubViewModel(
 
     fun onMove(source: InstalledSource, to: FolderKey) {
         moving.value = null
-        viewModelScope.launch {
-            session.setBrowseFolderOf(moved(session.browseFolderOf().first(), source.id, to, factoryFolderOf(source)))
-        }
+        viewModelScope.launch { session.moveSource(source, to) }
     }
 
-    suspend fun createFolder(name: String): FolderKey {
-        val id = Random.nextLong().toULong().toString(36)
-        session.setBrowseFolders(session.browseFolders().first() + OwnFolder(id, name))
-        return FolderKey.Own(id)
-    }
+    suspend fun createFolder(name: String): FolderKey = session.addBrowseFolder(name)
 
     fun onNewFolder(name: String) {
         viewModelScope.launch { createFolder(name) }
@@ -182,7 +200,17 @@ class BrowseHubViewModel(
 
     fun onRenameFolder(id: String, name: String) {
         viewModelScope.launch {
-            session.setBrowseFolders(session.browseFolders().first().map { if (it.id == id) it.copy(name = name) else it })
+            session.setBrowseFolders(
+                session.browseFolders().first().map {
+                    if (it.id ==
+                        id
+                    ) {
+                        it.copy(name = name)
+                    } else {
+                        it
+                    }
+                },
+            )
         }
     }
 
