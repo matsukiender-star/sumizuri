@@ -26,4 +26,11 @@ class BrowseHubActions(
     val onNewSource: () -> Unit,
     // Suki: opens a folder, or closes it with null.
     val onOpenFolder: (FolderKey?) -> Unit,
+    // Asks which folder a source goes in, or stops asking with null, and moves it.
+    val onAskMove: (InstalledSource?) -> Unit,
+    val onMove: (InstalledSource, FolderKey) -> Unit,
+    val onCreateFolder: suspend (String) -> FolderKey,
+    val onNewFolder: (String) -> Unit,
+    val onRenameFolder: (String, String) -> Unit,
+    val onDeleteFolder: (String) -> Unit,
 )

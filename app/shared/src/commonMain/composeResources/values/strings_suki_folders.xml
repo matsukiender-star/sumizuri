@@ -23,4 +23,14 @@
         <item quantity="one">%1$d source</item>
         <item quantity="other">%1$d sources</item>
     </plurals>
+    <string name="folder_move">Move to folder…</string>
+    <string name="folder_move_title">Move to folder</string>
+    <string name="folder_move_apply">Move</string>
+    <string name="folder_new">New folder</string>
+    <string name="folder_name">Folder name</string>
+    <string name="folder_add">Add</string>
+    <string name="folder_save">Save</string>
+    <string name="folder_rename">Rename</string>
+    <string name="folder_delete">Delete folder</string>
+    <string name="folder_delete_ask">Delete “%1$s”? Its sources go back to the folder of their repo.</string>
 </resources>

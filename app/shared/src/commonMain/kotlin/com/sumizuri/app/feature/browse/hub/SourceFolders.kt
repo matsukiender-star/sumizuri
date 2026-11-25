@@ -63,3 +63,11 @@ fun foldersOf(shown: List<InstalledSource>, own: List<OwnFolder>, moved: Map<Str
     val none = inFolder[FolderKey.None]?.let { listOf(SourceFolder(FolderKey.None, null, it)) }.orEmpty()
     return factory + mine + none
 }
+
+// Where the sources were moved after one more is moved. Back to the folder of its repo, it is no longer moved at all, so a later change of the repo reaches it.
+fun moved(before: Map<String, String>, sourceId: String, to: FolderKey, factory: FolderKey): Map<String, String> =
+    if (to == factory || to == FolderKey.None) before - sourceId else before + (sourceId to to.text())
+
+// What was moved after a folder of the person is deleted: its sources go back to the folder of their repo.
+fun withoutFolder(before: Map<String, String>, folderId: String): Map<String, String> =
+    before.filterValues { it != FolderKey.Own(folderId).text() }

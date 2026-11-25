@@ -24,4 +24,14 @@
         <item quantity="many">%1$d fuentes</item>
         <item quantity="other">%1$d fuentes</item>
     </plurals>
+    <string name="folder_move">Mover a carpeta…</string>
+    <string name="folder_move_title">Mover a carpeta</string>
+    <string name="folder_move_apply">Mover</string>
+    <string name="folder_new">Nueva carpeta</string>
+    <string name="folder_name">Nombre de la carpeta</string>
+    <string name="folder_add">Agregar</string>
+    <string name="folder_save">Guardar</string>
+    <string name="folder_rename">Renombrar</string>
+    <string name="folder_delete">Borrar carpeta</string>
+    <string name="folder_delete_ask">¿Borrar «%1$s»? Sus fuentes regresan a la carpeta de su repo.</string>
 </resources>

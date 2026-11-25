@@ -92,6 +92,12 @@ fun BrowseHubRoute(
                 onAddFile = pickFile,
                 onNewSource = onNewExtension,
                 onOpenFolder = viewModel::onOpenFolder,
+                onAskMove = viewModel::onAskMove,
+                onMove = viewModel::onMove,
+                onCreateFolder = viewModel::createFolder,
+                onNewFolder = viewModel::onNewFolder,
+                onRenameFolder = viewModel::onRenameFolder,
+                onDeleteFolder = viewModel::onDeleteFolder,
             )
         }
     BrowseHubScreen(state, actions)

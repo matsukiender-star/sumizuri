@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 // The row of shortcuts shows once there are this many sources, or as soon as one is pinned, and holds this many used lately.
 private const val JumpFrom = 6
@@ -39,6 +40,7 @@ private class Choices(
     val query: String,
     val removing: RemovePrompt?,
     val openFolder: FolderKey?,
+    val moving: InstalledSource?,
 )
 
 class BrowseHubViewModel(
@@ -55,14 +57,15 @@ class BrowseHubViewModel(
     private val query = MutableStateFlow("")
     private val removing = MutableStateFlow<RemovePrompt?>(null)
     private val openFolder = MutableStateFlow<FolderKey?>(null)
+    private val moving = MutableStateFlow<InstalledSource?>(null)
     private val choices =
         combine(
             tab,
             chosenKind,
             grouping,
             query,
-            combine(removing, openFolder, ::Pair),
-        ) { tab, kind, grouping, query, (removing, folder) -> Choices(tab, kind, grouping, query, removing, folder) }
+            combine(removing, openFolder, moving, ::Triple),
+        ) { tab, kind, grouping, query, (removing, folder, move) -> Choices(tab, kind, grouping, query, removing, folder, move) }
     private val folderSettings = combine(session.browseFolders(), session.browseFolderOf(), ::Pair)
     private val installedWithRepos = combine(sources.installed, repos.repos) { installed, list -> installed to list }
 
@@ -122,6 +125,7 @@ class BrowseHubViewModel(
             openFolder = open,
             ownFolders = own,
             moved = moved,
+            moving = choice.moving,
             off = matching.filter { !it.enabled }.sortedWith(byName),
             sourceCount = ofKind.count { it.enabled },
             updateIds = pending.updates.map { it.installedId }.toSet(),
@@ -153,6 +157,42 @@ class BrowseHubViewModel(
 
     fun onOpenFolder(key: FolderKey?) {
         openFolder.value = key
+    }
+
+    fun onAskMove(source: InstalledSource?) {
+        moving.value = source
+    }
+
+    fun onMove(source: InstalledSource, to: FolderKey) {
+        moving.value = null
+        viewModelScope.launch {
+            session.setBrowseFolderOf(moved(session.browseFolderOf().first(), source.id, to, factoryFolderOf(source)))
+        }
+    }
+
+    suspend fun createFolder(name: String): FolderKey {
+        val id = Random.nextLong().toULong().toString(36)
+        session.setBrowseFolders(session.browseFolders().first() + OwnFolder(id, name))
+        return FolderKey.Own(id)
+    }
+
+    fun onNewFolder(name: String) {
+        viewModelScope.launch { createFolder(name) }
+    }
+
+    fun onRenameFolder(id: String, name: String) {
+        viewModelScope.launch {
+            session.setBrowseFolders(session.browseFolders().first().map { if (it.id == id) it.copy(name = name) else it })
+        }
+    }
+
+    // The sources of a deleted folder go back to the folders of their repos.
+    fun onDeleteFolder(id: String) {
+        if (openFolder.value == FolderKey.Own(id)) openFolder.value = null
+        viewModelScope.launch {
+            session.setBrowseFolders(session.browseFolders().first().filterNot { it.id == id })
+            session.setBrowseFolderOf(withoutFolder(session.browseFolderOf().first(), id))
+        }
     }
 
     fun onQuery(value: String) {

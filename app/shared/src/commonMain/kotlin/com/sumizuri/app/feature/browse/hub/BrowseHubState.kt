@@ -27,6 +27,8 @@ data class BrowseHubState(
     val openFolder: SourceFolder? = null,
     val ownFolders: List<OwnFolder> = emptyList(),
     val moved: Map<String, String> = emptyMap(),
+    // The source whose folder is being picked.
+    val moving: InstalledSource? = null,
     // The sources that are turned off, shown faded at the end so they can be turned on again.
     val off: List<InstalledSource> = emptyList(),
     val sourceCount: Int = 0,

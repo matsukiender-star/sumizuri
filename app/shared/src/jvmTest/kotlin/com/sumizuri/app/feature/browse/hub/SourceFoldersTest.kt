@@ -92,4 +92,19 @@ class SourceFoldersTest {
             assertEquals(key, folderKeyOf(key.text()))
         }
     }
+
+    @Test
+    fun movingBackToFactoryClearsEntry() {
+        val factory = FolderKey.Factory(SourceCategory.Manhwa)
+        val away = moved(emptyMap(), "a", FolderKey.Own("x"), factory)
+        assertEquals(mapOf("a" to "own:x"), away)
+        assertEquals(emptyMap(), moved(away, "a", factory, factory))
+        assertEquals(mapOf("a" to "cat:scans"), moved(away, "a", FolderKey.Factory(SourceCategory.Scans), factory))
+    }
+
+    @Test
+    fun deletingAFolderForgetsWhatWasMovedThere() {
+        val after = withoutFolder(mapOf("a" to "own:x", "b" to "own:y", "c" to "cat:anime"), "x")
+        assertEquals(mapOf("b" to "own:y", "c" to "cat:anime"), after)
+    }
 }

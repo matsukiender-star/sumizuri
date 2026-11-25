@@ -86,6 +86,15 @@ internal fun SourcesTab(state: BrowseHubState, actions: BrowseHubActions) {
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = open != null) {
         actions.onOpenFolder(null)
     }
+    state.moving?.let { source ->
+        MoveToFolderDialog(
+            source,
+            state.ownFolders,
+            folderOf(source, state.ownFolders, state.moved),
+            actions.onCreateFolder,
+            { actions.onMove(source, it) },
+        ) { actions.onAskMove(null) }
+    }
     PageGrid(gap = SoftGap + 2.dp, rowGap = SoftGap + 2.dp, columns = GridCells.Adaptive(TileWidth)) {
         readableLine(
             "search",
@@ -141,8 +150,12 @@ internal fun SourcesTab(state: BrowseHubState, actions: BrowseHubActions) {
         if (state.folders.isNotEmpty()) {
             fullSpan("folders_label") { AppSectionLabel(Res.string.browse_folders, Modifier.animateItem()) }
             items(state.folders, key = { "folder:${it.key.text()}" }) { folder ->
-                FolderTile(folder, { actions.onOpenFolder(folder.key) }, Modifier.animateItem().entrance())
+                val mine = (folder.key as? FolderKey.Own)?.let { key -> state.ownFolders.firstOrNull { it.id == key.id } }
+                FolderTile(folder, { actions.onOpenFolder(folder.key) }, Modifier.animateItem().entrance()) {
+                    if (mine != null) OwnFolderMenu(mine, { actions.onRenameFolder(mine.id, it) }) { actions.onDeleteFolder(mine.id) }
+                }
             }
+            item(key = "folder_new") { NewFolderTile(actions.onNewFolder, Modifier.animateItem()) }
         }
         for (group in state.groups) {
             val mixed = state.grouping != SourceGrouping.Language && group.sources.mapTo(HashSet()) { it.lang }.size > 1
