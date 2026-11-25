@@ -1,6 +1,6 @@
 # Carpetas de fuentes en Explorar (Sumizuri Suki)
 
-Fecha: 24-11-2026. Rama de trabajo: `suki050`. Repo de fuentes: `matsukiender-star/inkstone-extensions`, ramas `suki` y `suki-es`.
+Fecha: 24-11-2026. Aprobado por Angel el 24-11-2026. Rama de trabajo: `suki050`. Repo de fuentes: `matsukiender-star/inkstone-extensions`, ramas `suki` y `suki-es`.
 
 ## Para qué
 
@@ -13,13 +13,13 @@ Los amigos de Angel que usan la Suki tienen más de 120 fuentes en Explorar, tod
 3. Cada fuente de `suki-es` / `suki` llega con su **carpeta de fábrica**, que el repo dice con el campo `"category"`.
 4. Cada quien puede **crear, renombrar y borrar carpetas propias** y **mover cualquier fuente** a otra carpeta. Lo que mueve la persona manda sobre la carpeta de fábrica, aunque el repo se actualice.
 5. Los chips de Todos / Manga / Novela / Video siguen funcionando encima de las carpetas.
+6. En la **TV** (la interfaz de Akari, `TvBrowseRoute`), las fuentes de video se muestran en **una fila por carpeta**, en lugar de una sola fila.
 
 ## Fuera de alcance
 
 - Sincronizar las carpetas propias entre dispositivos. Se quedan en cada dispositivo, igual que hoy las fuentes fijadas (`session.*` está en `DeviceSettings`).
 - Filtros por formato aparte de las carpetas: las carpetas hacen ese trabajo.
 - Mandarle esto a Akari o a Inkstone. Es solo de la Suki por ahora.
-- La interfaz de TV (la de Akari): las carpetas son para Explorar en escritorio y celular, que comparten la misma pantalla.
 - Una carpeta "Manhua": hay muy pocas fuentes que sean solo de manhua. Si hace falta, se agrega después (necesita versión nueva de la app).
 
 ## Lo que no debe pasar (anti-metas)
@@ -92,7 +92,7 @@ La clasificación se hace a mano revisando cada fuente de `suki-es` (unas 118) y
 - **Fuentes apagadas:** siguen al final, como hoy.
 - **Página de una carpeta:** flecha de regreso, nombre, número de fuentes y la misma cuadrícula de mosaicos de fuente que ya existe, con su menú ⋮, ordenadas por nombre como hoy.
 - **Buscando una fuente:** mientras hay texto en "Buscar una fuente", no se muestran mosaicos de carpeta. Se muestran las fuentes que coinciden, agrupadas por carpeta como encabezados (como hoy por repo), para que nada quede escondido.
-- **Mover:** en el ⋮ de cada fuente, "Mover a carpeta…" abre una lista con las carpetas de fábrica del mismo medio, las propias y "Nueva carpeta…". Elegir su carpeta de fábrica quita lo que se había movido.
+- **Mover:** en el ⋮ de cada fuente, "Mover a carpeta…" abre un diálogo con el mismo aspecto que el de los estantes de la Biblioteca (`feature/library/top/ShelvesDialog.kt`): la lista de carpetas (las de fábrica del mismo medio y las propias) y "Nueva carpeta…" al final, que se crea y se elige en el acto. A diferencia de los estantes, una fuente va en una sola carpeta, así que se elige una (no casillas). Elegir su carpeta de fábrica quita lo que se había movido.
 - **Carpetas propias:** en su ⋮, Renombrar y Borrar. Al borrar una, sus fuentes regresan a su carpeta de fábrica (o a "Sin carpeta"). Las carpetas de fábrica no se renombran ni se borran.
 
 Boceto del modo "Por carpeta":
@@ -115,6 +115,15 @@ EN ESTE DISPOSITIVO, 2
  [Archivos locales] [Novelas locales]
 ```
 
+### TV
+
+- `TvBrowseRoute` hoy pone las fuentes de video como mosaicos grandes en una fila, y abajo los repos. Con las carpetas, esa fila se parte en **una fila por carpeta** (Anime, Donghua, Doramas, Películas y series, Hentai, las propias que tengan video, y "Sin carpeta"), cada una con su nombre encima, en el orden de la tabla. Las filas vacías no salen.
+- En la TV no hay menú de agrupar: siempre se ve por carpeta.
+- Mover una fuente en la TV: al dejar apretado OK sobre un mosaico (como ya se hace con los repos), el panel ofrece "Mover a carpeta…". Crear una carpeta en la TV usa la página de escribir con el control que ya existe (`TvTextEntry`).
+- Las carpetas propias y lo movido son del dispositivo: lo que se acomoda en la TV es de la TV.
+- `TvBrowseRoute.kt` ya tiene 398 líneas: las filas por carpeta van en un archivo propio.
+- No es la `tv-suki` cancelada: es un cambio chico encima de la interfaz de TV de Akari.
+
 ### Dónde se guarda lo que hace la persona
 
 En los ajustes de sesión del dispositivo, como `session.browsePinned`:
@@ -132,11 +141,11 @@ Ambos entran en las copias de seguridad si los ajustes de sesión ya entran; si 
 - El formato de guardado de `session.browseFolders` y `session.browseFolderOf`.
 - La clasificación de cada fuente en `categorias.json`, con las reglas de arriba.
 
-## Decisiones que tomó Claude (para que Angel las revise)
+## Decisiones (revisadas por Angel el 24-11)
 
 - Carpetas de fábrica: no se renombran ni se borran; las vacías no se muestran.
 - Al buscar, se ven las fuentes con encabezados de carpeta en vez de mosaicos.
 - Al borrar una carpeta propia, sus fuentes regresan a su carpeta de fábrica.
-- La TV queda fuera.
+- En la TV, una fila por carpeta en lugar de mosaicos que se abren, y siempre agrupada por carpeta.
 - "Mover a carpeta…" solo ofrece carpetas de fábrica del mismo medio de la fuente.
 - La clasificación vive en `categorias.json` de la carpeta de herramientas y la pone `rehacer-suki.py`.
