@@ -91,6 +91,7 @@ fun BrowseHubRoute(
                 },
                 onAddFile = pickFile,
                 onNewSource = onNewExtension,
+                onOpenFolder = viewModel::onOpenFolder,
             )
         }
     BrowseHubScreen(state, actions)

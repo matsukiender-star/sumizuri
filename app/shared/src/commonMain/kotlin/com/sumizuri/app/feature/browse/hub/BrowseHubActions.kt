@@ -24,4 +24,6 @@ class BrowseHubActions(
     val onAddRepo: () -> Unit,
     val onAddFile: () -> Unit,
     val onNewSource: () -> Unit,
+    // Suki: opens a folder, or closes it with null.
+    val onOpenFolder: (FolderKey?) -> Unit,
 )

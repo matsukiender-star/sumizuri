@@ -22,6 +22,11 @@ data class BrowseHubState(
     val jump: List<InstalledSource> = emptyList(),
     val pinned: Set<String> = emptySet(),
     val groups: List<SourceGroup> = emptyList(),
+    // Suki: by folder, the folders as tiles, the one open, the folders of the person and where they moved each source.
+    val folders: List<SourceFolder> = emptyList(),
+    val openFolder: SourceFolder? = null,
+    val ownFolders: List<OwnFolder> = emptyList(),
+    val moved: Map<String, String> = emptyMap(),
     // The sources that are turned off, shown faded at the end so they can be turned on again.
     val off: List<InstalledSource> = emptyList(),
     val sourceCount: Int = 0,
@@ -41,7 +46,7 @@ enum class BrowseTab(val label: StringResource) {
 }
 
 // How the installed sources are put under headings: by the repo they came from, by language, or all under one.
-enum class SourceGrouping { Repo, Language, None }
+enum class SourceGrouping { Repo, Language, None, Folder }
 
 // What the heading of a group names.
 sealed interface GroupName {
@@ -54,6 +59,9 @@ sealed interface GroupName {
     // The source that reads the files on this device.
     data object Device : GroupName
     data object All : GroupName
+
+    // Suki: a folder, named by its category, by the name the person gave it, or as the sources with no folder.
+    data class Folder(val key: FolderKey, val name: String?) : GroupName
 }
 
 // The sources shown under one heading, with a key that stays the same while the list changes.

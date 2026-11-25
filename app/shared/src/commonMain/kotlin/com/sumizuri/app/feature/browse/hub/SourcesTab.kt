@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.SystemUpdateAlt
@@ -31,13 +32,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_all_sources
+import com.sumizuri.app.shared.resources.browse_by_folder
 import com.sumizuri.app.shared.resources.browse_by_hand
 import com.sumizuri.app.shared.resources.browse_by_language
 import com.sumizuri.app.shared.resources.browse_by_repo
 import com.sumizuri.app.shared.resources.browse_empty_sources
 import com.sumizuri.app.shared.resources.browse_find_source
+import com.sumizuri.app.shared.resources.browse_folders
 import com.sumizuri.app.shared.resources.browse_jump_back
 import com.sumizuri.app.shared.resources.browse_no_groups
 import com.sumizuri.app.shared.resources.browse_no_match
@@ -75,6 +81,11 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun SourcesTab(state: BrowseHubState, actions: BrowseHubActions) {
     val searching = state.query.isNotBlank()
+    val open = state.openFolder
+    // Suki: Back closes an open folder before it leaves Browse.
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = open != null) {
+        actions.onOpenFolder(null)
+    }
     PageGrid(gap = SoftGap + 2.dp, rowGap = SoftGap + 2.dp, columns = GridCells.Adaptive(TileWidth)) {
         readableLine(
             "search",
@@ -114,12 +125,23 @@ internal fun SourcesTab(state: BrowseHubState, actions: BrowseHubActions) {
                 )
             }
         }
+        if (open != null) {
+            fullSpan("folder_head") { FolderHeader(open, { actions.onOpenFolder(null) }, Modifier.animateItem()) }
+            sourceItems("folder_open", open.sources, state, actions, false)
+            return@PageGrid
+        }
         if (state.jump.isNotEmpty()) {
             fullSpan("jump") {
                 Column(Modifier.animateItem(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppSectionLabel(Res.string.browse_jump_back)
                     JumpRow(state.jump, state.pinned, actions.onOpenSource)
                 }
+            }
+        }
+        if (state.folders.isNotEmpty()) {
+            fullSpan("folders_label") { AppSectionLabel(Res.string.browse_folders, Modifier.animateItem()) }
+            items(state.folders, key = { "folder:${it.key.text()}" }) { folder ->
+                FolderTile(folder, { actions.onOpenFolder(folder.key) }, Modifier.animateItem().entrance())
             }
         }
         for (group in state.groups) {
@@ -146,6 +168,17 @@ private fun LazyGridScope.tiles(
     showLanguage: Boolean,
 ) {
     fullSpan(key) { AppSectionLabel(title(), Modifier.animateItem()) }
+    sourceItems(key, sources, state, actions, showLanguage)
+}
+
+// Each source as its own tile, so a tile that comes or goes makes the others slide.
+private fun LazyGridScope.sourceItems(
+    key: String,
+    sources: List<InstalledSource>,
+    state: BrowseHubState,
+    actions: BrowseHubActions,
+    showLanguage: Boolean,
+) {
     items(sources, key = { "$key:${it.id}" }) { source ->
         SourceTile(
             source,
@@ -166,6 +199,7 @@ private fun groupTitle(name: GroupName): String = when (name) {
     GroupName.ByHand -> stringResource(Res.string.browse_by_hand)
     GroupName.Device -> stringResource(Res.string.local_on_device)
     GroupName.All -> stringResource(Res.string.browse_all_sources)
+    is GroupName.Folder -> folderTitle(name.key, name.name)
 }
 
 // The kinds as chips when there is more than one, then one chip that says how the sources are grouped and opens the choices.
@@ -212,6 +246,7 @@ private fun groupingLabel(grouping: SourceGrouping): String = stringResource(
         SourceGrouping.Repo -> Res.string.browse_by_repo
         SourceGrouping.Language -> Res.string.browse_by_language
         SourceGrouping.None -> Res.string.browse_no_groups
+        SourceGrouping.Folder -> Res.string.browse_by_folder
     },
 )
 
@@ -219,6 +254,7 @@ private fun groupingIcon(grouping: SourceGrouping) = when (grouping) {
     SourceGrouping.Repo -> Icons.Outlined.Storefront
     SourceGrouping.Language -> Icons.Outlined.Translate
     SourceGrouping.None -> Icons.AutoMirrored.Outlined.ViewList
+    SourceGrouping.Folder -> Icons.Outlined.Folder
 }
 
 // How many sources have a newer version, with a button that updates them all here. Browse and a repo both show it.
