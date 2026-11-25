@@ -32,12 +32,18 @@ class SourceFoldersTest {
     @Test
     fun movedWins() {
         assertEquals(FolderKey.Own("x"), folderOf(source("a", "manhwa"), listOf(favoritas), mapOf("a" to "own:x")))
-        assertEquals(FolderKey.Factory(SourceCategory.Scans), folderOf(source("a", "manhwa"), emptyList(), mapOf("a" to "cat:scans")))
+        assertEquals(
+            FolderKey.Factory(SourceCategory.Scans),
+            folderOf(source("a", "manhwa"), emptyList(), mapOf("a" to "cat:scans")),
+        )
     }
 
     @Test
     fun deletedOwnFolderGoesBack() {
-        assertEquals(FolderKey.Factory(SourceCategory.Manhwa), folderOf(source("a", "manhwa"), emptyList(), mapOf("a" to "own:x")))
+        assertEquals(
+            FolderKey.Factory(SourceCategory.Manhwa),
+            folderOf(source("a", "manhwa"), emptyList(), mapOf("a" to "own:x")),
+        )
     }
 
     @Test
@@ -56,7 +62,14 @@ class SourceFoldersTest {
 
     @Test
     fun uninstalledMovedIgnored() {
-        val folders = foldersOf(listOf(source("a", "manga")), emptyList(), mapOf("gone" to "own:x", "gone2" to "cat:anime"))
+        val folders = foldersOf(
+            listOf(source("a", "manga")),
+            emptyList(),
+            mapOf(
+                "gone" to "own:x",
+                "gone2" to "cat:anime",
+            ),
+        )
         assertEquals(listOf(FolderKey.Factory(SourceCategory.Manga)), folders.map { it.key })
         assertEquals(1, folders.sumOf { it.sources.size })
     }

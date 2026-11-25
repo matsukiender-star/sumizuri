@@ -62,7 +62,8 @@ enum class SourceCategory(val key: String, val kind: Kind, val icon: ImageVector
 
 private const val CategoryKey = "category"
 
-private fun objectOf(extra: String): JsonObject = runCatching { Json.parseToJsonElement(extra) as? JsonObject }.getOrNull() ?: JsonObject(emptyMap())
+private fun objectOf(extra: String): JsonObject =
+    runCatching { Json.parseToJsonElement(extra) as? JsonObject }.getOrNull() ?: JsonObject(emptyMap())
 
 // The folder the repo gave the source, or null when it gave none or one this app does not know.
 fun categoryOf(source: InstalledSource): SourceCategory? =
@@ -76,7 +77,10 @@ fun withCategory(extra: String, category: String?): String {
 
 // The sources installed from this repo whose category the index now gives differently, with the new one in their extra. Only the category changes, so the source keeps its code and version until a real update.
 fun categoryChanges(installed: List<InstalledSource>, index: RepoIndex, repoUrl: String): List<InstalledSource> {
-    val given = index.sources.associate { it.id to runCatching { objectOf(it.extra)[CategoryKey]?.jsonPrimitive?.content }.getOrNull() }
+    val given = index.sources.associate {
+        it.id to
+            runCatching { objectOf(it.extra)[CategoryKey]?.jsonPrimitive?.content }.getOrNull()
+    }
     return installed.mapNotNull { source ->
         if (source.repoUrl != repoUrl || source.originId !in given) return@mapNotNull null
         val now = runCatching { objectOf(source.extra)[CategoryKey]?.jsonPrimitive?.content }.getOrNull()

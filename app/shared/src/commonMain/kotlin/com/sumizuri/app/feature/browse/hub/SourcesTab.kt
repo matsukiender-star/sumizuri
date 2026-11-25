@@ -150,9 +150,18 @@ internal fun SourcesTab(state: BrowseHubState, actions: BrowseHubActions) {
         if (state.folders.isNotEmpty()) {
             fullSpan("folders_label") { AppSectionLabel(Res.string.browse_folders, Modifier.animateItem()) }
             items(state.folders, key = { "folder:${it.key.text()}" }) { folder ->
-                val mine = (folder.key as? FolderKey.Own)?.let { key -> state.ownFolders.firstOrNull { it.id == key.id } }
+                val mine = (folder.key as? FolderKey.Own)?.let { key ->
+                    state.ownFolders.firstOrNull { it.id == key.id }
+                }
                 FolderTile(folder, { actions.onOpenFolder(folder.key) }, Modifier.animateItem().entrance()) {
-                    if (mine != null) OwnFolderMenu(mine, { actions.onRenameFolder(mine.id, it) }) { actions.onDeleteFolder(mine.id) }
+                    if (mine !=
+                        null
+                    ) {
+                        OwnFolderMenu(
+                            mine,
+                            { actions.onRenameFolder(mine.id, it) },
+                        ) { actions.onDeleteFolder(mine.id) }
+                    }
                 }
             }
             item(key = "folder_new") { NewFolderTile(actions.onNewFolder, Modifier.animateItem()) }

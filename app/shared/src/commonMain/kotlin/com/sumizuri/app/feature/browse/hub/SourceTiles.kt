@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.local.LocalSources
 import com.sumizuri.app.data.net.siteNameOf
 import com.sumizuri.app.shared.resources.Res
-import com.sumizuri.app.shared.resources.folder_move
 import com.sumizuri.app.shared.resources.browse_badge_old
 import com.sumizuri.app.shared.resources.browse_badge_update
 import com.sumizuri.app.shared.resources.browse_pin
@@ -51,6 +50,7 @@ import com.sumizuri.app.shared.resources.browse_turn_off
 import com.sumizuri.app.shared.resources.browse_turn_on
 import com.sumizuri.app.shared.resources.browse_unpin
 import com.sumizuri.app.shared.resources.ext_edit_open_code
+import com.sumizuri.app.shared.resources.folder_move
 import com.sumizuri.app.shared.resources.local_on_device
 import com.sumizuri.app.shared.resources.more
 import com.sumizuri.app.shared.resources.source_remove_menu

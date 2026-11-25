@@ -8,6 +8,7 @@ import com.sumizuri.app.data.model.Facet
 import com.sumizuri.app.data.model.TriFilter
 import com.sumizuri.app.data.model.facetsFrom
 import com.sumizuri.app.data.model.facetsText
+import com.sumizuri.app.feature.browse.hub.OwnFolder
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -16,7 +17,6 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
-import com.sumizuri.app.feature.browse.hub.OwnFolder
 
 private const val BrowseKindKey = "session.browseKind"
 private const val BrowseGroupingKey = "session.browseGrouping"
@@ -82,7 +82,8 @@ class SessionRepository(private val db: AppDatabase) {
         .map { text -> text?.let { runCatching { Json.decodeFromString(MovedSources, it) }.getOrNull() }.orEmpty() }
         .distinctUntilChanged()
 
-    suspend fun setBrowseFolderOf(map: Map<String, String>) = put(BrowseFolderOfKey, Json.encodeToString(MovedSources, map))
+    suspend fun setBrowseFolderOf(map: Map<String, String>) =
+        put(BrowseFolderOfKey, Json.encodeToString(MovedSources, map))
 
     // The kind chosen in the library tabs, or null for all of them.
     suspend fun libraryKind(): Int? = db.settings().get(LibraryKindKey)?.toIntOrNull()

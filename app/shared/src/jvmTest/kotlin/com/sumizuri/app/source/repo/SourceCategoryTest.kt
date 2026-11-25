@@ -54,7 +54,9 @@ class SourceCategoryTest {
     @Test
     fun orderAndKinds() {
         assertEquals(
-            "manga manhwa comics scans general adult books fanfic lightnovels anime donghua dramas movies hentai".split(' '),
+            "manga manhwa comics scans general adult books fanfic lightnovels anime donghua dramas movies hentai".split(
+                ' ',
+            ),
             SourceCategory.entries.map { it.key },
         )
         val kinds = SourceCategory.entries.map { it.kind }

@@ -44,7 +44,12 @@ internal fun folderIcon(key: FolderKey): ImageVector = when (key) {
 
 // One folder as a tile the size of a source: its icon, its name and how many sources it holds. A tap opens it.
 @Composable
-internal fun FolderTile(folder: SourceFolder, onOpen: () -> Unit, modifier: Modifier = Modifier, menu: @Composable () -> Unit = {}) {
+internal fun FolderTile(
+    folder: SourceFolder,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    menu: @Composable () -> Unit = {},
+) {
     Row(
         modifier.softPress(onOpen).padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -75,7 +80,11 @@ internal fun FolderHeader(folder: SourceFolder, onBack: () -> Unit, modifier: Mo
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(Res.string.folder_back)) }
         Icon(folderIcon(folder.key), null, tint = MaterialTheme.colorScheme.primary)
-        Text(folderTitle(folder.key, folder.name), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Text(
+            folderTitle(folder.key, folder.name),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
         Text(
             pluralStringResource(Res.plurals.folder_sources, folder.sources.size, folder.sources.size),
             style = MaterialTheme.typography.bodyMedium,

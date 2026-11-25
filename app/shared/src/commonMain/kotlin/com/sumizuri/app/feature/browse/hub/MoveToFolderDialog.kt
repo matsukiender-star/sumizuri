@@ -46,13 +46,13 @@ import com.sumizuri.app.shared.resources.more
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.source.repo.SourceCategory
 import com.sumizuri.app.ui.kit.art.InkButton
+import com.sumizuri.app.ui.kit.card.softPress
 import com.sumizuri.app.ui.kit.dialog.AppDialog
 import com.sumizuri.app.ui.kit.dialog.CancelButton
 import com.sumizuri.app.ui.kit.dialog.ConfirmDialog
 import com.sumizuri.app.ui.kit.input.AppTextField
 import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
-import com.sumizuri.app.ui.kit.card.softPress
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -69,8 +69,9 @@ internal fun MoveToFolderDialog(
     val scope = rememberCoroutineScope()
     var picked by remember { mutableStateOf(current) }
     var name by remember { mutableStateOf("") }
-    val choices = SourceCategory.entries.filter { it.kind == source.kind }.map { FolderKey.Factory(it) to null as String? } +
-        own.sortedBy { it.name.lowercase() }.map { FolderKey.Own(it.id) to it.name }
+    val choices =
+        SourceCategory.entries.filter { it.kind == source.kind }.map { FolderKey.Factory(it) to null as String? } +
+            own.sortedBy { it.name.lowercase() }.map { FolderKey.Own(it.id) to it.name }
     AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.folder_move_title)) },
@@ -84,13 +85,23 @@ internal fun MoveToFolderDialog(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             RadioButton(picked == key, null)
-                            Icon(folderIcon(key), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(
+                                folderIcon(key),
+                                null,
+                                Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                             Text(folderTitle(key, ownName), style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppTextField(name, { name = it }, Modifier.weight(1f), singleLine = true, label = { Text(stringResource(Res.string.folder_new)) })
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    AppTextField(name, {
+                        name = it
+                    }, Modifier.weight(1f), singleLine = true, label = { Text(stringResource(Res.string.folder_new)) })
                     TextButton({
                         scope.launch {
                             picked = onCreate(name.trim())
@@ -112,7 +123,11 @@ internal fun FolderNameDialog(start: String, onSave: (String) -> Unit, onDismiss
     AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (start.isEmpty()) Res.string.folder_new else Res.string.folder_rename)) },
-        text = { AppTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(Res.string.folder_name)) }) },
+        text = {
+            AppTextField(name, {
+                name = it
+            }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(Res.string.folder_name)) })
+        },
         confirmButton = {
             InkButton({ onSave(name.trim()) }, enabled = name.isNotBlank()) {
                 Text(stringResource(if (start.isEmpty()) Res.string.folder_add else Res.string.folder_save))
@@ -129,7 +144,9 @@ internal fun OwnFolderMenu(folder: OwnFolder, onRename: (String) -> Unit, onDele
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     Box {
-        IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, stringResource(Res.string.more), tint = MaterialTheme.colorScheme.outline) }
+        IconButton({
+            open = true
+        }) { Icon(Icons.Outlined.MoreVert, stringResource(Res.string.more), tint = MaterialTheme.colorScheme.outline) }
         AppMenu(open, { open = false }) {
             AppMenuItem(
                 text = { Text(stringResource(Res.string.folder_rename)) },
@@ -141,7 +158,14 @@ internal fun OwnFolderMenu(folder: OwnFolder, onRename: (String) -> Unit, onDele
             )
             AppMenuItem(
                 text = { Text(stringResource(Res.string.folder_delete), color = MaterialTheme.colorScheme.error) },
-                leadingIcon = { Icon(Icons.Outlined.DeleteOutline, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error) },
+                leadingIcon = {
+                    Icon(
+                        Icons.Outlined.DeleteOutline,
+                        null,
+                        Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                },
                 onClick = {
                     open = false
                     deleting = true
@@ -178,7 +202,11 @@ internal fun NewFolderTile(onCreate: (String) -> Unit, modifier: Modifier = Modi
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(Icons.Outlined.CreateNewFolder, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-        Text(stringResource(Res.string.folder_new), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        Text(
+            stringResource(Res.string.folder_new),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
     if (asking) {
         FolderNameDialog("", {
