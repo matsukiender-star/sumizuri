@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text of the Suki patch for source folders in Browse, kept apart so it never meets the files Weblate writes. -->
+<resources>
+    <string name="folder_manga">Manga</string>
+    <string name="folder_manhwa">Manhwa</string>
+    <string name="folder_comics">Cómics</string>
+    <string name="folder_scans">Scans</string>
+    <string name="folder_general">Generales</string>
+    <string name="folder_adult">+18</string>
+    <string name="folder_books">Libros</string>
+    <string name="folder_fanfic">Fanfic</string>
+    <string name="folder_lightnovels">Novelas ligeras</string>
+    <string name="folder_anime">Anime</string>
+    <string name="folder_donghua">Donghua</string>
+    <string name="folder_dramas">Doramas</string>
+    <string name="folder_movies">Películas y series</string>
+    <string name="folder_hentai">Hentai</string>
+</resources>
