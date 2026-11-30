@@ -95,6 +95,18 @@ interface ChapterDao {
     )
     fun observeUnreadUpdateCountOfKind(kind: Int): Flow<Int>
 
+    // Suki: the same count for the badge, of the chapters out after the person last marked the updates seen. A kind under 0 counts every kind.
+    @Query(
+        """
+        SELECT COUNT(*) FROM title t
+        JOIN chapter c ON c.titleId = t.id AND c.publishedAt >= t.addedAt - 86400000 AND c.publishedAt > :after
+        WHERE t.inLibrary = 1 AND (:kind < 0 OR t.kind = :kind)
+        AND t.sourceId IN (SELECT id FROM source WHERE enabled = 1)
+        AND NOT EXISTS (SELECT 1 FROM progress p WHERE p.chapterId = c.id AND p.read = 1)
+        """,
+    )
+    fun observeUnseenUpdateCount(after: Long, kind: Int): Flow<Int>
+
     @Query("SELECT * FROM chapter WHERE titleId = :titleId")
     suspend fun allOf(titleId: Long): List<ChapterEntity>
 

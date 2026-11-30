@@ -27,6 +27,7 @@ import com.sumizuri.app.data.model.library.shelf.ShelfConditions
 import com.sumizuri.app.data.model.library.shelf.ShelfContext
 import com.sumizuri.app.data.model.readingOrder
 import com.sumizuri.app.data.model.sourceStateOf
+import com.sumizuri.app.data.db.setting.SettingEntity
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.data.text.statusFromText
 import com.sumizuri.app.source.model.SourceChapter
@@ -60,6 +61,8 @@ private const val UpdatesLimit = 200
 
 // A chapter opened again after this long counts as read again, and moves up the history.
 private const val ReadAgainMs = 30 * 60 * 1000L
+
+private const val UpdatesSeenKey = "updates.seenAt"
 
 class LibraryRepository(private val db: AppDatabase, private val scope: CoroutineScope) {
     private val writer = ChapterWriter(db)
@@ -194,6 +197,17 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
 
     // The number for the badge of the updates tab, counted the way the page shows them.
     val unreadUpdateCount: Flow<Int> = db.chapters().observeUnreadUpdateCount().shareHere()
+
+    // Suki: the badge counts only what came out after the person marked the updates seen, which leaves the chapters unread.
+    private val seenAt = db.settings().observe(UpdatesSeenKey).map { it?.toLongOrNull() ?: 0L }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val unseenUpdateCount: Flow<Int> = seenAt.flatMapLatest { db.chapters().observeUnseenUpdateCount(it, -1) }.shareHere()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val unseenVideoUpdateCount: Flow<Int> = seenAt.flatMapLatest { db.chapters().observeUnseenUpdateCount(it, Kind.Anime.code) }.shareHere()
+
+    suspend fun markUpdatesSeen() = db.settings().put(SettingEntity(UpdatesSeenKey, nowMillis().toString()))
 
     // The badge number on a TV, which counts the new episodes of videos only.
     val unreadVideoUpdateCount: Flow<Int> = db.chapters().observeUnreadUpdateCountOfKind(Kind.Anime.code).shareHere()

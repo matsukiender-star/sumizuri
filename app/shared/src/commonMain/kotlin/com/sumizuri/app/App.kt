@@ -201,7 +201,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
     val profileState by LocalProfiles.current.state.collectAsStateWithLifecycle()
     val navAvatar = profileState.active.let { NavAvatar(it.name, it.avatar) }
     // The count of new chapters that are not read, on the tab of the updates.
-    val unreadCount by remember(container) { if (isTvDevice()) container.library.unreadVideoUpdateCount else container.library.unreadUpdateCount }.collectAsStateWithLifecycle(0)
+    val unreadCount by remember(container) { if (isTvDevice()) container.library.unseenVideoUpdateCount else container.library.unseenUpdateCount }.collectAsStateWithLifecycle(0)
     val badges = mapOf(Destination.Updates to unreadCount)
     val language by settings.language.collectAsStateWithLifecycle()
     // The words are read again from the language the person chose, so the screens below are built again when it changes.
