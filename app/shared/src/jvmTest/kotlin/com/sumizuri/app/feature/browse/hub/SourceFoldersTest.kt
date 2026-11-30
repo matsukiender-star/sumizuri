@@ -120,4 +120,14 @@ class SourceFoldersTest {
         val after = withoutFolder(mapOf("a" to "own:x", "b" to "own:y", "c" to "cat:anime"), "x")
         assertEquals(mapOf("b" to "own:y", "c" to "cat:anime"), after)
     }
+
+    @Test
+    fun noFolderIsAChoiceOnlyWhenTheRepoGivesNone() {
+        val plain = moveChoices(source("a"), listOf(favoritas)).map { it.first }
+        assertEquals(FolderKey.None, plain.last())
+        assertEquals(FolderKey.Own("x"), plain[plain.size - 2])
+        val given = moveChoices(source("b", "manhwa"), listOf(favoritas)).map { it.first }
+        assertEquals(false, FolderKey.None in given)
+        assertEquals(SourceCategory.entries.count { it.kind == Kind.Manga } + 1, given.size)
+    }
 }

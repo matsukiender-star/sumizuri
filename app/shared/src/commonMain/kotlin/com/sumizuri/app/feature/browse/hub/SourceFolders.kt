@@ -68,6 +68,12 @@ fun foldersOf(shown: List<InstalledSource>, own: List<OwnFolder>, moved: Map<Str
     return factory + mine + none
 }
 
+// The folders a source can be moved to, with the name of the person's: the repo folders of its kind, the person's, and no folder when its repo gives it none, so it can go back there.
+fun moveChoices(source: InstalledSource, own: List<OwnFolder>): List<Pair<FolderKey, String?>> =
+    SourceCategory.entries.filter { it.kind == source.kind }.map { FolderKey.Factory(it) to null } +
+        own.sortedBy { it.name.lowercase() }.map { FolderKey.Own(it.id) to it.name } +
+        listOfNotNull((FolderKey.None to null).takeIf { factoryFolderOf(source) == FolderKey.None })
+
 // Where the sources were moved after one more is moved. Back to the folder of its repo, it is no longer moved at all, so a later change of the repo reaches it.
 fun moved(before: Map<String, String>, sourceId: String, to: FolderKey, factory: FolderKey): Map<String, String> =
     if (to == factory || to == FolderKey.None) before - sourceId else before + (sourceId to to.text())

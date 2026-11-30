@@ -28,18 +28,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.feature.browse.hub.FolderKey
 import com.sumizuri.app.feature.browse.hub.OwnFolder
 import com.sumizuri.app.feature.browse.hub.SourceFolder
 import com.sumizuri.app.feature.browse.hub.folderTitle
+import com.sumizuri.app.feature.browse.hub.moveChoices
 import com.sumizuri.app.feature.browse.hub.text
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.folder_move
 import com.sumizuri.app.shared.resources.folder_new
 import com.sumizuri.app.shared.resources.tv_cancel
 import com.sumizuri.app.source.repo.InstalledSource
-import com.sumizuri.app.source.repo.SourceCategory
 import com.sumizuri.app.ui.tv.TvButton
 import com.sumizuri.app.ui.tv.TvShape
 import kotlinx.coroutines.delay
@@ -97,9 +96,7 @@ internal fun TvMovePanel(
             runCatching { first.requestFocus() }
         }
     }
-    val choices =
-        SourceCategory.entries.filter { it.kind == Kind.Anime }.map { FolderKey.Factory(it) to null as String? } +
-            own.sortedBy { it.name.lowercase() }.map { FolderKey.Own(it.id) to it.name }
+    val choices = moveChoices(source, own)
     Box(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f)),
         contentAlignment = Alignment.Center,

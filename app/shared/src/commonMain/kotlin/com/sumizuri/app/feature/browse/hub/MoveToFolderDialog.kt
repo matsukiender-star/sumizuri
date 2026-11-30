@@ -44,7 +44,6 @@ import com.sumizuri.app.shared.resources.folder_rename
 import com.sumizuri.app.shared.resources.folder_save
 import com.sumizuri.app.shared.resources.more
 import com.sumizuri.app.source.repo.InstalledSource
-import com.sumizuri.app.source.repo.SourceCategory
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.card.softPress
 import com.sumizuri.app.ui.kit.dialog.AppDialog
@@ -69,9 +68,7 @@ internal fun MoveToFolderDialog(
     val scope = rememberCoroutineScope()
     var picked by remember { mutableStateOf(current) }
     var name by remember { mutableStateOf("") }
-    val choices =
-        SourceCategory.entries.filter { it.kind == source.kind }.map { FolderKey.Factory(it) to null as String? } +
-            own.sortedBy { it.name.lowercase() }.map { FolderKey.Own(it.id) to it.name }
+    val choices = moveChoices(source, own)
     AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.folder_move_title)) },
