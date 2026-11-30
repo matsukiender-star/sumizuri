@@ -122,8 +122,10 @@ internal fun TvBrowseRoute(onOpenSource: (InstalledSource) -> Unit, onOpenRepo: 
     val videos = installed.filter { it.kind == Kind.Anime && it.enabled }
     val folders = foldersOf(videos, own, moved).filter { it.sources.isNotEmpty() }
     val first = remember { FocusRequester() }
-    LaunchedEffect(adding, pairing) {
-        if (adding || pairing) return@LaunchedEffect
+    // The rows take the focus back when a page or panel over them closes, the name of a new folder and the move panel too.
+    val covered = adding || pairing || naming != null || holdingSource != null
+    LaunchedEffect(covered) {
+        if (covered) return@LaunchedEffect
         repeat(4) {
             delay(150)
             runCatching { first.requestFocus() }
