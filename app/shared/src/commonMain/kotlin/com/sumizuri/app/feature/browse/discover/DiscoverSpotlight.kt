@@ -183,7 +183,7 @@ private fun SpotlightCard(pick: Pick, detail: SourceEntry?, rank: Int, height: D
             .height(height)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(onClick = onClick),
+            .suggestionClick(pick, onClick),
     ) {
         if (soft != null) {
             Image(

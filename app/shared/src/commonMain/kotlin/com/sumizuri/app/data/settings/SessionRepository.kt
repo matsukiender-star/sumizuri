@@ -25,6 +25,9 @@ private const val BrowseGroupingKey = "session.browseGroupingFolders"
 private const val BrowseListingKey = "session.browseListing"
 private const val BrowsePinnedKey = "session.browsePinned"
 private const val BrowseFoldersKey = "session.browseFolders"
+private const val DiscoverHideAdultKey = "session.discoverHideAdult"
+private const val DiscoverHiddenSourcesKey = "session.discoverHiddenSources"
+private const val DiscoverHiddenTitlesKey = "session.discoverHiddenTitles"
 private const val BrowseFolderOfKey = "session.browseFolderOf"
 private const val LibraryKindKey = "session.libraryKind"
 private const val OldestFirstKey = "session.oldestFirst"
@@ -68,6 +71,37 @@ class SessionRepository(private val db: AppDatabase) {
         }.distinctUntilChanged()
 
     suspend fun setBrowsePinned(ids: Set<String>) = put(BrowsePinnedKey, ids.sorted().joinToString(","))
+
+    // Suki: what the Browse page leaves out: adult titles (hidden unless the person shows them), the sources sent to Hidden, and the suggestions hidden one by one, as <source id>|<address>.
+    fun discoverHideAdult(): Flow<Boolean> = db
+        .settings()
+        .observe(DiscoverHideAdultKey)
+        .map {
+            it != "false"
+        }.distinctUntilChanged()
+
+    suspend fun setDiscoverHideAdult(value: Boolean) = put(DiscoverHideAdultKey, value.toString())
+
+    fun discoverHiddenSources(): Flow<Set<String>> = idSet(DiscoverHiddenSourcesKey, ",")
+
+    suspend fun setDiscoverHiddenSources(ids: Set<String>) =
+        put(DiscoverHiddenSourcesKey, ids.sorted().joinToString(","))
+
+    fun discoverHiddenTitles(): Flow<Set<String>> = idSet(DiscoverHiddenTitlesKey, "\n")
+
+    suspend fun setDiscoverHiddenTitles(keys: Set<String>) =
+        put(DiscoverHiddenTitlesKey, keys.sorted().joinToString("\n"))
+
+    private fun idSet(key: String, between: String): Flow<Set<String>> = db
+        .settings()
+        .observe(key)
+        .map { text ->
+            text
+                .orEmpty()
+                .split(between)
+                .filter { it.isNotBlank() }
+                .toSet()
+        }.distinctUntilChanged()
 
     // Suki: the folders the person made in Browse, and where they moved each source, by source id, as cat:<category> or own:<folder id>.
     fun browseFolders(): Flow<List<OwnFolder>> = db

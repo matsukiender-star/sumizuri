@@ -37,6 +37,11 @@ fun DiscoverRoute(
             onManage,
             onOpenSource,
             onOpenEntry,
+            viewModel::onHideSource,
+            viewModel::onHideTitle,
+            viewModel::onShowHiddenTitles,
+            viewModel::onHideAdult,
+            viewModel::onUpdateAll,
         )
     }
     DiscoverScreen(state, calls)

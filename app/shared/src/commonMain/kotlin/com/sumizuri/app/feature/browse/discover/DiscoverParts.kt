@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -90,35 +91,14 @@ private const val RowMoreWithin = 4
 
 // The sources of the kind as round icons, all of them mixed first. The one chosen is ringed in ink with a stroke of the brush under it, and the rest step back. It scrolls sideways to the edges of the page.
 @Composable
-internal fun SourceStrip(state: DiscoverState, calls: DiscoverCalls) {
-    val list = rememberLazyListState()
-    LazyRow(
-        Modifier.bleed(PageGutter).fillMaxWidth().mouseDragScroll(list, horizontal = true),
-        state = list,
-        contentPadding = PaddingValues(horizontal = PageGutter),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        item("all") {
-            StripItem(
-                stringResource(Res.string.browse_all),
-                state.chosen == null,
-                { calls.onSource(null) },
-            ) { MixedMark() }
-        }
-        items(state.strip, key = { it.id }) { source ->
-            StripItem(source.name, state.chosen?.id == source.id, { calls.onSource(source.id) }) {
-                SourceMark(source.iconUrl, Modifier.clip(CircleShape), size = StripPicture, sourceId = source.id)
-            }
-        }
-    }
-}
+internal fun SourceStrip(state: DiscoverState, calls: DiscoverCalls) = FolderStrip(state, calls)
 
 // How big the picture of a source is in the strip.
-private val StripPicture = 44.dp
+internal val StripPicture = 44.dp
 
 // The mark of all the sources mixed: layers of ink on a soft circle.
 @Composable
-private fun MixedMark() {
+internal fun MixedMark() {
     Box(
         Modifier.size(StripPicture).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
@@ -126,7 +106,13 @@ private fun MixedMark() {
 }
 
 @Composable
-private fun StripItem(name: String, chosen: Boolean, onClick: () -> Unit, picture: @Composable () -> Unit) {
+internal fun StripItem(
+    name: String,
+    chosen: Boolean,
+    onClick: () -> Unit,
+    onMenu: (() -> Unit)? = null,
+    picture: @Composable () -> Unit,
+) {
     val ink = MaterialTheme.colorScheme.primary
     val still = LocalReduceMotion.current
     val ring by animateColorAsState(if (chosen) ink else Color.Transparent, label = "strip ring")
@@ -139,7 +125,9 @@ private fun StripItem(name: String, chosen: Boolean, onClick: () -> Unit, pictur
     val touch = remember { MutableInteractionSource() }
     Column(
         Modifier
-            .clickable(touch, indication = null, role = Role.Tab, onClick = onClick)
+            // Suki: a long press or the right button opens the menu of a source.
+            .menuPress(onMenu)
+            .combinedClickable(touch, indication = null, role = Role.Tab, onLongClick = onMenu, onClick = onClick)
             .semantics { contentDescription = name }
             .padding(horizontal = 2.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -224,7 +212,18 @@ internal fun CoverRow(
     ) {
         items(picks, key = { it.key }) { pick ->
             Column(Modifier.animateItem().width(RowCover), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                CoverTile(pick.title, { onOpen(pick) }, saved = pick.name in owned, showUnread = false)
+                CoverTile(
+                    pick.title,
+                    {
+                        onOpen(pick)
+                    },
+                    Modifier.menuPress(
+                        hideOf(pick),
+                    ),
+                    saved = pick.name in owned,
+                    showUnread = false,
+                    onLongClick = hideOf(pick),
+                )
                 if (showSource) SourceLabel(pick)
             }
         }
