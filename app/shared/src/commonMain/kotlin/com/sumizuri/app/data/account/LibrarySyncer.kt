@@ -1,8 +1,8 @@
 package com.sumizuri.app.data.account
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.data.backup.AutoBackups
 import com.sumizuri.app.data.backup.BackupExtras
-import com.sumizuri.app.data.backup.BackupPart
 import com.sumizuri.app.data.backup.BackupRestorer
 import com.sumizuri.app.data.backup.BackupWriter
 import com.sumizuri.app.data.backup.ImportedTitle
@@ -16,6 +16,7 @@ import com.sumizuri.app.data.work.BusyHandle
 import com.sumizuri.app.data.work.BusyKind
 import com.sumizuri.app.data.work.BusyWork
 import com.sumizuri.app.feature.sync.account.DefaultSyncMinutes
+import com.sumizuri.app.ui.tv.isTvDevice
 import com.sumizuri.sync.core.ErrorCodes
 import com.sumizuri.sync.core.LibraryKeys
 import com.sumizuri.sync.core.Snapshot
@@ -31,14 +32,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
-import okio.Buffer
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import kotlin.concurrent.Volatile
@@ -67,6 +64,7 @@ class LibrarySyncer(
     private val databasePath: String,
     private val scope: CoroutineScope,
     private val client: SyncClient = SyncClient(),
+    private val backups: AutoBackups? = null,
 ) {
     // The title read further on another device in the last sync, for offering to go on reading it here.
     val handoff: MutableStateFlow<Long?> get() = applier.handoff
@@ -87,18 +85,26 @@ class LibrarySyncer(
     // True while a sync writes what it fetched here, which is not a change to send back.
     @Volatile
     private var writingHere = false
-    private val json = Json { ignoreUnknownKeys = true }
+    private val guard = BigChangeGuard(backups)
+
+    // A sync that would take a lot from this device and waits for the person to choose.
+    val waiting: StateFlow<BigChange?> = guard.waiting
+    private val log = SyncHistory(settings)
 
     // Whether this profile is signed in and linked to a profile on the server.
     suspend fun ready(): Boolean =
         accounts?.account?.value != null && settings.textNow(SettingKey.SyncLibraryId)?.toLongOrNull() != null
 
     // A sync the app starts by itself, which keeps to Wi-Fi when the person asked for that and says nothing when there is nothing to sync.
-    suspend fun syncAuto() {
-        if (!ready()) return
-        if (settings.flag(SettingKey.SyncWifiOnly, false).first() && canTellNetwork && !onUnmeteredNetwork()) return
+    suspend fun syncAuto(why: SyncWhy) {
+        // A big change waits for the person, so the app does not ask the server again and again by itself.
+        if (!ready() || guard.waiting.value != null) return
+        if (settings.flag(SettingKey.SyncWifiOnly, false).first() && canTellNetwork && !onUnmeteredNetwork()) {
+            AppLog.debug("sync", "skipped a sync (${why.name}), not on Wi-Fi")
+            return
+        }
         try {
-            sync()
+            sync(why)
             SyncNotices.worked(settings)
         } catch (error: CancellationException) {
             throw error
@@ -117,7 +123,11 @@ class LibrarySyncer(
         } catch (_: SyncProblem) {
             return
         }
-        if (head != readRowBase(rowBasePath(account.userId, libraryId))?.head) syncAuto()
+        val seen = readRowBase(rowBasePath(account.userId, libraryId))?.head
+        if (head != seen) {
+            AppLog.info("sync", "the server moved from change $seen to $head, syncing")
+            syncAuto(SyncWhy.OtherDevice)
+        }
     }
 
     // Asks for a sync a little later, so reading several chapters in a row makes one.
@@ -125,7 +135,7 @@ class LibrarySyncer(
         soon?.cancel()
         soon = scope.launch {
             delay(AfterReadingMs)
-            if (settings.flag(SettingKey.SyncAfterReading, true).first()) syncAuto()
+            if (settings.flag(SettingKey.SyncAfterReading, true).first()) syncAuto(SyncWhy.AfterReading)
         }
     }
 
@@ -135,13 +145,15 @@ class LibrarySyncer(
         afterChange?.cancel()
         afterChange = scope.launch {
             delay(AfterChangeMs)
-            if (settings.number(SettingKey.SyncEveryMinutes, DefaultSyncMinutes).first() > 0) syncAuto()
+            if (settings.number(SettingKey.SyncEveryMinutes, DefaultSyncMinutes).first() > 0) syncAuto(SyncWhy.Changed)
         }
     }
 
     // One sync. Only one runs at a time, and one asked for while another runs waits for it.
-    suspend fun sync(): SyncRun.Done = lock.withLock {
+    suspend fun sync(why: SyncWhy = SyncWhy.Asked, choice: BigChoice? = null): SyncRun.Done = lock.withLock {
         mutable.value = SyncRun.Running
+        val started = nowMillis()
+        AppLog.info("sync", "sync started (${why.name})")
         val running = currentCoroutineContext()[Job]
         // Most syncs end in a moment. One that goes on, such as the first one of a big library, keeps the app awake with a notice.
         var busy: BusyHandle? = null
@@ -155,10 +167,15 @@ class LibrarySyncer(
                 )
         }
         try {
-            val done = withContext(Dispatchers.IO) { once() }
+            val done = withContext(Dispatchers.IO) { once(choice) }
             mutable.value = done
             settings.setText(LastAtKey, done.at.toString())
-            record(
+            val took = nowMillis() - started
+            AppLog.info(
+                "sync",
+                "sync done in $took ms, ${done.here.titleCount} titles changed here, ${done.there.titleCount} sent",
+            )
+            log.record(
                 SyncLogEntry(
                     done.at,
                     ok = true,
@@ -166,6 +183,13 @@ class LibrarySyncer(
                     sent = done.sent,
                     bytes = done.bytes,
                     conflicts = done.conflicts.take(ConflictsKept),
+                    why = why,
+                    tookMs = took,
+                    fetchedRows = done.fetchedRows,
+                    fetchedBytes = done.fetchedBytes,
+                    sentRows = done.sentRows,
+                    here = done.here,
+                    there = done.there,
                 ),
             )
             done
@@ -173,14 +197,22 @@ class LibrarySyncer(
             mutable.value = SyncRun.Idle
             throw error
         } catch (problem: SyncProblem) {
-            AppLog.warn("sync", "sync failed, ${problem.message}")
+            AppLog.warn(
+                "sync",
+                "sync (${why.name}) failed after ${nowMillis() - started} ms, ${problem.code}: ${problem.message}",
+            )
             mutable.value = SyncRun.Failed(problem)
-            // A server that does not answer is shown on the page already, so it is not kept as a failed sync.
-            if (problem.code !=
-                SyncProblem.Unreachable
-            ) {
-                record(SyncLogEntry(nowMillis(), ok = false, message = problem.message.orEmpty()))
-            }
+            // Every failure is kept, and the same one again is counted on the last, so a server that is down for a day is one line.
+            log.record(
+                SyncLogEntry(
+                    nowMillis(),
+                    ok = false,
+                    message = problem.message.orEmpty(),
+                    why = why,
+                    tookMs = nowMillis() - started,
+                    code = problem.code,
+                ),
+            )
             throw problem
         } finally {
             waiting.cancel()
@@ -190,7 +222,7 @@ class LibrarySyncer(
     }
 
     // One round: fetch the rows that changed since the last sync, merge them with this device, write the result here, and send the rows that differ from the server. A batch another device beat is merged again.
-    private suspend fun once(): SyncRun.Done {
+    private suspend fun once(choice: BigChoice?): SyncRun.Done {
         val account =
             accounts?.account?.value ?: throw SyncProblem(ErrorCodes.SignedOut, "This device is not signed in.")
         val libraryId =
@@ -211,18 +243,30 @@ class LibrarySyncer(
                 settings.flag(SettingKey.SyncShelves, true).first(),
                 withSettings,
                 withSources,
+                // A TV has no lists, so it never takes them.
+                settings.flag(SettingKey.SyncLists, true).first() && !isTvDevice(),
             )
         val rowsPath = rowBasePath(account.userId, libraryId)
         val exchange = RowExchange(client, account, libraryId, library.libraryKey) { mutableProgress.value = it }
         repeat(MostTries) {
             val fetchedBefore = client.rowBytesFetched
             var saved = readRowBase(rowsPath)
+            val pullStarted = nowMillis()
             var pulled = exchange.pull(saved?.head ?: 0)
             // The server holds fewer changes than this device saw, such as after it was set up again, so this device joins it again from the start.
             if (saved != null && pulled.serverHead < saved.head) {
+                AppLog.warn(
+                    "sync",
+                    "the server is at change ${pulled.serverHead}, behind the ${saved.head} this device saw, joining it again from the start",
+                )
                 saved = null
                 pulled = exchange.pull(0)
             }
+            val fetchedBytes = client.rowBytesFetched - fetchedBefore
+            AppLog.info(
+                "sync",
+                "fetched ${pulled.rows.size} rows, ${fetchedBytes / 1024} KB, in ${nowMillis() - pullStarted} ms, server at change ${pulled.serverHead}",
+            )
             // Before the first sync in rows, a copy from the older way of syncing stands for the server, together with what this device agreed on with it.
             val legacy = if (saved == null && pulled.rows.isEmpty()) {
                 client.fetchCopy(account, libraryId)?.let { copy ->
@@ -238,7 +282,7 @@ class LibrarySyncer(
                     ?: if (legacy !=
                         null
                     ) {
-                        readBase("$databasePath.sync-${account.userId}-$libraryId.json".toPath())
+                        readOldBase("$databasePath.sync-${account.userId}-$libraryId.json".toPath())
                     } else {
                         SyncState()
                     }
@@ -246,17 +290,24 @@ class LibrarySyncer(
             val server = legacy?.let(::stateOf) ?: rowsServer
             val insertFrom = legacy ?: SyncRowCodec.backupOf(pulled.rows.values)
             val serverExtras = pulled.rows[RowKind.Extras]?.extras ?: saved?.extras
-            val localBackup = readSumizuriBackup(pack(withSources, withSettings))
+            val localBackup = readSumizuriBackup(packLibrary(writer, withSources, withSettings))
             val localState = stateOf(localBackup)
             val names = (insertFrom?.titles.orEmpty() + localBackup.titles).filter { it.sourceId != null }.associate {
                 syncKey(it.sourceId!!, it.url) to
                     it.name
-            }
+            } + (server.lists + localState.lists).mapValues { it.value.name }
             val conflicts = ArrayList<SyncConflict>()
-            val merged = SyncMerge.merge(localState, server, base, parts) { key, kind ->
+            var merged = SyncMerge.merge(localState, server, base, parts) { key, kind ->
                 conflicts +=
                     SyncConflict(names[key] ?: key, kind)
             }
+            merged = guard.check(localState, merged, names, choice)
+            val here = changesBetween(localState, merged, names)
+            AppLog.info(
+                "sync",
+                "merged, ${here.titleCount} titles, ${here.settings} settings and ${here.sources} sources change here, ${conflicts.size} conflicts",
+            )
+            for (title in here.titles) AppLog.debug("sync", "here: ${describe(title)}")
             writingHere = true
             val changed = try {
                 applier.apply(merged, localState, insertFrom)
@@ -269,18 +320,26 @@ class LibrarySyncer(
                     restorer.restoreExtras(BackupExtras(repos = it.repos, values = it.values), withSettings = false)
                 }
             }
-            val afterText = pack(withSources, withSettings)
+            val afterText = packLibrary(writer, withSources, withSettings)
             val after = stateOf(readSumizuriBackup(afterText))
             val send = SyncRowCodec.changed(after, rowsServer, parts, SyncRowCodec.entriesOf(afterText), serverExtras)
             if (send.isEmpty()) {
                 writeRowBase(rowsPath, RowBase(after.only(parts), pulled.head, serverExtras))
-                AppLog.info(
-                    "sync",
-                    "synced, ${pulled.rows.size} rows fetched, ${(client.rowBytesFetched - fetchedBefore) / 1024} KB, nothing to send, $changed titles changed here",
+                AppLog.info("sync", "nothing to send")
+                return SyncRun.Done(
+                    nowMillis(),
+                    changed,
+                    sent = false,
+                    conflicts = conflicts,
+                    fetchedRows = pulled.rows.size,
+                    fetchedBytes = fetchedBytes,
+                    here = here,
                 )
-                return SyncRun.Done(nowMillis(), changed, sent = false, conflicts = conflicts)
             }
+            val there = changesBetween(rowsServer.only(parts), after.only(parts), names)
+            for (title in there.titles) AppLog.debug("sync", "there: ${describe(title)}")
             try {
+                val pushStarted = nowMillis()
                 val (head, bytes) = exchange.push(send, pulled.head)
                 writeRowBase(
                     rowsPath,
@@ -292,9 +351,20 @@ class LibrarySyncer(
                 )
                 AppLog.info(
                     "sync",
-                    "synced, ${pulled.rows.size} rows fetched, ${(client.rowBytesFetched - fetchedBefore) / 1024} KB, ${send.size} rows sent, ${bytes / 1024} KB, $changed titles changed here",
+                    "sent ${send.size} rows, ${bytes / 1024} KB, in ${nowMillis() - pushStarted} ms, server now at change $head",
                 )
-                return SyncRun.Done(nowMillis(), changed, sent = true, bytes = bytes, conflicts = conflicts)
+                return SyncRun.Done(
+                    nowMillis(),
+                    changed,
+                    sent = true,
+                    bytes = bytes,
+                    conflicts = conflicts,
+                    fetchedRows = pulled.rows.size,
+                    fetchedBytes = fetchedBytes,
+                    sentRows = send.size,
+                    here = here,
+                    there = there,
+                )
             } catch (problem: SyncProblem) {
                 if (problem.code != ErrorCodes.Changed) throw problem
                 AppLog.info("sync", "another device changed some of the same rows in between, merging again")
@@ -324,17 +394,7 @@ class LibrarySyncer(
     private fun rowBasePath(userId: Long, libraryId: Long) = "$databasePath.sync-rows-$userId-$libraryId.json".toPath()
 
     // The syncs of this profile, newest first, for the details page.
-    val history: Flow<List<SyncLogEntry>> = settings.text(HistoryKey).map { text ->
-        text
-            ?.let {
-                runCatching {
-                    json.decodeFromString(
-                        ListSerializer(SyncLogEntry.serializer()),
-                        it,
-                    )
-                }.getOrNull()
-            }.orEmpty()
-    }
+    val history: Flow<List<SyncLogEntry>> = log.entries
 
     // Forgets what this device and the server last agreed on, then syncs, which joins both sides again without removing anything.
     suspend fun startOver(): SyncRun.Done {
@@ -344,45 +404,8 @@ class LibrarySyncer(
             FileSystem.SYSTEM.delete("$databasePath.sync-${account.userId}-$libraryId.json".toPath(), mustExist = false)
             FileSystem.SYSTEM.delete(rowBasePath(account.userId, libraryId), mustExist = false)
         }
-        return sync()
+        return sync(SyncWhy.FromScratch)
     }
-
-    private suspend fun record(entry: SyncLogEntry) {
-        val now = settings
-            .textNow(HistoryKey)
-            ?.let {
-                runCatching { json.decodeFromString(ListSerializer(SyncLogEntry.serializer()), it) }.getOrNull()
-            }.orEmpty()
-        settings.setText(
-            HistoryKey,
-            json.encodeToString(ListSerializer(SyncLogEntry.serializer()), (listOf(entry) + now).take(HistoryMost)),
-        )
-    }
-
-    // This profile as a backup, with sources and settings when they sync. Sign ins never go.
-    private suspend fun pack(withSources: Boolean, withSettings: Boolean): String {
-        val parts = buildSet {
-            if (withSources) addAll(listOf(BackupPart.Sources, BackupPart.SourceSettings))
-            if (withSettings) add(BackupPart.Settings)
-        }
-        return Buffer().also { writer.write(it, parts, { _, _ -> }, { false }) }.readUtf8()
-    }
-
-    private fun readBase(path: okio.Path): SyncState = runCatching {
-        if (!FileSystem.SYSTEM.exists(
-                path,
-            )
-        ) {
-            SyncState()
-        } else {
-            json.decodeFromString(
-                SyncState.serializer(),
-                FileSystem.SYSTEM.read(path) {
-                    readUtf8()
-                },
-            )
-        }
-    }.getOrElse { SyncState() }
 
     companion object {
         const val NoLibrary = "no_library"
@@ -391,8 +414,7 @@ class LibrarySyncer(
         // When this profile last synced, as epoch milliseconds.
         const val LastAtKey = "sync.lastAt"
 
-        // The syncs of this profile, as a list kept in the settings, and how many of them are kept.
-        const val HistoryKey = "sync.history"
-        private const val HistoryMost = 30
+        // The syncs of this profile, as a list kept in the settings.
+        const val HistoryKey = SyncHistory.Key
     }
 }

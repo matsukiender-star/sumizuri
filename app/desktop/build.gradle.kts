@@ -3,6 +3,7 @@ import org.jetbrains.compose.desktop.application.tasks.AbstractJLinkTask
 import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
 import java.net.URI
 import java.security.MessageDigest
+import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
@@ -205,21 +206,9 @@ compose.desktop {
                 bundleID = "com.sumizuri.app"
                 dockName = "Sumizuri"
                 minimumSystemVersion = "12.0"
-                // The links that start with sumizuri:, such as the Open in Sumizuri button on the page of a repo, open the app.
+                // The links that start with sumizuri: and .sumizuri files open the app. The keys are in their own file.
                 infoPlist {
-                    extraKeysRawXml = """
-                        <key>CFBundleURLTypes</key>
-                        <array>
-                            <dict>
-                                <key>CFBundleURLName</key>
-                                <string>com.sumizuri.app</string>
-                                <key>CFBundleURLSchemes</key>
-                                <array>
-                                    <string>sumizuri</string>
-                                </array>
-                            </dict>
-                        </array>
-                    """.trimIndent()
+                    extraKeysRawXml = file("packaging/macos/extra-keys.plist").readText().substringAfter("-->").trim()
                 }
                 // Signed and notarized only when the release is given the certificate of an Apple developer account. Without it the app is not signed, and a Mac asks the person to allow it once.
                 val identity = providers.environmentVariable("MAC_SIGN_IDENTITY").orNull?.takeIf { it.isNotBlank() }
@@ -258,6 +247,16 @@ compose.desktop {
 
 // A full Java comes with an archive of its own classes, which lets them start without being read and checked one by one, but jlink leaves it out. The java command of the same Java is put in to make it, and stays, since the installed app uses it to make the archive of its own classes.
 tasks.withType<AbstractJLinkTask>().configureEach {
+    // The formats of dates and numbers are kept only for the languages the app is translated to, read from the folders of its texts, as those of every language were the largest part of the runtime.
+    val languages = listOf("en") +
+        rootProject
+            .file("app/shared/src/commonMain/composeResources")
+            .listFiles()
+            .orEmpty()
+            .map { it.name }
+            .filter { it.startsWith("values-") }
+            .map { it.removePrefix("values-").substringBefore('-') }
+    freeArgs.add("--include-locales=${languages.distinct().sorted().joinToString(",")}")
     val image = destinationDir
     val jdk = javaHome
     doLast {
@@ -285,13 +284,14 @@ afterEvaluate {
     }
 }
 
-// Makes the release folder smaller before it goes into the Windows installer, keeping only the Material icons the code names.
+// Makes the release folder smaller before it goes into the Windows installer or the Linux package and archive: only the Material icons the code names are kept, and every jar is stored without its own packing, so the one packer of the download packs all of them together, which halved the Linux archive. The folder grows on the disk for that. A Mac disk image packs with zlib, where this gains nothing, so a Mac leaves it alone.
 val shrinkReleaseImage = tasks.register("shrinkReleaseImage") {
     dependsOn("createReleaseDistributable")
-    val folder = layout.buildDirectory.dir("compose/binaries/main-release/app/Sumizuri/app")
-    onlyIf { System.getProperty("os.name").lowercase().contains("win") }
+    val folder = layout.buildDirectory.dir("compose/binaries/main-release/app/Sumizuri")
+    onlyIf { !System.getProperty("os.name").lowercase().contains("mac") }
     doLast {
-        val dir = folder.get().asFile
+        // The jars sit in app on Windows and in lib/app on Linux.
+        val dir = listOf("app", "lib/app").map { folder.get().asFile.resolve(it) }.first { it.isDirectory }
         // Writes a jar again with only the entries kept, in place.
         fun rewrite(jar: File, keep: (String) -> Boolean) {
             val kept = File(jar.path + ".tmp")
@@ -339,10 +339,37 @@ val shrinkReleaseImage = tasks.register("shrinkReleaseImage") {
             }
             rewrite(icons) { name -> !name.endsWith(".class") || kept(name) }
         }
+        // Every jar is written again with its entries stored as they are, each with the check sum a stored entry needs.
+        for (jar in dir.listFiles { file -> file.name.endsWith(".jar") }.orEmpty()) {
+            val stored = File(jar.path + ".tmp")
+            ZipFile(jar).use { zip ->
+                ZipOutputStream(stored.outputStream().buffered()).use { out ->
+                    for (entry in zip.entries()) {
+                        val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                        out.putNextEntry(
+                            ZipEntry(entry.name).apply {
+                                method = ZipEntry.STORED
+                                size = bytes.size.toLong()
+                                compressedSize = bytes.size.toLong()
+                                crc = CRC32().apply { update(bytes) }.value
+                                time = entry.time
+                            },
+                        )
+                        out.write(bytes)
+                        out.closeEntry()
+                    }
+                }
+            }
+            jar.delete()
+            stored.renameTo(jar)
+        }
         val after = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
         logger.lifecycle("The app folder went from ${before / 1_048_576} MB to ${after / 1_048_576} MB.")
     }
 }
+
+// The Linux package is made from the release folder, so it waits for the folder to be made smaller.
+tasks.matching { it.name == "packageReleaseDeb" }.configureEach { dependsOn(shrinkReleaseImage) }
 
 // The Windows setup file: a small launcher of our own with the release folder packed after it, in its own script.
 apply(from = "launcher/pack.gradle.kts")

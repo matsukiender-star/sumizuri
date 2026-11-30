@@ -51,7 +51,7 @@ actual object UpdateInstaller {
 
 // The formats a Linux computer takes from a release, in the order they are shown, with one marked as the one this computer likes best.
 private fun linuxFiles(assets: List<ReleaseAsset>): List<UpdateFile> {
-    val found = listOf(".deb", ".appimage", ".tar.gz").mapNotNull { kind ->
+    val found = listOf(".deb", ".appimage", ".tar.xz", ".tar.gz").mapNotNull { kind ->
         assets.firstOrNull { it.name.lowercase().endsWith(kind) }
     }
     if (found.isEmpty()) return emptyList()
