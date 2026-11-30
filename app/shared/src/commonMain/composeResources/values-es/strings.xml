@@ -3345,4 +3345,142 @@
     <string name="sync_tile_account">Cuenta y seguridad</string>
     <string name="sync_tile_admin">Administración del servidor</string>
     <string name="sync_tile_admin_hint">Personas, invitaciones, ajustes y el registro del servidor</string>
+    <!-- 30-11-2026: textos de la 0.5.1 y de lo que Akari subió después (listas, historial de sincronización, Explorar nuevo) que Weblate aún no trae. -->
+    <plurals name="import_done_list">
+        <item quantity="one">Se guardó %2$s con %1$d título.</item>
+        <item quantity="other">Se guardó %2$s con %1$d títulos.</item>
+    </plurals>
+    <plurals name="import_list_extra">
+        <item quantity="one">El archivo trae %1$d título más, pero una lista solo admite %2$d.</item>
+        <item quantity="other">El archivo trae %1$d títulos más, pero una lista solo admite %2$d.</item>
+    </plurals>
+    <plurals name="list_left_out">
+        <item quantity="one">%1$d título no cupo. Una lista admite %2$d.</item>
+        <item quantity="other">%1$d títulos no cupieron. Una lista admite %2$d.</item>
+    </plurals>
+    <plurals name="lists_count">
+        <item quantity="one">%1$d lista</item>
+        <item quantity="other">%1$d listas</item>
+    </plurals>
+    <plurals name="sync_change_bookmarks">
+        <item quantity="one">%1$d marcador cambió</item>
+        <item quantity="other">%1$d marcadores cambiaron</item>
+    </plurals>
+    <plurals name="sync_change_places">
+        <item quantity="one">%1$d posición de lectura se movió</item>
+        <item quantity="other">%1$d posiciones de lectura se movieron</item>
+    </plurals>
+    <plurals name="sync_change_read">
+        <item quantity="one">%1$d capítulo leído</item>
+        <item quantity="other">%1$d capítulos leídos</item>
+    </plurals>
+    <plurals name="sync_change_unread">
+        <item quantity="one">%1$d capítulo marcado como no leído</item>
+        <item quantity="other">%1$d capítulos marcados como no leídos</item>
+    </plurals>
+    <plurals name="sync_run_lists">
+        <item quantity="one">%1$d lista</item>
+        <item quantity="other">%1$d listas</item>
+    </plurals>
+    <plurals name="sync_run_settings">
+        <item quantity="one">%1$d ajuste</item>
+        <item quantity="other">%1$d ajustes</item>
+    </plurals>
+    <plurals name="sync_run_sources">
+        <item quantity="one">%1$d fuente</item>
+        <item quantity="other">%1$d fuentes</item>
+    </plurals>
+    <string name="browse_add_sources">Agregar fuentes</string>
+    <string name="browse_all">Todas las fuentes</string>
+    <string name="browse_feed_end">Eso es todo por ahora.</string>
+    <string name="browse_for_you">Para ti</string>
+    <string name="browse_for_you_hint">Parecido a %1$s de tu biblioteca</string>
+    <string name="browse_from">De %1$s</string>
+    <string name="browse_latest">Lo más nuevo</string>
+    <string name="browse_manage">Administrar fuentes</string>
+    <string name="browse_manage_title">Fuentes</string>
+    <string name="browse_more">Más para explorar</string>
+    <string name="browse_none_hint">Agrega un repo para tener fuentes de manga, novelas o video. Después, Explorar te muestra lo popular y lo nuevo de ellas.</string>
+    <string name="browse_none_title">Todavía no hay fuentes</string>
+    <string name="browse_popular">Populares</string>
+    <string name="browse_popular_on">Popular en %1$s</string>
+    <string name="browse_refresh">Refrescar</string>
+    <string name="browse_retry">Reintentar</string>
+    <string name="browse_row_empty">Estas fuentes no regresaron nada.</string>
+    <string name="browse_see_all">Ver todo</string>
+    <string name="browse_top">Top 20</string>
+    <string name="import_list_more">y %1$d más</string>
+    <string name="import_list_tv">Las listas no están en la TV. Abre este archivo en un celular o una computadora.</string>
+    <string name="import_no_room">Ya tienes el máximo de listas. Borra una para guardar esta.</string>
+    <string name="import_open_list">Abrir la lista</string>
+    <string name="list_about">Sobre esta lista</string>
+    <string name="list_add_hint">Busca títulos en tu biblioteca o escribe cualquier nombre para agregarlo tal cual.</string>
+    <string name="list_add_name">Agregar %1$s como %2$s</string>
+    <string name="list_add_search">Busca en tu biblioteca o escribe un nombre</string>
+    <string name="list_add_title">Agregar un título</string>
+    <string name="list_add_titles">Agregar títulos</string>
+    <string name="list_add_to">Agregar a una lista</string>
+    <string name="list_delete">Borrar lista</string>
+    <string name="list_delete_message">La lista desaparece. Los títulos de tu biblioteca se quedan.</string>
+    <string name="list_edit">Editar lista</string>
+    <string name="list_empty">Esta lista está vacía. Agrega títulos aquí, desde la página de un título o desde la biblioteca.</string>
+    <string name="list_full">Esta lista está llena. Una lista admite %1$d títulos.</string>
+    <string name="list_make">Crear la lista %1$s</string>
+    <string name="list_note">Nota</string>
+    <string name="list_note_edit">Editar nota</string>
+    <string name="list_remove_item">Quitar de la lista</string>
+    <string name="lists_empty">Todavía no hay listas. Crea una arriba.</string>
+    <string name="lists_find">Buscar una lista</string>
+    <string name="lists_find_or_new">Busca o crea una lista</string>
+    <string name="lists_full">Tienes %1$d listas, el máximo posible.</string>
+    <string name="list_share">Compartir lista</string>
+    <string name="list_shared_name">Lista compartida</string>
+    <string name="lists_hint">Las listas guardan títulos por nombre, para conservarlos o compartirlos. Al abrir un título, se busca en tu biblioteca o en tus fuentes.</string>
+    <string name="lists_new">Nueva lista</string>
+    <string name="lists_row_hint">Crea listas de títulos para guardar o compartir</string>
+    <string name="lists_taken">Ya hay una lista con ese nombre.</string>
+    <string name="lists_title">Listas</string>
+    <string name="local_hint_files_manga">También puedes poner archivos, o una carpeta de imágenes por título, en la app Archivos, en En mi iPhone, Sumizuri, Local, Manga.</string>
+    <string name="local_hint_files_novels">También puedes poner archivos en la app Archivos, en En mi iPhone, Sumizuri, Local, Novels.</string>
+    <string name="share_kind_list">Lista</string>
+    <string name="sync_big_allow">Permitirlo</string>
+    <string name="sync_big_allow_hint">Conservar los míos también los regresa al servidor. Permitirlo primero hace un respaldo, que puedes restaurar desde Respaldos.</string>
+    <string name="sync_big_keep">Conservar los míos</string>
+    <string name="sync_big_names">Por ejemplo, %1$s</string>
+    <string name="sync_big_title">Una sincronización espera tu respuesta</string>
+    <string name="sync_big_titles">Sacaría %1$d de tus %2$d títulos de la biblioteca en este dispositivo.</string>
+    <string name="sync_big_unread">Marcaría %1$d capítulos leídos como no leídos.</string>
+    <string name="sync_change_added">agregado a la biblioteca</string>
+    <string name="sync_change_favorite">marcado como favorito</string>
+    <string name="sync_change_off">quitado de %1$s</string>
+    <string name="sync_change_on">puesto en %1$s</string>
+    <string name="sync_change_removed">sacado de la biblioteca</string>
+    <string name="sync_change_unfavorite">ya no es favorito</string>
+    <string name="sync_conflict_list">%1$s: cambió en los dos, se quedó la lista más nueva</string>
+    <string name="sync_fig_fetched">Recibido</string>
+    <string name="sync_fig_in">Entró</string>
+    <string name="sync_fig_out">Salió</string>
+    <string name="sync_fig_sent">Enviado</string>
+    <string name="sync_report">Copiar reporte de sincronización</string>
+    <string name="sync_report_copied">Copiado</string>
+    <string name="sync_report_hint">Copia como texto las sincronizaciones recientes, para mandarlas al pedir ayuda. No incluye contraseñas ni llaves.</string>
+    <string name="sync_run_conflicts_title">Conflictos</string>
+    <string name="sync_run_here">Cambió en este dispositivo</string>
+    <string name="sync_run_inout">Entraron %1$d, salieron %2$d</string>
+    <string name="sync_run_more">Y %1$d títulos más</string>
+    <string name="sync_run_nothing">No cambió nada</string>
+    <string name="sync_run_repeated">%1$d veces, la última %2$s</string>
+    <string name="sync_run_there">Enviado al servidor</string>
+    <string name="sync_run_when">%1$s, tardó %2$s</string>
+    <string name="sync_what_lists">Listas</string>
+    <string name="sync_what_lists_hint">Tus listas de títulos, con su orden y notas. Una TV nunca las recibe.</string>
+    <string name="sync_why_after_reading">Después de leer</string>
+    <string name="sync_why_asked">Lo pediste</string>
+    <string name="sync_why_background">En segundo plano</string>
+    <string name="sync_why_from_scratch">Desde cero</string>
+    <string name="sync_why_opened">Al abrir la app</string>
+    <string name="sync_why_other_device">Desde otro dispositivo</string>
+    <string name="sync_why_timer">Por el temporizador</string>
+    <string name="sync_why_unknown">Sincronización</string>
+    <string name="take_list">Guardar la lista</string>
 </resources>
