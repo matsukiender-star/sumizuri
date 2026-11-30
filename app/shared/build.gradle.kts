@@ -69,6 +69,7 @@ kotlin {
             implementation(libs.jsch)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.zxing)
+            implementation(libs.jxlatte)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
