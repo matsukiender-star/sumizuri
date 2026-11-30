@@ -52,7 +52,7 @@ class BrowseHubViewModel(
 ) : ViewModel() {
     private val tab = MutableStateFlow(BrowseTab.Sources)
     private val chosenKind = MutableStateFlow<Kind?>(null)
-    private val grouping = MutableStateFlow(SourceGrouping.Repo)
+    private val grouping = MutableStateFlow(SourceGrouping.Folder)
     private val query = MutableStateFlow("")
     private val removing = MutableStateFlow<RemovePrompt?>(null)
     private val openFolder = MutableStateFlow<FolderKey?>(null)
@@ -161,7 +161,7 @@ class BrowseHubViewModel(
     init {
         viewModelScope.launch {
             chosenKind.value = session.browseKind()?.takeIf { it >= 0 }?.let { Kind.fromCode(it) }
-            grouping.value = enumNamed<SourceGrouping>(session.browseGrouping()) ?: SourceGrouping.Repo
+            grouping.value = enumNamed<SourceGrouping>(session.browseGrouping()) ?: SourceGrouping.Folder
         }
     }
 

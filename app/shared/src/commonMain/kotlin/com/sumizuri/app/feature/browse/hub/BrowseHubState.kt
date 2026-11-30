@@ -15,7 +15,7 @@ data class BrowseHubState(
     // The kinds that have a source installed, and the one on show, or null for all of them.
     val kinds: Set<Kind> = emptySet(),
     val kind: Kind? = null,
-    val grouping: SourceGrouping = SourceGrouping.Repo,
+    val grouping: SourceGrouping = SourceGrouping.Folder,
     // The words that narrow the installed sources by name or site.
     val query: String = "",
     // The pinned sources, then the ones used lately, as a row of shortcuts above the groups.

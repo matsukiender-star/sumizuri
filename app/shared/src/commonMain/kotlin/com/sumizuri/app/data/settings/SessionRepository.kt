@@ -19,7 +19,9 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
 private const val BrowseKindKey = "session.browseKind"
-private const val BrowseGroupingKey = "session.browseGrouping"
+
+// Suki: a new name with the folders, so every profile starts in folders once after the update and keeps what it picks from then on.
+private const val BrowseGroupingKey = "session.browseGroupingFolders"
 private const val BrowseListingKey = "session.browseListing"
 private const val BrowsePinnedKey = "session.browsePinned"
 private const val BrowseFoldersKey = "session.browseFolders"
