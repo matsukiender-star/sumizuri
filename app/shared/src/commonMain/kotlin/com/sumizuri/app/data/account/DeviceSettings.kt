@@ -27,6 +27,7 @@ private val DeviceNames = setOf(
     "pace.pageTenths",
     "lastUpdateCheck",
     "lastSourceCheck",
+    "lastSourceCheckVersion",
     "library.update.background",
     "library.update.charging",
     "library.update.hours",

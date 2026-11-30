@@ -85,16 +85,19 @@ fun withCategoryFrom(fresh: InstalledSource, changed: InstalledSource): Installe
     ),
 )
 
-// The sources installed from this repo whose category the index now gives differently, with the new one in their extra. Only the category changes, so the source keeps its code and version until a real update.
-fun categoryChanges(installed: List<InstalledSource>, index: RepoIndex, repoUrl: String): List<InstalledSource> {
-    val given = index.sources.associate {
-        it.id to
-            runCatching { objectOf(it.extra)[CategoryKey]?.jsonPrimitive?.content }.getOrNull()
-    }
+private fun categoryText(extra: String): String? =
+    runCatching { objectOf(extra)[CategoryKey]?.jsonPrimitive?.content }.getOrNull()
+
+// Suki: the sources whose folder changes after a check of every repo. A source takes the folder its own repo gives it, and when that repo gives none, the folder the same source has in another repo, such as one from the official repo next to suki-es. Only sources their own repo still lists change.
+fun borrowedCategories(installed: List<InstalledSource>, indexes: Map<String, RepoIndex>): List<InstalledSource> {
+    val elsewhere = indexes.values
+        .flatMap {
+            it.sources
+        }.mapNotNull { s -> categoryText(s.extra)?.let { s.id to it } }
+        .toMap()
     return installed.mapNotNull { source ->
-        if (source.repoUrl != repoUrl || source.originId !in given) return@mapNotNull null
-        val now = runCatching { objectOf(source.extra)[CategoryKey]?.jsonPrimitive?.content }.getOrNull()
-        val next = given[source.originId]
-        if (now == next) null else source.copy(extra = withCategory(source.extra, next))
+        val own = indexes[source.repoUrl]?.sources?.firstOrNull { it.id == source.originId } ?: return@mapNotNull null
+        val next = categoryText(own.extra) ?: elsewhere[source.originId]
+        if (categoryText(source.extra) == next) null else source.copy(extra = withCategory(source.extra, next))
     }
 }

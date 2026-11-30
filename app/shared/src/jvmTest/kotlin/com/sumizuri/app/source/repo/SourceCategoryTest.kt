@@ -72,7 +72,7 @@ class SourceCategoryTest {
         val moved = installed("""{"category":"general","hosts":["a.com"]}""")
         val same = installed("""{"category":"anime"}""").copy(id = "y")
         val otherRepo = installed("").copy(id = "x2", repoUrl = "https://other")
-        val changed = categoryChanges(listOf(moved, same, otherRepo), index, "https://repo")
+        val changed = borrowedCategories(listOf(moved, same, otherRepo), mapOf("https://repo" to index))
         assertEquals(listOf("x"), changed.map { it.id })
         assertEquals(SourceCategory.Manga, categoryOf(changed.single()))
         assertEquals("""["a.com"]""", Json.parseToJsonElement(changed.single().extra).jsonObject["hosts"].toString())
@@ -90,5 +90,21 @@ class SourceCategoryTest {
         assertEquals(SourceCategory.Manga, categoryOf(saved))
         assertEquals("""["b.com"]""", Json.parseToJsonElement(saved.extra).jsonObject["hosts"].toString())
         assertNull(categoryOf(withCategoryFrom(fresh, seen.copy(extra = "{}"))))
+    }
+
+    @Test
+    fun aSourceTakesTheFolderOfTheSameSourceInAnotherRepo() {
+        val ours = decodeRepoIndex("""{"sources":[{"id":"x","category":"manhwa"}]}""", "https://suki/versioning.json")
+        val official = decodeRepoIndex("""{"sources":[{"id":"x"},{"id":"z"}]}""", "https://official/versioning.json")
+        val fromOfficial = installed("{}").copy(id = "x@o", repoUrl = "https://official")
+        val unknown = installed("{}").copy(id = "z@o", repoUrl = "https://official")
+        val sorted = installed("""{"category":"scans"}""").copy(id = "x@o2", repoUrl = "https://official")
+        val got = borrowedCategories(
+            listOf(fromOfficial, unknown, sorted),
+            mapOf("https://suki" to ours, "https://official" to official),
+        )
+        // The one with no folder and the one with an old folder both take the folder of suki; the one no repo sorts stays as it is.
+        assertEquals(listOf("x@o", "x@o2"), got.map { it.id })
+        assertEquals(listOf(SourceCategory.Manhwa, SourceCategory.Manhwa), got.map { categoryOf(it) })
     }
 }

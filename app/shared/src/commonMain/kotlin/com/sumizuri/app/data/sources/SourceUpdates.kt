@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.sources
 
+import com.sumizuri.app.BuildInfo
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.settings.SettingsRepository
 import com.sumizuri.app.data.text.nowMillis
@@ -7,8 +8,9 @@ import com.sumizuri.app.data.work.BusyKind
 import com.sumizuri.app.data.work.BusyWork
 import com.sumizuri.app.source.SourceResult
 import com.sumizuri.app.source.repo.RepoClient
+import com.sumizuri.app.source.repo.RepoIndex
 import com.sumizuri.app.source.repo.RepoSource
-import com.sumizuri.app.source.repo.categoryChanges
+import com.sumizuri.app.source.repo.borrowedCategories
 import com.sumizuri.app.source.repo.originId
 import com.sumizuri.app.source.repo.updatesAvailable
 import com.sumizuri.app.source.repo.withCategoryFrom
@@ -21,6 +23,7 @@ import kotlinx.coroutines.flow.update
 
 // The repos are asked at most this often when the app opens, in milliseconds.
 private const val CheckEveryMs = 6 * 60 * 60 * 1000L
+private const val CheckedVersionKey = "lastSourceCheckVersion"
 
 // Finds the installed sources that have a newer version in the repo they came from, and updates one of them or all of them.
 class SourceUpdates(
@@ -56,6 +59,7 @@ class SourceUpdates(
             val installed = sources.installed.first()
             val list = mutableListOf<SourceUpdate>()
             val unanswered = mutableListOf<String>()
+            val indexes = mutableMapOf<String, RepoIndex>()
             for (repo in repos.repos.first()) {
                 val index = client.fetchIndex(repo.url).valueOrNull()
                 if (index == null) {
@@ -65,14 +69,16 @@ class SourceUpdates(
                     continue
                 }
                 // Suki: the folder the repo now gives each source reaches the installed ones without an update.
-                for (changed in categoryChanges(installed, index, repo.url)) {
-                    val fresh = sources.find(changed.id) ?: continue
-                    sources.save(withCategoryFrom(fresh, changed))
-                }
+                indexes[repo.url] = index
                 for (newer in updatesAvailable(installed, index, repo.url)) {
                     val have = installed.firstOrNull { it.repoUrl == repo.url && it.originId == newer.id } ?: continue
                     list += SourceUpdate(have.id, have.name, repo.url, have.version, newer)
                 }
+            }
+            // Suki: the folder each source gets from the repos that answered, even one of another repo.
+            for (changed in borrowedCategories(installed, indexes)) {
+                val fresh = sources.find(changed.id) ?: continue
+                sources.save(withCategoryFrom(fresh, changed))
             }
             found.value = list
             checked.value = true
@@ -92,8 +98,12 @@ class SourceUpdates(
     }
 
     // The check that runs when the app opens.
+    // Suki: also once on the first open of a new version, so what the new version reads from the repos, such as the folders, is there at once.
     suspend fun checkIfDue() {
-        if (nowMillis() - settings.lastSourceCheck() >= CheckEveryMs) check()
+        val newVersion = settings.textNow(CheckedVersionKey) != BuildInfo.Version
+        if (!newVersion && nowMillis() - settings.lastSourceCheck() < CheckEveryMs) return
+        check()
+        settings.setText(CheckedVersionKey, BuildInfo.Version)
     }
 
     suspend fun update(update: SourceUpdate) {
