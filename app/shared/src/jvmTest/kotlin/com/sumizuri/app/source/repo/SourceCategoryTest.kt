@@ -77,4 +77,18 @@ class SourceCategoryTest {
         assertEquals(SourceCategory.Manga, categoryOf(changed.single()))
         assertEquals("""["a.com"]""", Json.parseToJsonElement(changed.single().extra).jsonObject["hosts"].toString())
     }
+
+    @Test
+    fun categoryGoesOnTheFreshRow() {
+        // The row was updated while the repos were asked: its new code and version stay, only the category comes from the check.
+        val seen = installed("""{"category":"general"}""")
+        val changed = seen.copy(extra = withCategory(seen.extra, "manga"))
+        val fresh = installed("""{"category":"general","hosts":["b.com"]}""").copy(version = 2, code = "new")
+        val saved = withCategoryFrom(fresh, changed)
+        assertEquals(2, saved.version)
+        assertEquals("new", saved.code)
+        assertEquals(SourceCategory.Manga, categoryOf(saved))
+        assertEquals("""["b.com"]""", Json.parseToJsonElement(saved.extra).jsonObject["hosts"].toString())
+        assertNull(categoryOf(withCategoryFrom(fresh, seen.copy(extra = "{}"))))
+    }
 }
