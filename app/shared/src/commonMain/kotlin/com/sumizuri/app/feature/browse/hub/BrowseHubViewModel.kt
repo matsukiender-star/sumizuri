@@ -38,6 +38,8 @@ private class Choices(
     val grouping: SourceGrouping,
     val query: String,
     val removing: RemovePrompt?,
+    val openFolder: FolderKey?,
+    val moving: InstalledSource?,
 )
 
 class BrowseHubViewModel(
@@ -50,17 +52,30 @@ class BrowseHubViewModel(
 ) : ViewModel() {
     private val tab = MutableStateFlow(BrowseTab.Sources)
     private val chosenKind = MutableStateFlow<Kind?>(null)
-    private val grouping = MutableStateFlow(SourceGrouping.Repo)
+    private val grouping = MutableStateFlow(SourceGrouping.Folder)
     private val query = MutableStateFlow("")
     private val removing = MutableStateFlow<RemovePrompt?>(null)
+    private val openFolder = MutableStateFlow<FolderKey?>(null)
+    private val moving = MutableStateFlow<InstalledSource?>(null)
     private val choices =
         combine(
             tab,
             chosenKind,
             grouping,
             query,
-            removing,
-        ) { tab, kind, grouping, query, removing -> Choices(tab, kind, grouping, query, removing) }
+            combine(removing, openFolder, moving, ::Triple),
+        ) { tab, kind, grouping, query, (removing, folder, move) ->
+            Choices(
+                tab,
+                kind,
+                grouping,
+                query,
+                removing,
+                folder,
+                move,
+            )
+        }
+    private val folderSettings = combine(session.browseFolders(), session.browseFolderOf(), ::Pair)
     private val installedWithRepos = combine(sources.installed, repos.repos) { installed, list -> installed to list }
 
     val state: StateFlow<BrowseHubState> = combine(
@@ -68,7 +83,8 @@ class BrowseHubViewModel(
         choices,
         session.browsePinned(),
         updates.state,
-    ) { (installed, repoList), choice, pinned, pending ->
+        folderSettings,
+    ) { (installed, repoList), choice, pinned, pending, (own, moved) ->
         val kinds = Kind.entries.filter { kind -> installed.any { it.kind == kind } }.toSet()
         // A chosen kind with no source left shows every kind again.
         val kind = choice.kind?.takeIf { it in kinds }
@@ -89,6 +105,36 @@ class BrowseHubViewModel(
         val recent = on.filter { it.id !in pinned && it.lastUsedAt > 0 }.sortedByDescending { it.lastUsedAt }.take(
             RecentMax,
         )
+        val byFolder = choice.grouping == SourceGrouping.Folder
+        // By folder, the files on the device keep their own group, and a folder of the person with nothing of the chosen kind is left out.
+        val (local, inRepos) = on.partition { LocalSources.isLocal(it.id) }
+        val folders = if (byFolder) {
+            foldersOf(inRepos, own, moved).filter {
+                kind == null || it.sources.isNotEmpty()
+            }
+        } else {
+            emptyList()
+        }
+        val open = folders.firstOrNull { it.key == choice.openFolder }?.takeIf { words.isEmpty() }
+        val device = if (local.isEmpty()) {
+            emptyList()
+        } else {
+            listOf(
+                SourceGroup(DeviceKey, GroupName.Device, local.sortedWith(byName)),
+            )
+        }
+        val groups = when {
+            !byFolder -> groupsOf(on, choice.grouping, repoList)
+
+            open != null -> listOf(SourceGroup("folder:open", GroupName.Folder(open.key, open.name), open.sources))
+
+            // A search shows every source that matches, under the name of its folder, so none stays hidden in a closed one.
+            words.isNotEmpty() -> folders.filter { it.sources.isNotEmpty() }.map {
+                SourceGroup("folder:${it.key.text()}", GroupName.Folder(it.key, it.name), it.sources)
+            } + device
+
+            else -> device
+        }
         BrowseHubState(
             loaded = true,
             tab = choice.tab,
@@ -98,7 +144,12 @@ class BrowseHubViewModel(
             query = choice.query,
             jump = if (showJump) pinnedOn + recent else emptyList(),
             pinned = pinned,
-            groups = groupsOf(on, choice.grouping, repoList),
+            groups = groups,
+            folders = if (words.isEmpty() && open == null) folders else emptyList(),
+            openFolder = open,
+            ownFolders = own,
+            moved = moved,
+            moving = choice.moving,
             off = matching.filter { !it.enabled }.sortedWith(byName),
             sourceCount = ofKind.count { it.enabled },
             updateIds = pending.updates.map { it.installedId }.toSet(),
@@ -110,7 +161,7 @@ class BrowseHubViewModel(
     init {
         viewModelScope.launch {
             chosenKind.value = session.browseKind()?.takeIf { it >= 0 }?.let { Kind.fromCode(it) }
-            grouping.value = enumNamed<SourceGrouping>(session.browseGrouping()) ?: SourceGrouping.Repo
+            grouping.value = enumNamed<SourceGrouping>(session.browseGrouping()) ?: SourceGrouping.Folder
         }
     }
 
@@ -126,6 +177,50 @@ class BrowseHubViewModel(
     fun onGrouping(value: SourceGrouping) {
         grouping.value = value
         viewModelScope.launch { session.setBrowseGrouping(value.name) }
+    }
+
+    fun onOpenFolder(key: FolderKey?) {
+        openFolder.value = key
+    }
+
+    fun onAskMove(source: InstalledSource?) {
+        moving.value = source
+    }
+
+    fun onMove(source: InstalledSource, to: FolderKey) {
+        moving.value = null
+        viewModelScope.launch { session.moveSource(source, to) }
+    }
+
+    suspend fun createFolder(name: String): FolderKey = session.addBrowseFolder(name)
+
+    fun onNewFolder(name: String) {
+        viewModelScope.launch { createFolder(name) }
+    }
+
+    fun onRenameFolder(id: String, name: String) {
+        viewModelScope.launch {
+            session.setBrowseFolders(
+                session.browseFolders().first().map {
+                    if (it.id ==
+                        id
+                    ) {
+                        it.copy(name = name)
+                    } else {
+                        it
+                    }
+                },
+            )
+        }
+    }
+
+    // The sources of a deleted folder go back to the folders of their repos.
+    fun onDeleteFolder(id: String) {
+        if (openFolder.value == FolderKey.Own(id)) openFolder.value = null
+        viewModelScope.launch {
+            session.setBrowseFolders(session.browseFolders().first().filterNot { it.id == id })
+            session.setBrowseFolderOf(withoutFolder(session.browseFolderOf().first(), id))
+        }
     }
 
     fun onQuery(value: String) {
@@ -177,6 +272,9 @@ class BrowseHubViewModel(
     private fun groupsOf(shown: List<InstalledSource>, grouping: SourceGrouping, repos: List<Repo>): List<SourceGroup> {
         val byName = compareBy<InstalledSource> { it.name.lowercase() }
         return when (grouping) {
+            // Worked out above, with the folders.
+            SourceGrouping.Folder -> emptyList()
+
             SourceGrouping.None -> if (shown.isEmpty()) {
                 emptyList()
             } else {

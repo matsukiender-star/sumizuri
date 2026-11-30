@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text of the Suki patch for source folders in Browse, kept apart so it never meets the files Weblate writes. -->
+<resources>
+    <string name="folder_manga">Manga</string>
+    <string name="folder_manhwa">Manhwa</string>
+    <string name="folder_comics">Comics</string>
+    <string name="folder_scans">Scans</string>
+    <string name="folder_general">General</string>
+    <string name="folder_adult">18+</string>
+    <string name="folder_books">Books</string>
+    <string name="folder_fanfic">Fanfic</string>
+    <string name="folder_lightnovels">Light novels</string>
+    <string name="folder_anime">Anime</string>
+    <string name="folder_donghua">Donghua</string>
+    <string name="folder_dramas">Dramas</string>
+    <string name="folder_movies">Movies and series</string>
+    <string name="folder_hentai">Hentai</string>
+    <string name="browse_by_folder">By folder</string>
+    <string name="browse_folders">Folders</string>
+    <string name="folder_none">No folder</string>
+    <string name="folder_back">Back to the folders</string>
+    <plurals name="folder_sources">
+        <item quantity="one">%1$d source</item>
+        <item quantity="other">%1$d sources</item>
+    </plurals>
+    <string name="folder_move">Move to folder…</string>
+    <string name="folder_move_title">Move to folder</string>
+    <string name="folder_move_apply">Move</string>
+    <string name="folder_new">New folder</string>
+    <string name="folder_name">Folder name</string>
+    <string name="folder_add">Add</string>
+    <string name="folder_save">Save</string>
+    <string name="folder_rename">Rename</string>
+    <string name="folder_delete">Delete folder</string>
+    <string name="folder_delete_ask">Delete “%1$s”? Its sources go back to the folder of their repo.</string>
+</resources>

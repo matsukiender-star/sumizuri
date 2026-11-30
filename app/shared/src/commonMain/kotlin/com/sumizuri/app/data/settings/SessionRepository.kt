@@ -8,15 +8,24 @@ import com.sumizuri.app.data.model.Facet
 import com.sumizuri.app.data.model.TriFilter
 import com.sumizuri.app.data.model.facetsFrom
 import com.sumizuri.app.data.model.facetsText
+import com.sumizuri.app.feature.browse.hub.OwnFolder
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 
 private const val BrowseKindKey = "session.browseKind"
-private const val BrowseGroupingKey = "session.browseGrouping"
+
+// Suki: a new name with the folders, so every profile starts in folders once after the update and keeps what it picks from then on.
+private const val BrowseGroupingKey = "session.browseGroupingFolders"
 private const val BrowseListingKey = "session.browseListing"
 private const val BrowsePinnedKey = "session.browsePinned"
+private const val BrowseFoldersKey = "session.browseFolders"
+private const val BrowseFolderOfKey = "session.browseFolderOf"
 private const val LibraryKindKey = "session.libraryKind"
 private const val OldestFirstKey = "session.oldestFirst"
 private const val ChapterGridKey = "session.chapterGrid"
@@ -59,6 +68,24 @@ class SessionRepository(private val db: AppDatabase) {
         }.distinctUntilChanged()
 
     suspend fun setBrowsePinned(ids: Set<String>) = put(BrowsePinnedKey, ids.sorted().joinToString(","))
+
+    // Suki: the folders the person made in Browse, and where they moved each source, by source id, as cat:<category> or own:<folder id>.
+    fun browseFolders(): Flow<List<OwnFolder>> = db
+        .settings()
+        .observe(BrowseFoldersKey)
+        .map { text -> text?.let { runCatching { Json.decodeFromString(OwnFolders, it) }.getOrNull() }.orEmpty() }
+        .distinctUntilChanged()
+
+    suspend fun setBrowseFolders(list: List<OwnFolder>) = put(BrowseFoldersKey, Json.encodeToString(OwnFolders, list))
+
+    fun browseFolderOf(): Flow<Map<String, String>> = db
+        .settings()
+        .observe(BrowseFolderOfKey)
+        .map { text -> text?.let { runCatching { Json.decodeFromString(MovedSources, it) }.getOrNull() }.orEmpty() }
+        .distinctUntilChanged()
+
+    suspend fun setBrowseFolderOf(map: Map<String, String>) =
+        put(BrowseFolderOfKey, Json.encodeToString(MovedSources, map))
 
     // The kind chosen in the library tabs, or null for all of them.
     suspend fun libraryKind(): Int? = db.settings().get(LibraryKindKey)?.toIntOrNull()
@@ -175,3 +202,6 @@ data class ChapterLook(
     // A page from inside each chapter in its cell of the grid.
     val pictures: Boolean = false,
 )
+
+private val OwnFolders = ListSerializer(OwnFolder.serializer())
+private val MovedSources = MapSerializer(String.serializer(), String.serializer())

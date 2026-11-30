@@ -15,13 +15,20 @@ data class BrowseHubState(
     // The kinds that have a source installed, and the one on show, or null for all of them.
     val kinds: Set<Kind> = emptySet(),
     val kind: Kind? = null,
-    val grouping: SourceGrouping = SourceGrouping.Repo,
+    val grouping: SourceGrouping = SourceGrouping.Folder,
     // The words that narrow the installed sources by name or site.
     val query: String = "",
     // The pinned sources, then the ones used lately, as a row of shortcuts above the groups.
     val jump: List<InstalledSource> = emptyList(),
     val pinned: Set<String> = emptySet(),
     val groups: List<SourceGroup> = emptyList(),
+    // Suki: by folder, the folders as tiles, the one open, the folders of the person and where they moved each source.
+    val folders: List<SourceFolder> = emptyList(),
+    val openFolder: SourceFolder? = null,
+    val ownFolders: List<OwnFolder> = emptyList(),
+    val moved: Map<String, String> = emptyMap(),
+    // The source whose folder is being picked.
+    val moving: InstalledSource? = null,
     // The sources that are turned off, shown faded at the end so they can be turned on again.
     val off: List<InstalledSource> = emptyList(),
     val sourceCount: Int = 0,
@@ -41,7 +48,7 @@ enum class BrowseTab(val label: StringResource) {
 }
 
 // How the installed sources are put under headings: by the repo they came from, by language, or all under one.
-enum class SourceGrouping { Repo, Language, None }
+enum class SourceGrouping { Repo, Language, None, Folder }
 
 // What the heading of a group names.
 sealed interface GroupName {
@@ -54,6 +61,9 @@ sealed interface GroupName {
     // The source that reads the files on this device.
     data object Device : GroupName
     data object All : GroupName
+
+    // Suki: a folder, named by its category, by the name the person gave it, or as the sources with no folder.
+    data class Folder(val key: FolderKey, val name: String?) : GroupName
 }
 
 // The sources shown under one heading, with a key that stays the same while the list changes.

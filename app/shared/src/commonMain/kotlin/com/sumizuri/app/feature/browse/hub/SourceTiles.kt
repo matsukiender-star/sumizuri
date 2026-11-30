@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Public
@@ -49,6 +50,7 @@ import com.sumizuri.app.shared.resources.browse_turn_off
 import com.sumizuri.app.shared.resources.browse_turn_on
 import com.sumizuri.app.shared.resources.browse_unpin
 import com.sumizuri.app.shared.resources.ext_edit_open_code
+import com.sumizuri.app.shared.resources.folder_move
 import com.sumizuri.app.shared.resources.local_on_device
 import com.sumizuri.app.shared.resources.more
 import com.sumizuri.app.shared.resources.source_remove_menu
@@ -168,6 +170,13 @@ private fun SourceMenu(source: InstalledSource, pinned: Boolean, actions: Browse
             MenuItem(if (pinned) Res.string.browse_unpin else Res.string.browse_pin, Icons.Outlined.PushPin) {
                 open = false
                 actions.onPin(source)
+            }
+            // Suki: the files on the device keep their own group, so only the other sources move between folders.
+            if (!local) {
+                MenuItem(Res.string.folder_move, Icons.Outlined.DriveFileMove) {
+                    open = false
+                    actions.onAskMove(source)
+                }
             }
             if (!local) {
                 MenuItem(

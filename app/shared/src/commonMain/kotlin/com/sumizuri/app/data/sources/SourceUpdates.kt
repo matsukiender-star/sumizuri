@@ -8,8 +8,10 @@ import com.sumizuri.app.data.work.BusyWork
 import com.sumizuri.app.source.SourceResult
 import com.sumizuri.app.source.repo.RepoClient
 import com.sumizuri.app.source.repo.RepoSource
+import com.sumizuri.app.source.repo.categoryChanges
 import com.sumizuri.app.source.repo.originId
 import com.sumizuri.app.source.repo.updatesAvailable
+import com.sumizuri.app.source.repo.withCategoryFrom
 import com.sumizuri.app.source.valueOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,6 +63,11 @@ class SourceUpdates(
                     unanswered += repo.url
                     list += found.value.filter { it.repoUrl == repo.url }
                     continue
+                }
+                // Suki: the folder the repo now gives each source reaches the installed ones without an update.
+                for (changed in categoryChanges(installed, index, repo.url)) {
+                    val fresh = sources.find(changed.id) ?: continue
+                    sources.save(withCategoryFrom(fresh, changed))
                 }
                 for (newer in updatesAvailable(installed, index, repo.url)) {
                     val have = installed.firstOrNull { it.repoUrl == repo.url && it.originId == newer.id } ?: continue
