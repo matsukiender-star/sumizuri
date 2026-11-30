@@ -76,8 +76,14 @@ fun withCategory(extra: String, category: String?): String {
 }
 
 // The source as it is saved now, with the category a check found for it. The check read the source before asking the repos, and an update in the meantime keeps its new code and version.
-fun withCategoryFrom(fresh: InstalledSource, changed: InstalledSource): InstalledSource =
-    fresh.copy(extra = withCategory(fresh.extra, runCatching { objectOf(changed.extra)[CategoryKey]?.jsonPrimitive?.content }.getOrNull()))
+fun withCategoryFrom(fresh: InstalledSource, changed: InstalledSource): InstalledSource = fresh.copy(
+    extra = withCategory(
+        fresh.extra,
+        runCatching {
+            objectOf(changed.extra)[CategoryKey]?.jsonPrimitive?.content
+        }.getOrNull(),
+    ),
+)
 
 // The sources installed from this repo whose category the index now gives differently, with the new one in their extra. Only the category changes, so the source keeps its code and version until a real update.
 fun categoryChanges(installed: List<InstalledSource>, index: RepoIndex, repoUrl: String): List<InstalledSource> {

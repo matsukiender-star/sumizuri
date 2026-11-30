@@ -9,9 +9,9 @@ import com.sumizuri.app.source.SourceResult
 import com.sumizuri.app.source.repo.RepoClient
 import com.sumizuri.app.source.repo.RepoSource
 import com.sumizuri.app.source.repo.categoryChanges
-import com.sumizuri.app.source.repo.withCategoryFrom
 import com.sumizuri.app.source.repo.originId
 import com.sumizuri.app.source.repo.updatesAvailable
+import com.sumizuri.app.source.repo.withCategoryFrom
 import com.sumizuri.app.source.valueOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow

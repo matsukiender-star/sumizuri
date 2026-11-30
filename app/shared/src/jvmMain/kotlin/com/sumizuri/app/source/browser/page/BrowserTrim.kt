@@ -62,7 +62,9 @@ private fun systemSwitches(): List<String> {
             "--disable-gpu",
             "--disable-gpu-compositing",
         )
+
         system.startsWith("Mac") -> listOf("--use-mock-keychain")
+
         else -> emptyList()
     }
 }

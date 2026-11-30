@@ -120,7 +120,18 @@ fun SourceBrowseScreen(
                 onRemove = actions.onRemove,
             )
         }) {
-            PageGrid(Modifier.fillMaxSize(), maxCell = style.cell, state = grid, gap = if (style == BrowseStyle.Grid) 12.dp else 8.dp) {
+            PageGrid(
+                Modifier.fillMaxSize(),
+                maxCell = style.cell,
+                state = grid,
+                gap = if (style ==
+                    BrowseStyle.Grid
+                ) {
+                    12.dp
+                } else {
+                    8.dp
+                },
+            ) {
                 fullSpan {
                     // The header keeps a readable width at the left, while the covers under it fill the whole row.
                     Box(Modifier.fillMaxWidth()) { SourceBrowseHeader(state, actions, onEditTab = { editing = it }) }

@@ -27,8 +27,8 @@ import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.library.SeasonCovers
 import com.sumizuri.app.data.library.StatisticsRepository
 import com.sumizuri.app.data.library.coverFolder
-import com.sumizuri.app.data.live.LiveRepository
 import com.sumizuri.app.data.lists.ListRepository
+import com.sumizuri.app.data.live.LiveRepository
 import com.sumizuri.app.data.local.localFolder
 import com.sumizuri.app.data.migration.MigrationPrefsRepository
 import com.sumizuri.app.data.migration.MigrationSession
