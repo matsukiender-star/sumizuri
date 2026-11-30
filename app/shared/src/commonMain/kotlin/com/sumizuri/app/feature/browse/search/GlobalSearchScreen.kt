@@ -50,6 +50,9 @@ import com.sumizuri.app.ui.kit.page.ReadableColumn
 import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
+import com.sumizuri.app.ui.kit.page.hidingBarRoom
+import com.sumizuri.app.ui.kit.page.FollowHidingBar
 
 // A cover in the rows of results is this wide.
 private val CellWidth = 108.dp
@@ -78,7 +81,8 @@ internal fun GlobalSearchScreen(
     }
     // The search keeps to the middle column every page uses, so a tablet does not stretch it across the screen.
     ReadableColumn {
-        Column(Modifier.fillMaxSize()) {
+        HidingBarFrame(top = {
+            Column {
             PageTopBar(stringResource(Res.string.global_search_title), onBack = onBack)
             Column(Modifier.padding(horizontal = PageGutter), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 AppSearchBar(
@@ -96,9 +100,14 @@ internal fun GlobalSearchScreen(
                     }
                 }
             }
+            }
+        }) {
+            val results = rememberLazyListState()
+            FollowHidingBar(results)
             LazyColumn(
-                Modifier.weight(1f),
-                contentPadding = PaddingValues(start = PageGutter, end = PageGutter, top = 16.dp, bottom = 24.dp),
+                Modifier.fillMaxSize(),
+                state = results,
+                contentPadding = PaddingValues(start = PageGutter, end = PageGutter, top = 16.dp + hidingBarRoom(), bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 if (state.noSources) {

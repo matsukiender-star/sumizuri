@@ -37,6 +37,7 @@ import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.ui.kit.cover.CoverPick
 import com.sumizuri.app.ui.kit.cover.CoverTile
 import com.sumizuri.app.ui.kit.cover.shownName
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.LoadStatus
 import com.sumizuri.app.ui.kit.page.PageGrid
 import com.sumizuri.app.ui.kit.page.fullSpan
@@ -99,7 +100,7 @@ fun SourceBrowseScreen(
     }
 
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
+        HidingBarFrame(top = {
             SourceBrowseTopBar(
                 state,
                 style,
@@ -118,7 +119,8 @@ fun SourceBrowseScreen(
                 onImport = actions.onImport,
                 onRemove = actions.onRemove,
             )
-            PageGrid(maxCell = style.cell, state = grid, gap = if (style == BrowseStyle.Grid) 12.dp else 8.dp) {
+        }) {
+            PageGrid(Modifier.fillMaxSize(), maxCell = style.cell, state = grid, gap = if (style == BrowseStyle.Grid) 12.dp else 8.dp) {
                 fullSpan {
                     // The header keeps a readable width at the left, while the covers under it fill the whole row.
                     Box(Modifier.fillMaxWidth()) { SourceBrowseHeader(state, actions, onEditTab = { editing = it }) }

@@ -128,6 +128,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import androidx.compose.ui.draw.drawWithContent
+import com.sumizuri.app.feature.onboarding.CoverWhileShown
 
 // Two taps on a tab this close together are a double tap.
 private const val DoubleTapMs = 400L
@@ -304,6 +306,8 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
                     val opening = rememberOpening(ready)
                     // The background under the tabs, which a page hides once it covers the whole window.
                     val rootSlot = remember { BackdropSlot() }
+                    // Set while the first steps cover the whole window, so the app under them is not drawn.
+                    val onboardingCovers = remember { mutableStateOf(false) }
                     CompositionLocalProvider(LocalBackdropSlot provides rootSlot) {
                     Box(Modifier.fillMaxSize()) {
                     Column(Modifier.fillMaxSize().ambientBackground(rootSlot).reportActivity().appShortcuts { shortcut -> locked != false || onShortcut(shortcut) }) {
@@ -315,7 +319,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
                                     BoxWithConstraints(Modifier.fillMaxSize().keyboardOverOnTv()) {
                                         val shownNav = shownNavStyle(navStyle, maxWidth)
                                         // The tabs are the page under the first one, so they give way to it and come back in the same motion.
-                                        CompositionLocalProvider(LocalSideNavWidth provides sideNavWidth(shownNav)) {
+                                        CompositionLocalProvider(LocalSideNavWidth provides sideNavWidth(shownNav)) { Box(Modifier.fillMaxSize().drawWithContent { if (!onboardingCovers.value) drawContent() }) {
                                             PageStack(place, navigation, backState, pageBack) {
                                                 MainScaffold(tabs, navStyle, navLabels, navSwipe, place.tab, navAvatar, badges, onSelect = onSelectTab) {
                                                     // The next tab moves in from the side it sits on, quicker than a page, in the style the person chose, and each tab is kept once made.
@@ -324,7 +328,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
                                                     }
                                                 }
                                             }
-                                        }
+                                        } }
                                         // The tabs down the side of a wide window stay over every page.
                                         if (sideNavWidth(shownNav) > 0.dp) {
                                             SideNav(shownNav, place.top?.fullWindow != true, tabs, place.tab, labelsFor(navLabels, tabs.size, narrow = false), navAvatar, badges, onSelectTab)
@@ -345,6 +349,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
                                         AppUpdateNotices({ navigation.push(Page.SettingsPage(SettingsTarget.AppUpdate)) }, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(12.dp))
                                         // The first steps after installing, over everything until they are gone through or skipped, then fading away to the library.
                                         androidx.compose.animation.AnimatedVisibility(onboardingDone == false, enter = fadeIn(tween(300)), exit = fadeOut(tween(450)) + scaleOut(tween(450), targetScale = 1.03f)) {
+                                            CoverWhileShown(onboardingCovers)
                                             if (LocalTv.current) TvOnboardingScreen(onOpenSettings = { navigation.push(Page.SettingsPage(it)) }) else OnboardingScreen(onMigrate = { navigation.push(Page.Migration(it)) }, onOpenSettings = { navigation.push(Page.SettingsPage(it)) })
                                         }
                                         // Prompts over everything, even the first steps: trackers of titles just removed, sending to a TV, and who is watching on a TV.

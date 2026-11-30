@@ -5,6 +5,7 @@ import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.data.settings.SettingsRepository
 import com.sumizuri.app.data.share.ShareEnding
 import com.sumizuri.app.data.storage.DownloadRoot
+import com.sumizuri.app.data.storage.visibleFolder
 import com.sumizuri.app.data.text.localOffsetMillis
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.data.work.BusyKind
@@ -34,11 +35,12 @@ fun backupFileName(now: Long = nowMillis()): String {
     )}_${local.substring(11, 13)}${local.substring(14, 16)}${local.substring(17, 19)}$BackupEnding"
 }
 
-// The folder of the backups of a profile, named after its database: in the place the person chose, or beside the database, or in the temporary folder when there is no database file.
+// The folder of the backups of a profile, named after its database: in the place the person chose, else in the folder the person sees in the files app when the device has one, else beside the database, or in the temporary folder when there is no database file.
 fun backupFolder(databasePath: String, base: Path? = DownloadRoot.base()): Path {
     if (databasePath.isBlank()) return FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "sumizuri-backups"
     val database = databasePath.toPath()
     if (base != null) return base / "backups" / database.name.substringBeforeLast('.')
+    visibleFolder()?.let { return it / "Backups" / database.name.substringBeforeLast('.') }
     val parent = database.parent ?: FileSystem.SYSTEM_TEMPORARY_DIRECTORY
     return parent / "backups" / database.name.substringBeforeLast('.')
 }

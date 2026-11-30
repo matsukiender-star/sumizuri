@@ -75,6 +75,7 @@ import com.sumizuri.app.ui.kit.cover.LocalCoverFlight
 import com.sumizuri.app.ui.kit.dialog.ConfirmDialog
 import com.sumizuri.app.ui.kit.image.PreloadCovers
 import com.sumizuri.app.ui.kit.input.SearchFocus
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.LocalBottomClearance
 import com.sumizuri.app.ui.kit.page.LocalHideBottomBar
 import com.sumizuri.app.ui.kit.page.PageGrid
@@ -193,14 +194,15 @@ internal fun LibraryScreen(
         onRemove = { window = Window.Remove },
     )
 
-    Column(Modifier.fillMaxSize()) {
-        // The bar over the page stays while titles are picked, so the page keeps its name and nothing jumps. The picked titles have the dock at the bottom.
+    // The bar slides away as the covers scroll, and stays while titles are picked, so the page keeps its name. The picked titles have the dock at the bottom.
+    HidingBarFrame(hold = state.selecting, top = {
         LibraryTopBar(state, calls, searchOpen, {
             searchOpen = !searchOpen
             if (!searchOpen) calls.onQuery("")
         }, onDisplay = { window = Window.Display })
+    }) {
         // The bar shows how far the check has got, so the pull has no spinner of its own.
-        PullRefresh(state.progress != null, { if (!state.selecting) calls.onUpdate() }, Modifier.weight(1f)) {
+        PullRefresh(state.progress != null, { if (!state.selecting) calls.onUpdate() }, Modifier.fillMaxSize()) {
             Box(
                 Modifier.fillMaxSize().swipeShelves(
                     state.swipeOrder(),
@@ -213,6 +215,7 @@ internal fun LibraryScreen(
                 val rows = !prefs.style.isGrid
                 val favorites = if (liveOpen) rememberLiveFavorites() else null
                 PageGrid(
+                    Modifier.fillMaxSize(),
                     maxCell = if (rows) RowWidth else prefs.cellWidth.dp,
                     state = gridState,
                     gap = if (rows) RowGap else prefs.gridGap.dp,
