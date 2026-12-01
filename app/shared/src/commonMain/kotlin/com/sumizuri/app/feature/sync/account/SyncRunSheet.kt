@@ -68,6 +68,7 @@ import com.sumizuri.app.shared.resources.sync_run_there
 import com.sumizuri.app.shared.resources.sync_why_after_reading
 import com.sumizuri.app.shared.resources.sync_why_asked
 import com.sumizuri.app.shared.resources.sync_why_background
+import com.sumizuri.app.shared.resources.sync_why_changed
 import com.sumizuri.app.shared.resources.sync_why_from_scratch
 import com.sumizuri.app.shared.resources.sync_why_opened
 import com.sumizuri.app.shared.resources.sync_why_other_device
@@ -94,6 +95,7 @@ internal fun whyText(why: SyncWhy): String = stringResource(
         SyncWhy.Background -> Res.string.sync_why_background
         SyncWhy.FromScratch -> Res.string.sync_why_from_scratch
         SyncWhy.Unknown -> Res.string.sync_why_unknown
+        SyncWhy.Changed -> Res.string.sync_why_changed
     },
 )
 

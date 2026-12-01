@@ -23,7 +23,9 @@ import androidx.compose.ui.unit.dp
 import coil3.PlatformContext
 import coil3.compose.LocalPlatformContext
 import coil3.request.CachePolicy
+import coil3.request.ErrorResult
 import coil3.request.SuccessResult
+import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.feature.reader.PageLoad
 import com.sumizuri.app.shared.resources.Res
@@ -206,7 +208,10 @@ private suspend fun readNow(
         .memoryCachePolicy(CachePolicy.DISABLED)
         .cpuReadable()
         .build()
-    val result = PageImages.get(context).execute(request) as? SuccessResult ?: return null
+    val answer = PageImages.get(context).execute(request)
+    // Suki: a page that does not load says why in the log, which the reader otherwise only shows as failed.
+    if (answer is ErrorResult) AppLog.warn("reader", "a page did not load from ${url.substringBefore('?')}: ${answer.throwable}")
+    val result = answer as? SuccessResult ?: return null
     val slices = withContext(Dispatchers.Default) {
         result.image
             .sliceTall(SliceHeight, descramble)

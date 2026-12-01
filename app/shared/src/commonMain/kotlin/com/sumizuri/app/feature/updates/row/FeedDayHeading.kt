@@ -30,7 +30,7 @@ import com.sumizuri.app.shared.resources.day_last_week
 import com.sumizuri.app.shared.resources.day_this_week
 import com.sumizuri.app.shared.resources.day_today
 import com.sumizuri.app.shared.resources.day_yesterday
-import com.sumizuri.app.shared.resources.feed_mark_day_read
+import com.sumizuri.app.shared.resources.updates_mark_seen
 import com.sumizuri.app.ui.kit.card.Hairline
 import com.sumizuri.app.ui.motion.RollingCount
 import org.jetbrains.compose.resources.stringResource
@@ -73,7 +73,7 @@ internal fun FeedDayHeading(
         ) {
             // A small button, so the heading stays a thin line over its rows.
             TextButton(onMarkAllRead, Modifier.height(30.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
-                Text(stringResource(Res.string.feed_mark_day_read), style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(Res.string.updates_mark_seen), style = MaterialTheme.typography.labelMedium)
             }
         }
     }

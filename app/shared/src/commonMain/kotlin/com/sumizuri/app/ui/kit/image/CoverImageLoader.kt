@@ -28,6 +28,7 @@ fun coverImageLoader(
         // Pictures on the device, such as saved pages and pages inside archives.
         add(LocalPictureFetcher.Factory())
         add(GuardedImageFetcher.Factory(images, KtorNetworkFetcherFactory(httpClient = { pictureClient.value })))
+        addJxlDecoder()
         addSharpDecoder()
     }
     // The share of the memory the person chose, but never more than a fixed amount, since a share of a large heap would hold gigabytes of covers.
@@ -51,6 +52,7 @@ fun pageImageLoader(context: PlatformContext, images: ImageHost, diskMegabytes: 
     .components {
         add(LocalPictureFetcher.Factory())
         add(GuardedImageFetcher.Factory(images, KtorNetworkFetcherFactory(httpClient = { pictureClient.value })))
+        addJxlDecoder()
         addSharpDecoder()
     }.memoryCache(null)
     .diskCache {

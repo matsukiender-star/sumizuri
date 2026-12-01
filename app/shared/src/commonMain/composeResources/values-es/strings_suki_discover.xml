@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_favorites">Favoritas</string>
+    <string name="discover_hidden">Ocultos</string>
+    <string name="discover_send_hidden">Mandar a Ocultos</string>
+    <string name="discover_bring_back">Sacar de Ocultos</string>
+    <string name="discover_hide_suggestion">Ocultar sugerencia</string>
+    <string name="discover_hide_suggestion_message">«%1$s» ya no saldrá en Explorar y %2$s bajará en tus favoritas.</string>
+    <string name="discover_hide">Ocultar</string>
+    <string name="discover_hide_adult">Ocultar contenido +18</string>
+    <string name="discover_show_hidden">Volver a mostrar sugerencias ocultas</string>
+    <string name="discover_update_sources">Actualizar fuentes</string>
+    <string name="discover_more">Más opciones</string>
+</resources>

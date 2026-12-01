@@ -15,11 +15,16 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -63,6 +68,12 @@ internal class DiscoverCalls(
     val onManage: () -> Unit,
     val onOpenSource: (InstalledSource) -> Unit,
     val onOpenEntry: (InstalledSource, SourceEntry) -> Unit,
+    // Suki: hiding sources and suggestions, adult titles, and updating the sources.
+    val onHideSource: (String, Boolean) -> Unit = { _, _ -> },
+    val onHideTitle: (Pick) -> Unit = {},
+    val onShowHiddenTitles: () -> Unit = {},
+    val onHideAdult: (Boolean) -> Unit = {},
+    val onUpdateAll: () -> Unit = {},
 )
 
 // The widest the page grows before it is centered, as the other pages of covers.
@@ -75,6 +86,19 @@ private const val Ranked = 15
 // Browse: a tab for each kind, a strip of its sources with all of them in front, then for the choice a spotlight of the top popular titles, the ranks after them, rows of the latest and of the ones for the person, and more popular titles that page in as the page scrolls. Managing repos and sources is a page of its own behind the bar.
 @Composable
 internal fun DiscoverScreen(state: DiscoverState, calls: DiscoverCalls) {
+    // Suki: the suggestion a long press asks to hide.
+    var asking by remember { mutableStateOf<Pick?>(null) }
+    asking?.let { pick ->
+        HideSuggestionDialog(pick, {
+            calls.onHideTitle(pick)
+            asking = null
+        }, { asking = null })
+    }
+    CompositionLocalProvider(LocalHideSuggestion provides { asking = it }) { DiscoverPage(state, calls) }
+}
+
+@Composable
+private fun DiscoverPage(state: DiscoverState, calls: DiscoverCalls) {
     ReadableColumn(PageWidth) {
         val kind = state.kind
         if (kind == null) {
@@ -141,10 +165,12 @@ private fun TopBar(state: DiscoverState, calls: DiscoverCalls) {
             ) { Icon(Icons.Outlined.Refresh, stringResource(Res.string.browse_refresh)) }
         }
         IconButton(calls.onManage) {
-            BadgedBox(badge = { if (state.updates > 0) Badge() }) {
+            // Suki: the number of sources with a newer version, not only a dot.
+            BadgedBox(badge = { if (state.updates > 0) Badge { Text(state.updates.toString()) } }) {
                 Icon(Icons.Outlined.Extension, stringResource(Res.string.browse_manage))
             }
         }
+        DiscoverMenu(state, calls)
     }
 }
 
@@ -223,7 +249,15 @@ private fun LazyGridScope.moreParts(state: DiscoverState, calls: DiscoverCalls) 
     fullSpan("more-head") { SectionHead(stringResource(Res.string.browse_more)) }
     items(more, key = { it.key }) { pick ->
         Column(Modifier.animateItem(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            CoverTile(pick.title, { open(calls)(pick) }, saved = pick.name in state.owned, showUnread = false)
+            CoverTile(
+                pick.title,
+                { open(calls)(pick) },
+                Modifier.menuPress(hideOf(pick)),
+                saved =
+                pick.name in state.owned,
+                showUnread = false,
+                onLongClick = hideOf(pick),
+            )
             if (state.chosen == null) SourceLabel(pick)
         }
     }

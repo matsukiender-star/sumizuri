@@ -108,7 +108,7 @@ private fun ChartRow(pick: Pick, rank: Int, ink: Float, saved: Boolean, showSour
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick)
+            .suggestionClick(pick, onClick)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

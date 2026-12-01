@@ -13,3 +13,6 @@
 -dontwarn com.sun.jna.**
 -dontwarn org.apache.logging.log4j.**
 -dontwarn org.slf4j.**
+
+# Suki: jxlatte, the JPEG XL decoder, reaches some of its parts by name and loads its tables as files, so it is kept whole. It is small.
+-keep class com.traneptora.jxlatte.** { *; }
