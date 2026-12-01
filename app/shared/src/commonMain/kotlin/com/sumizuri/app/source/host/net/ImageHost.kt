@@ -70,8 +70,7 @@ class ImageHost(
                                     )
                                 }?.let { put("browserPage", it.value) }
                         }
-                        // Suki: inside a page the browser sends its own origin, referrer and agent, and a page may not set them, so none go with it.
-                        if (headers.isNotEmpty() && !inBrowser) {
+                        if (headers.isNotEmpty()) {
                             put(
                                 "headers",
                                 buildJsonObject { headers.forEach { (name, value) -> put(name, value) } },
