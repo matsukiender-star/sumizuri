@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.sumizuri.app.data.model.library.LibrarySection
 import com.sumizuri.app.feature.browse.discover.DiscoverRoute
-import com.sumizuri.app.feature.browse.hub.BrowseHubRoute
 import com.sumizuri.app.feature.history.HistoryRoute
 import com.sumizuri.app.feature.library.LibraryRoute
 import com.sumizuri.app.feature.live.LiveRoute
@@ -108,6 +107,8 @@ internal fun AppTab(tab: Destination, tabs: List<Destination>, navigation: Navig
                         navigation.push(Page.ManageSources)
                     }
                 },
+                onEditSource = { navigation.push(Page.ExtensionEditor(it.id)) },
+                onOpenSaved = { navigation.push(Page.Saved(it)) },
             )
         }
 

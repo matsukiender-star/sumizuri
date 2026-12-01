@@ -23,7 +23,7 @@ internal fun FeedPage.shown(hideAdult: Boolean, hiddenTitles: Set<String>): Feed
     },
 )
 
-// The favorite sources the page mixes: the ones with the most titles in the library, each hidden suggestion of a source a point against it, without the sources sent to Hidden and, when adult titles are hidden, without adult sources. Ties keep the order of the strip, the last opened first.
+// The favorite sources the page mixes: the pinned ones first, then the ones with the most titles in the library, each hidden suggestion of a source a point against it, without the sources sent to Hidden and, when adult titles are hidden, without adult sources. Ties keep the order of the strip, the last opened first.
 internal fun favoritesOf(
     strip: List<InstalledSource>,
     held: Map<String, Int>,
@@ -31,10 +31,13 @@ internal fun favoritesOf(
     hiddenSources: Set<String>,
     hideAdult: Boolean,
     count: Int,
+    pinned: Set<String> = emptySet(),
 ): List<InstalledSource> {
     val against = hiddenTitles.groupingBy { it.substringBefore('|') }.eachCount()
     return strip
         .filter { it.id !in hiddenSources && !(hideAdult && isAdult(it)) }
-        .sortedByDescending { (held[it.id] ?: 0) - (against[it.id] ?: 0) }
-        .take(count)
+        .sortedWith(
+            compareByDescending<InstalledSource> { it.id in pinned }
+                .thenByDescending { (held[it.id] ?: 0) - (against[it.id] ?: 0) },
+        ).take(count)
 }

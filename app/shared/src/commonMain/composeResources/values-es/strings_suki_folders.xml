@@ -16,6 +16,7 @@
     <string name="folder_movies">Películas y series</string>
     <string name="folder_hentai">Hentai</string>
     <string name="browse_by_folder">Por carpeta</string>
+    <string name="browse_by_repo">Por repo</string>
     <string name="browse_folders">Carpetas</string>
     <string name="folder_none">Sin carpeta</string>
     <string name="folder_back">Volver a las carpetas</string>

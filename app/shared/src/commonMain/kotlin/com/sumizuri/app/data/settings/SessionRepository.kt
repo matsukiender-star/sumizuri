@@ -48,15 +48,15 @@ class SessionRepository(private val db: AppDatabase) {
 
     suspend fun setBrowseKind(code: Int) = put(BrowseKindKey, code.toString())
 
-    // How the Browse wall puts its sources under headings, by the name of the way, or null while none was chosen.
-    suspend fun browseGrouping(): String? = db.settings().get(BrowseGroupingKey)
-
-    suspend fun setBrowseGrouping(name: String) = put(BrowseGroupingKey, name)
-
     // The name of the listing, such as Popular or Latest.
     suspend fun browseListing(): String? = db.settings().get(BrowseListingKey)
 
     suspend fun setBrowseListing(name: String) = put(BrowseListingKey, name)
+
+    // Suki: how the repos page puts the sources under headings, by folder or by repo, or null while none was chosen.
+    suspend fun browseGrouping(): String? = db.settings().get(BrowseGroupingKey)
+
+    suspend fun setBrowseGrouping(name: String) = put(BrowseGroupingKey, name)
 
     // The sources pinned at the top of Browse, by id.
     fun browsePinned(): Flow<Set<String>> = db

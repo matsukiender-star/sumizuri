@@ -13,6 +13,7 @@ import com.sumizuri.app.data.backup.BackupWriter
 import com.sumizuri.app.data.backup.SourceMatcher
 import com.sumizuri.app.data.backup.backupFolder
 import com.sumizuri.app.data.blocks.ProfileBlocksRepository
+import com.sumizuri.app.data.browse.BrowseLayouts
 import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.db.buildDatabase
 import com.sumizuri.app.data.download.AutoDownloads
@@ -167,6 +168,7 @@ class AppContainer(
     val live = LiveRepository(settings, databasePath, shared)
     val statistics = StatisticsRepository(database, library)
     val blocks = ProfileBlocksRepository(settings)
+    val browseLayouts = BrowseLayouts(settings)
     val storage = StorageRepository(database)
     val themes = ThemeRepository(database)
     val updatesPrefs = FeedPrefsRepository(database, "updates")
