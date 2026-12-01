@@ -1,6 +1,7 @@
 package com.sumizuri.app.feature.browse.discover
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -70,6 +71,11 @@ fun DiscoverRoute(
             viewModel::onHideAdult,
         )
     }
-    DiscoverScreen(state, calls)
+    // Suki: the strip keeps its scroll and its open folder for the kind while sources are chosen.
+    CompositionLocalProvider(
+        LocalStripMemory provides remember(state.kind) {
+            StripMemory()
+        },
+    ) { DiscoverScreen(state, calls) }
     removing?.let { RemoveSourceDialog(it, care::onConfirmRemove, care::onCancelRemove) }
 }
