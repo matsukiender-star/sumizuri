@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.RestartAlt
@@ -64,6 +65,7 @@ import com.sumizuri.app.shared.resources.browse_manage
 import com.sumizuri.app.shared.resources.browse_refresh
 import com.sumizuri.app.shared.resources.browse_title
 import com.sumizuri.app.shared.resources.discover_hide_adult
+import com.sumizuri.app.shared.resources.discover_open_catalog
 import com.sumizuri.app.shared.resources.discover_show_hidden
 import com.sumizuri.app.shared.resources.global_search_title
 import com.sumizuri.app.shared.resources.more
@@ -307,9 +309,16 @@ private fun TopBar(state: DiscoverState, calls: DiscoverCalls, tools: EditTools,
             return@PageTopBar
         }
         if (state.sourceCount > 0) {
+            // Suki: with one source chosen, the search and its whole catalog are its own page, the one before Browse.
+            val one = state.chosen
             IconButton({
-                calls.onSearch(state.kind)
+                if (one != null) calls.onOpenSource(one) else calls.onSearch(state.kind)
             }) { Icon(Icons.Outlined.Search, stringResource(Res.string.global_search_title)) }
+            if (one != null) {
+                IconButton({ calls.onOpenSource(one) }) {
+                    Icon(Icons.Outlined.GridView, stringResource(Res.string.discover_open_catalog))
+                }
+            }
             IconButton(calls.onRefresh) { Icon(Icons.Outlined.Refresh, stringResource(Res.string.browse_refresh)) }
         }
         if (state.kind != null) {

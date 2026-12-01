@@ -11,4 +11,5 @@
     <string name="discover_show_hidden">Volver a mostrar sugerencias ocultas</string>
     <string name="discover_update_sources">Actualizar fuentes</string>
     <string name="discover_more">Más opciones</string>
+    <string name="discover_open_catalog">Ver catálogo completo</string>
 </resources>
