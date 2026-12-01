@@ -50,6 +50,7 @@ import com.sumizuri.app.ui.kit.cover.SourceRing
 import com.sumizuri.app.ui.kit.cover.shownName
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.input.SearchFocus
+import com.sumizuri.app.ui.kit.page.CompactErrorRow
 import com.sumizuri.app.ui.kit.page.EdgeRow
 import com.sumizuri.app.ui.kit.page.FollowHidingBar
 import com.sumizuri.app.ui.kit.page.HidingBarFrame
@@ -71,6 +72,8 @@ internal fun GlobalSearchScreen(
     onBack: () -> Unit,
     onQuery: (String) -> Unit,
     onKind: (Kind?) -> Unit,
+    onRetrySource: (String) -> Unit,
+    onSolveSource: (String, String) -> Unit,
     onOpen: (InstalledSource, SourceEntry) -> Unit,
 ) {
     LaunchedEffect(Unit) {
@@ -110,7 +113,14 @@ internal fun GlobalSearchScreen(
                 item(key = "intro") { Note(stringResource(Res.string.global_search_intro)) }
             }
             items(ordered, key = { it.source.id }) { result ->
-                SourceSection(result, state.kind == null && state.kinds.size > 1, onOpen, Modifier.animateItem())
+                SourceSection(
+                    result,
+                    state.kind == null && state.kinds.size > 1,
+                    onOpen,
+                    Modifier.animateItem(),
+                    onRetry = { onRetrySource(result.source.id) },
+                    onSolve = result.challengeUrl?.let { url -> { onSolveSource(result.source.id, url) } },
+                )
             }
         }
     }
@@ -176,6 +186,8 @@ private fun SourceSection(
     showKind: Boolean,
     onOpen: (InstalledSource, SourceEntry) -> Unit,
     modifier: Modifier = Modifier,
+    onRetry: () -> Unit = {},
+    onSolve: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val source = result.source
@@ -216,8 +228,11 @@ private fun SourceSection(
                     color = colors.outline,
                 )
 
+                // Suki: a source that failed says why under its name, with a way to ask it again or pass its check.
+                result.error != null -> Unit
+
                 else -> Text(
-                    result.error ?: stringResource(Res.string.global_search_none),
+                    stringResource(Res.string.global_search_none),
                     Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (result.error != null) colors.error else colors.outline,
@@ -225,6 +240,9 @@ private fun SourceSection(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        if (result.error != null && !result.loading) {
+            CompactErrorRow(error = result.error, onRetry = onRetry, onSolve = onSolve)
         }
         if (result.entries.isNotEmpty()) {
             EdgeRow(rememberLazyListState(), 12.dp) {

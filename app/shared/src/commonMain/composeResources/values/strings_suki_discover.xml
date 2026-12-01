@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="discover_favorites">Favorites</string>
+    <string name="discover_hide_adult">Hide 18+ content</string>
+    <string name="discover_update_sources">Update sources</string>
+    <string name="discover_more">More options</string>
+    <string name="discover_open_catalog">See the whole catalog</string>
+</resources>

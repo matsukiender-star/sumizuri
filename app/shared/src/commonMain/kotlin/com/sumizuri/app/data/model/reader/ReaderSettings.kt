@@ -1,5 +1,7 @@
 package com.sumizuri.app.data.model.reader
 
+import com.sumizuri.app.playback.touchPlayer
+
 // Every choice of the reader. The mode is the default for titles with none of their own, and override says the layout and text values are kept for one title only. The light, the auto scroll speed and the switches are always for every title.
 data class ReaderSettings(
     val mode: ReaderMode = ReaderMode.RightToLeft,
@@ -64,4 +66,8 @@ data class ReaderSettings(
     val bedtimeDim: Float = 0.25f,
     // Suki: a round button in a corner that brings out the controls, for people who do not find where to tap.
     val menuButton: Boolean = true,
+    // Suki: how many seconds the controls stay after the last move of the mouse or click, 0 to keep them. A computer hides them by default, a phone keeps them.
+    val hideBarSeconds: Int = if (touchPlayer) 0 else 5,
+    // Suki: whether the wheel with the control key widens the long scroll before it zooms, or only zooms.
+    val wheelWidens: Boolean = true,
 )

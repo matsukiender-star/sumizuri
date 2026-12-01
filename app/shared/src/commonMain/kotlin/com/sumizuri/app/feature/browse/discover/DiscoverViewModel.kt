@@ -45,6 +45,8 @@ private class Keeping(
     val hiddenSources: Set<String>,
     val own: List<OwnFolder>,
     val moved: Map<String, String>,
+    // Suki: titles and sources for adults left out.
+    val hideAdult: Boolean = true,
 )
 
 // The Browse page: a strip of the sources of a kind, the most used first with the pinned ones in front, and the parts the person laid out for the kind, each with a list of the sources, a list of the library, or the strip. The lists of the sources are made once for each key and kept, so going back to a choice shows them at once.
@@ -65,12 +67,12 @@ internal class DiscoverViewModel(
     private val feeds = LinkedHashMap<String, Feed>()
 
     private val keeping = combine(
-        combine(session.browsePinned(), layouts.mixes, ::Pair),
+        combine(session.browsePinned(), layouts.mixes, session.discoverHideAdult(), ::Triple),
         session.hiddenSuggestions(),
         session.hiddenSources(),
         session.browseFolders(),
         session.browseFolderOf(),
-    ) { (pinned, mixes), hidden, away, own, moved -> Keeping(pinned, mixes, hidden, away, own, moved) }
+    ) { (pinned, mixes, adult), hidden, away, own, moved -> Keeping(pinned, mixes, hidden, away, own, moved, adult) }
 
     // The strip and the mix of the kind on show. The library can hold thousands of titles, so this is worked out once, away from the screen, and shared, and picking a source in the strip does not work it out again.
     private val shelf = combine(sources.installed, library.library, kind, keeping) { installed, titles, picked, keep ->
@@ -82,7 +84,7 @@ internal class DiscoverViewModel(
             ?.let { mostUsed(installed, ofKind, it, Int.MAX_VALUE) }
             .orEmpty()
             .sortedByDescending { it.id in pinned }
-            .partition { it.id in keep.hiddenSources }
+            .partition { it.id in keep.hiddenSources || (keep.hideAdult && isAdult(it)) }
         val mix = shown?.let { keep.mixes[it] } ?: DefaultMix
         DiscoverState(
             loaded = true,
@@ -96,6 +98,7 @@ internal class DiscoverViewModel(
             sourceCount = installed.count { it.enabled },
             hidden = keep.hidden,
             hiddenSources = away,
+            hideAdult = keep.hideAdult,
             folders = foldersOf(strip, keep.own, keep.moved).filter { it.sources.isNotEmpty() },
         )
     }.flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
@@ -178,7 +181,9 @@ internal class DiscoverViewModel(
         updates.state,
     ) { p, page, known, mine, pending ->
         p.state.copy(
-            pages = page.mapValues { it.value.withoutHidden(p.state.hidden) },
+            pages = page.mapValues { (_, list) ->
+                list.withoutHidden(p.state.hidden).let { if (p.state.hideAdult) it.withoutAdult() else it }
+            },
             details = known,
             held = mine,
             updates = pending.updates.size,
@@ -187,6 +192,8 @@ internal class DiscoverViewModel(
 
     init {
         viewModelScope.launch { kind.value = session.browseKind()?.takeIf { it >= 0 }?.let { Kind.fromCode(it) } }
+        // Suki: what the Suki hid before moves to the keys of Akari once.
+        viewModelScope.launch { session.takeSukiHidden() }
     }
 
     fun onKind(value: Kind) {
@@ -231,6 +238,11 @@ internal class DiscoverViewModel(
             val now = session.hiddenSources().first()
             session.setHiddenSources(if (hide) now + source.id else now - source.id)
         }
+    }
+
+    // Suki: shows or hides titles and sources for adults.
+    fun onHideAdult(hide: Boolean) {
+        viewModelScope.launch { session.setDiscoverHideAdult(hide) }
     }
 
     // Shows every hidden suggestion again.

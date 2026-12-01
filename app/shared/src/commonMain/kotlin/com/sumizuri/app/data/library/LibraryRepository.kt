@@ -27,6 +27,7 @@ import com.sumizuri.app.data.model.library.shelf.ShelfConditions
 import com.sumizuri.app.data.model.library.shelf.ShelfContext
 import com.sumizuri.app.data.model.readingOrder
 import com.sumizuri.app.data.model.sourceStateOf
+import com.sumizuri.app.data.db.setting.SettingEntity
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.data.text.statusFromText
 import com.sumizuri.app.source.model.SourceChapter
@@ -60,6 +61,8 @@ private const val UpdatesLimit = 200
 
 // A chapter opened again after this long counts as read again, and moves up the history.
 private const val ReadAgainMs = 30 * 60 * 1000L
+
+private const val UpdatesSeenKey = "updates.seenAt"
 
 class LibraryRepository(private val db: AppDatabase, private val scope: CoroutineScope) {
     private val writer = ChapterWriter(db)
@@ -158,16 +161,18 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
         return manual + library.first().filter { title -> smart.any { it.matches(title, context) } }.map { it.id }
     }
 
-    suspend fun setFavorite(ids: Collection<Long>, favorite: Boolean) {
-        for (part in ids.chunked(BulkChunk)) db.titles().setFavoriteMany(part, favorite)
-    }
+    suspend fun setFavorite(ids: Collection<Long>, favorite: Boolean) = ids.chunked(BulkChunk).forEach { db.titles().setFavoriteMany(it, favorite) }.also { onChanged?.invoke() }
 
     // Takes the titles out of the library. Their chapters and marks stay until the title is removed from the app.
     suspend fun removeFromLibrary(ids: Collection<Long>) {
         val now = nowMillis()
         for (part in ids.chunked(BulkChunk)) db.titles().setInLibraryMany(part, false, now)
         onRemoved?.invoke(ids.toList())
+        onChanged?.invoke()
     }
+
+    // Told when something that syncs changed here: the library, favorites, read marks or bookmarks, so sync can send it soon.
+    var onChanged: (() -> Unit)? = null
 
     // Told when titles leave the library, so the trackers can ask about their entries.
     var onRemoved: ((List<Long>) -> Unit)? = null
@@ -192,6 +197,17 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
 
     // The number for the badge of the updates tab, counted the way the page shows them.
     val unreadUpdateCount: Flow<Int> = db.chapters().observeUnreadUpdateCount().shareHere()
+
+    // Suki: the badge counts only what came out after the person marked the updates seen, which leaves the chapters unread.
+    private val seenAt = db.settings().observe(UpdatesSeenKey).map { it?.toLongOrNull() ?: 0L }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val unseenUpdateCount: Flow<Int> = seenAt.flatMapLatest { db.chapters().observeUnseenUpdateCount(it, -1) }.shareHere()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val unseenVideoUpdateCount: Flow<Int> = seenAt.flatMapLatest { db.chapters().observeUnseenUpdateCount(it, Kind.Anime.code) }.shareHere()
+
+    suspend fun markUpdatesSeen() = db.settings().put(SettingEntity(UpdatesSeenKey, nowMillis().toString()))
 
     // The badge number on a TV, which counts the new episodes of videos only.
     val unreadVideoUpdateCount: Flow<Int> = db.chapters().observeUnreadUpdateCountOfKind(Kind.Anime.code).shareHere()
@@ -266,7 +282,7 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
         )
         if (existing != null && inLibrary) db.titles().setInLibrary(id, true, now)
         addChapters(id, chapters)
-        if (inLibrary && !wasIn) onAdded?.invoke(listOf(id))
+        if (inLibrary && !wasIn) onAdded?.invoke(listOf(id)).also { onChanged?.invoke() }
         return id
     }
 
@@ -324,11 +340,12 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
     suspend fun setInLibrary(id: Long, inLibrary: Boolean) {
         db.titles().setInLibrary(id, inLibrary, nowMillis())
         if (!inLibrary) onRemoved?.invoke(listOf(id)) else onAdded?.invoke(listOf(id))
+        onChanged?.invoke()
     }
 
-    suspend fun setBookmarked(chapterId: Long, bookmarked: Boolean) = db.chapters().setBookmarked(chapterId, bookmarked)
+    suspend fun setBookmarked(chapterId: Long, bookmarked: Boolean) = db.chapters().setBookmarked(chapterId, bookmarked).also { onChanged?.invoke() }
 
-    suspend fun setBookmarkedMany(chapterIds: Collection<Long>, bookmarked: Boolean) = chapterIds.chunked(BulkChunk).forEach { db.chapters().setBookmarkedMany(it, bookmarked) }
+    suspend fun setBookmarkedMany(chapterIds: Collection<Long>, bookmarked: Boolean) = chapterIds.chunked(BulkChunk).forEach { db.chapters().setBookmarkedMany(it, bookmarked) }.also { onChanged?.invoke() }
 
     // Marks many chapters read or unread at once. Unread forgets the place in the chapter too.
     suspend fun setReadMany(titleId: Long, chapterIds: Collection<Long>, read: Boolean) {
@@ -340,6 +357,7 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
                 db.progress().clearMany(part)
             }
         }
+        onChanged?.invoke()
     }
 
     // Marks every chapter with a lower number than this one as read.
@@ -353,6 +371,7 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
         } else {
             db.progress().clear(chapterId)
         }
+        onChanged?.invoke()
     }
 
     private fun <T> Flow<T>.shareHere(): Flow<T> = shareIn(scope, SharingStarted.WhileSubscribed(ShareKeepMs), replay = 1)

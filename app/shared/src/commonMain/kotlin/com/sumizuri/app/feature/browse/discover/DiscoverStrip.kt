@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -103,8 +102,9 @@ import kotlin.math.ceil
 // The sources of the kind as round icons, all of them mixed first and the pinned ones next with a pin on them. When the sources sit in two or more folders, each folder follows as a circle that opens its sources in place. The ones sent to Hidden wait behind a circle at the end that opens them the same way, and one circle is open at a time. The one chosen is ringed in ink with a stroke of the brush under it, and the rest step back. It scrolls sideways to the edges of the page.
 @Composable
 internal fun SourceStrip(state: DiscoverState, calls: DiscoverCalls) {
-    val list = rememberLazyListState()
-    var open by remember(state.kind) { mutableStateOf<String?>(null) }
+    val memory = LocalStripMemory.current ?: remember(state.kind) { StripMemory() }
+    val list = memory.list
+    var open by memory::open
     val chosen = state.chosen?.id
     val byFolder = state.folders.size > 1
     EdgeRow(list, 6.dp) {
@@ -273,3 +273,11 @@ private fun StripItem(
         )
     }
 }
+
+// Suki: what the strip keeps while sources are chosen one by one: how far it is scrolled and the circle open. The page is built again for each choice, so this lives above it, or the folder closed and the strip went back to the start on each tap.
+internal class StripMemory {
+    val list = LazyListState()
+    var open by mutableStateOf<String?>(null)
+}
+
+internal val LocalStripMemory = staticCompositionLocalOf<StripMemory?> { null }

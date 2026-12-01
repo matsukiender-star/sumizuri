@@ -52,6 +52,7 @@ import com.sumizuri.app.shared.resources.library_continue
 import com.sumizuri.app.shared.resources.profile_stats
 import com.sumizuri.app.ui.kit.card.AppSectionLabel
 import com.sumizuri.app.ui.kit.cover.CoverArt
+import com.sumizuri.app.ui.kit.scroll.ArrowRow
 import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
 import com.sumizuri.app.ui.text.displayName
 import org.jetbrains.compose.resources.stringResource
@@ -290,21 +291,23 @@ private fun CoversView(view: BlockView.Covers, env: BlockEnv, modifier: Modifier
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ViewLabel(view.label)
         val row = rememberLazyListState()
-        LazyRow(
-            Modifier.mouseDragScroll(row, horizontal = true),
-            state = row,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            items(view.titles, key = { it.id }) { title ->
-                Column(Modifier.width(84.dp).clickable { env.onOpenTitle(title.id) }) {
-                    CoverArt(title, Modifier.fillMaxWidth(), letterSize = 20)
-                    Text(
-                        title.displayName(),
-                        Modifier.padding(top = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+        ArrowRow(row) {
+            LazyRow(
+                Modifier.mouseDragScroll(row, horizontal = true),
+                state = row,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                items(view.titles, key = { it.id }) { title ->
+                    Column(Modifier.width(84.dp).clickable { env.onOpenTitle(title.id) }) {
+                        CoverArt(title, Modifier.fillMaxWidth(), letterSize = 20)
+                        Text(
+                            title.displayName(),
+                            Modifier.padding(top = 4.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
