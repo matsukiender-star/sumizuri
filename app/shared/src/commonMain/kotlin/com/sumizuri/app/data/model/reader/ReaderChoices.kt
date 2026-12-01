@@ -79,6 +79,17 @@ enum class ReaderWidth(val label: StringResource, val dp: Int?) {
     companion object {
         const val CustomLeast = 400
         const val CustomMost = 1600
+
+        // Suki: one notch of the wheel with the control key widens or narrows the long scroll by this many dp.
+        const val WheelStep = 50
+
+        // Suki: the own width one notch makes of the width shown now, kept within the window, or null once it can go no further that way.
+        fun nextStripWidth(shown: Int, grow: Boolean, window: Int): Int? {
+            val most = minOf(CustomMost, window / WheelStep * WheelStep).coerceAtLeast(CustomLeast)
+            if (if (grow) shown >= most else shown <= CustomLeast) return null
+            val now = shown.coerceIn(CustomLeast, most)
+            return ((if (grow) now + WheelStep else now - 1) / WheelStep * WheelStep).coerceIn(CustomLeast, most)
+        }
     }
 }
 

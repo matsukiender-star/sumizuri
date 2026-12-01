@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text of the Suki patch for reading with a mouse, kept apart so it never meets the files Weblate writes. -->
+<resources>
+    <string name="mouse_taps">El clic cambia de página</string>
+    <string name="mouse_taps_hint">Apagado, un clic del mouse en la página solo muestra u oculta los controles, y las zonas de toque quedan para la pantalla táctil.</string>
+</resources>

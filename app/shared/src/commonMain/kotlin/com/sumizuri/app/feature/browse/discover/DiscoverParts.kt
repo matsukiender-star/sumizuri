@@ -78,6 +78,7 @@ import com.sumizuri.app.ui.kit.cover.CoverTile
 import com.sumizuri.app.ui.kit.cover.SourceMark
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.bleed
+import com.sumizuri.app.ui.kit.scroll.ArrowRow
 import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
 import com.sumizuri.app.ui.motion.entrance
 import com.sumizuri.app.ui.theme.LocalReduceMotion
@@ -204,31 +205,33 @@ internal fun CoverRow(
 ) {
     val list = rememberLazyListState()
     MoreNearEnd(list, onMore)
-    LazyRow(
-        Modifier.bleed(PageGutter).fillMaxWidth().mouseDragScroll(list, horizontal = true),
-        state = list,
-        contentPadding = PaddingValues(horizontal = PageGutter),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        items(picks, key = { it.key }) { pick ->
-            Column(Modifier.animateItem().width(RowCover), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                CoverTile(
-                    pick.title,
-                    {
-                        onOpen(pick)
-                    },
-                    Modifier.menuPress(
-                        hideOf(pick),
-                    ),
-                    saved = pick.name in owned,
-                    showUnread = false,
-                    onLongClick = hideOf(pick),
-                )
-                if (showSource) SourceLabel(pick)
+    ArrowRow(list, Modifier.bleed(PageGutter).fillMaxWidth()) {
+        LazyRow(
+            Modifier.fillMaxWidth().mouseDragScroll(list, horizontal = true),
+            state = list,
+            contentPadding = PaddingValues(horizontal = PageGutter),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            items(picks, key = { it.key }) { pick ->
+                Column(Modifier.animateItem().width(RowCover), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    CoverTile(
+                        pick.title,
+                        {
+                            onOpen(pick)
+                        },
+                        Modifier.menuPress(
+                            hideOf(pick),
+                        ),
+                        saved = pick.name in owned,
+                        showUnread = false,
+                        onLongClick = hideOf(pick),
+                    )
+                    if (showSource) SourceLabel(pick)
+                }
             }
+            // The places have no key, so covers that arrive in front of them do not move the row.
+            if (loading) items(if (picks.isEmpty()) 6 else 2) { CoverPlace(Modifier.width(RowCover)) }
         }
-        // The places have no key, so covers that arrive in front of them do not move the row.
-        if (loading) items(if (picks.isEmpty()) 6 else 2) { CoverPlace(Modifier.width(RowCover)) }
     }
 }
 

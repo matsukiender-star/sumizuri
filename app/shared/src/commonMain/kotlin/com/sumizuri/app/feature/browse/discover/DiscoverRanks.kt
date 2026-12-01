@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.bleed
+import com.sumizuri.app.ui.kit.scroll.ArrowRow
 import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
 
 // How many places one column of the chart holds, and how far apart the columns are.
@@ -51,27 +52,29 @@ internal fun RankChart(picks: List<Pick>, first: Int, owned: Set<String>, showSo
         val room = maxWidth - PageGutter * 2
         val column = if (room >= 840.dp) (room - ColumnGap * 2) / 3 else room - 40.dp
         val list = rememberLazyListState()
-        LazyRow(
-            Modifier.fillMaxWidth().mouseDragScroll(list, horizontal = true),
-            state = list,
-            contentPadding = PaddingValues(horizontal = PageGutter),
-            horizontalArrangement = Arrangement.spacedBy(ColumnGap),
-        ) {
-            itemsIndexed(picks.chunked(PerColumn), key = { _, part -> part.first().key }) { index, part ->
-                Column(Modifier.width(column)) {
-                    part.forEachIndexed { row, pick ->
-                        if (row >
-                            0
-                        ) {
-                            HorizontalDivider(
-                                Modifier.padding(start = 44.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                            )
+        ArrowRow(list) {
+            LazyRow(
+                Modifier.fillMaxWidth().mouseDragScroll(list, horizontal = true),
+                state = list,
+                contentPadding = PaddingValues(horizontal = PageGutter),
+                horizontalArrangement = Arrangement.spacedBy(ColumnGap),
+            ) {
+                itemsIndexed(picks.chunked(PerColumn), key = { _, part -> part.first().key }) { index, part ->
+                    Column(Modifier.width(column)) {
+                        part.forEachIndexed { row, pick ->
+                            if (row >
+                                0
+                            ) {
+                                HorizontalDivider(
+                                    Modifier.padding(start = 44.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                                )
+                            }
+                            val place = index * PerColumn + row
+                            // The ink thins down the chart, as a brush runs dry.
+                            val ink = 1f - InkFade * place / (picks.size - 1).coerceAtLeast(1)
+                            ChartRow(pick, first + place, ink, pick.name in owned, showSource) { onOpen(pick) }
                         }
-                        val place = index * PerColumn + row
-                        // The ink thins down the chart, as a brush runs dry.
-                        val ink = 1f - InkFade * place / (picks.size - 1).coerceAtLeast(1)
-                        ChartRow(pick, first + place, ink, pick.name in owned, showSource) { onOpen(pick) }
                     }
                 }
             }

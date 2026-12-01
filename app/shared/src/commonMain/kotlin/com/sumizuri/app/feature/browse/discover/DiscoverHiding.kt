@@ -55,6 +55,7 @@ import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.bleed
+import com.sumizuri.app.ui.kit.scroll.ArrowRow
 import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
 import org.jetbrains.compose.resources.stringResource
 
@@ -109,50 +110,52 @@ internal fun FolderStrip(state: DiscoverState, calls: DiscoverCalls) {
     val list = rememberLazyListState()
     var open by remember(state.kind) { mutableStateOf<String?>(null) }
     val chosen = state.chosen?.id
-    LazyRow(
-        Modifier.bleed(PageGutter).fillMaxWidth().mouseDragScroll(list, horizontal = true),
-        state = list,
-        contentPadding = PaddingValues(horizontal = PageGutter),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        item("all") {
-            StripItem(
-                stringResource(Res.string.discover_favorites),
-                chosen == null,
-                { calls.onSource(null) },
-            ) { MixedMark() }
-        }
-        for (folder in state.folders) {
-            val key = "folder:" + folder.key.text()
-            val opened = open == key
-            item(key) {
+    ArrowRow(list, Modifier.bleed(PageGutter).fillMaxWidth()) {
+        LazyRow(
+            Modifier.fillMaxWidth().mouseDragScroll(list, horizontal = true),
+            state = list,
+            contentPadding = PaddingValues(horizontal = PageGutter),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            item("all") {
                 StripItem(
-                    folderTitle(folder.key, folder.name),
-                    opened || folder.sources.any { it.id == chosen },
-                    { open = if (opened) null else key },
-                ) { CircleMark(folderIcon(folder.key)) }
+                    stringResource(Res.string.discover_favorites),
+                    chosen == null,
+                    { calls.onSource(null) },
+                ) { MixedMark() }
             }
-            if (opened) {
-                items(
-                    folder.sources,
-                    key = { "$key/${it.id}" },
-                ) { StripSource(it, chosen, hidden = false, calls) }
+            for (folder in state.folders) {
+                val key = "folder:" + folder.key.text()
+                val opened = open == key
+                item(key) {
+                    StripItem(
+                        folderTitle(folder.key, folder.name),
+                        opened || folder.sources.any { it.id == chosen },
+                        { open = if (opened) null else key },
+                    ) { CircleMark(folderIcon(folder.key)) }
+                }
+                if (opened) {
+                    items(
+                        folder.sources,
+                        key = { "$key/${it.id}" },
+                    ) { StripSource(it, chosen, hidden = false, calls) }
+                }
             }
-        }
-        if (state.hidden.isNotEmpty()) {
-            val opened = open == "hidden"
-            item("hidden") {
-                StripItem(
-                    stringResource(Res.string.discover_hidden),
-                    opened || state.hidden.any { it.id == chosen },
-                    { open = if (opened) null else "hidden" },
-                ) { CircleMark(Icons.Outlined.VisibilityOff) }
-            }
-            if (opened) {
-                items(
-                    state.hidden,
-                    key = { "hidden/${it.id}" },
-                ) { StripSource(it, chosen, hidden = true, calls) }
+            if (state.hidden.isNotEmpty()) {
+                val opened = open == "hidden"
+                item("hidden") {
+                    StripItem(
+                        stringResource(Res.string.discover_hidden),
+                        opened || state.hidden.any { it.id == chosen },
+                        { open = if (opened) null else "hidden" },
+                    ) { CircleMark(Icons.Outlined.VisibilityOff) }
+                }
+                if (opened) {
+                    items(
+                        state.hidden,
+                        key = { "hidden/${it.id}" },
+                    ) { StripSource(it, chosen, hidden = true, calls) }
+                }
             }
         }
     }

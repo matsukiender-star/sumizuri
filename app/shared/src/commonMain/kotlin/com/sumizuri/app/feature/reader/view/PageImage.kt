@@ -210,7 +210,12 @@ private suspend fun readNow(
         .build()
     val answer = PageImages.get(context).execute(request)
     // Suki: a page that does not load says why in the log, which the reader otherwise only shows as failed.
-    if (answer is ErrorResult) AppLog.warn("reader", "a page did not load from ${url.substringBefore('?')}: ${answer.throwable}")
+    if (answer is ErrorResult) {
+        AppLog.warn(
+            "reader",
+            "a page did not load from ${url.substringBefore('?')}: ${answer.throwable}",
+        )
+    }
     val result = answer as? SuccessResult ?: return null
     val slices = withContext(Dispatchers.Default) {
         result.image

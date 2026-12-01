@@ -35,6 +35,10 @@ import com.sumizuri.app.ui.kit.setting.SwitchSetting
 import com.sumizuri.app.ui.text.percentText
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
+import com.sumizuri.app.data.model.player.PlayerPrefs
+import com.sumizuri.app.shared.resources.player_set_hide
+import com.sumizuri.app.shared.resources.player_hide_never
+import com.sumizuri.app.shared.resources.player_unit_seconds
 
 // How the reader looks: what is behind the pages, how a page turns, and the color filters, which only pictures take.
 @Composable
@@ -119,6 +123,12 @@ internal fun ControlsPart(settings: ReaderSettings, onSettings: (ReaderSettings)
                 settings.menuButton,
                 { onSettings(settings.copy(menuButton = it)) },
             )
+        }
+        // Suki: the controls go on their own a few seconds after the mouse rests, as in the player.
+        padded {
+            ChoiceSetting(Res.string.player_set_hide, PlayerPrefs.HideSteps, settings.hideBarSeconds, {
+                if (it == 0) stringResource(Res.string.player_hide_never) else stringResource(Res.string.player_unit_seconds, it)
+            }) { onSettings(settings.copy(hideBarSeconds = it)) }
         }
         padded {
             SliderSetting(Res.string.reader_control_shade, settings.controlShade, 0f..1f, { percentText(it) }) {

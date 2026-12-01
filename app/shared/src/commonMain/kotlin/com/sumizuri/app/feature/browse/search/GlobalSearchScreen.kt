@@ -47,6 +47,7 @@ import com.sumizuri.app.ui.kit.page.CompactErrorRow
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableColumn
+import com.sumizuri.app.ui.kit.scroll.ArrowRow
 import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -211,19 +212,21 @@ private fun SourceSection(
         }
         if (result.entries.isNotEmpty()) {
             val row = rememberLazyListState()
-            LazyRow(
-                Modifier.mouseDragScroll(row, horizontal = true),
-                state = row,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(result.entries, key = { it.url }) { entry ->
-                    CoverTile(
-                        entry.asTitle(source.kind, source.id),
-                        onClick = { onOpen(source, entry) },
-                        modifier = Modifier.width(CellWidth),
-                        saved =
-                        entry.url in result.saved,
-                    )
+            ArrowRow(row) {
+                LazyRow(
+                    Modifier.mouseDragScroll(row, horizontal = true),
+                    state = row,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(result.entries, key = { it.url }) { entry ->
+                        CoverTile(
+                            entry.asTitle(source.kind, source.id),
+                            onClick = { onOpen(source, entry) },
+                            modifier = Modifier.width(CellWidth),
+                            saved =
+                            entry.url in result.saved,
+                        )
+                    }
                 }
             }
         }
