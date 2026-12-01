@@ -3395,6 +3395,7 @@
     <string name="browse_feed_end">Eso es todo por ahora.</string>
     <string name="browse_for_you">Para ti</string>
     <string name="browse_for_you_hint">Parecido a %1$s de tu biblioteca</string>
+    <string name="browse_for_you_hint_two">Parecido a %1$s y %2$s de tu biblioteca</string>
     <string name="browse_from">De %1$s</string>
     <string name="browse_latest">Lo más nuevo</string>
     <string name="browse_manage">Administrar fuentes</string>
