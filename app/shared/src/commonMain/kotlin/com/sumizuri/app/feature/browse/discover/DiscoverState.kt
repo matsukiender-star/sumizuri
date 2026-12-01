@@ -47,6 +47,8 @@ internal data class DiscoverState(
     val hiddenSources: List<InstalledSource> = emptyList(),
     // The sources of the strip in their folders, which the strip shows as circles that open when there are two or more.
     val folders: List<SourceFolder> = emptyList(),
+    // Suki: titles and sources for adults left out.
+    val hideAdult: Boolean = true,
 ) {
     // The place the page keeps for each choice, so a new choice starts at its top.
     val place: String get() = "${kind?.code}|${chosen?.id}"

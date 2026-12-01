@@ -28,6 +28,10 @@ dependencyResolutionManagement {
         maven("https://jogamp.org/deployment/maven") {
             content { includeGroupAndSubgroups("org.jogamp") }
         }
+        // Suki: the JPEG XL decoder, built by JitPack from one fixed commit, and only it.
+        maven("https://jitpack.io") {
+            content { includeGroup("com.github.Traneptora") }
+        }
     }
 }
 

@@ -26,6 +26,7 @@ private const val HiddenSourcesKey = "session.hiddenSources"
 private const val BrowseFoldersKey = "session.browseFolders"
 private const val BrowseFolderOfKey = "session.browseFolderOf"
 private const val ReposByRepoKey = "session.reposByRepo"
+private const val DiscoverHideAdultKey = "session.discoverHideAdult"
 private const val LibraryKindKey = "session.libraryKind"
 private const val OldestFirstKey = "session.oldestFirst"
 private const val ChapterGridKey = "session.chapterGrid"
@@ -216,6 +217,28 @@ class SessionRepository(private val db: AppDatabase) {
     suspend fun place(): String? = db.settings().get(PlaceKey)
 
     suspend fun setPlace(json: String) = put(PlaceKey, json)
+
+    // Suki: whether Browse leaves out titles and sources for adults, on until the person turns it off.
+    fun discoverHideAdult(): Flow<Boolean> = db
+        .settings()
+        .observe(DiscoverHideAdultKey)
+        .map { it != "false" }
+        .distinctUntilChanged()
+
+    suspend fun setDiscoverHideAdult(value: Boolean) = put(DiscoverHideAdultKey, value.toString())
+
+    // Suki: what the Suki hid under its own keys before Akari had his, moved to his once. Both write the same way.
+    suspend fun takeSukiHidden() {
+        val moves = listOf(
+            "session.discoverHiddenSources" to HiddenSourcesKey,
+            "session.discoverHiddenTitles" to HiddenSuggestionsKey,
+        )
+        for ((old, new) in moves) {
+            val before = db.settings().get(old)?.takeIf { it.isNotBlank() } ?: continue
+            if (db.settings().get(new).isNullOrBlank()) put(new, before)
+            put(old, "")
+        }
+    }
 
     private suspend fun put(name: String, value: String) = db.settings().put(SettingEntity(name, value))
 }

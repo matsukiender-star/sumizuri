@@ -15,6 +15,7 @@ import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.data.work.BusyHandle
 import com.sumizuri.app.data.work.BusyKind
 import com.sumizuri.app.data.work.BusyWork
+import com.sumizuri.app.feature.sync.account.DefaultSyncMinutes
 import com.sumizuri.app.ui.tv.isTvDevice
 import com.sumizuri.sync.core.ErrorCodes
 import com.sumizuri.sync.core.LibraryKeys
@@ -37,6 +38,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path.Companion.toPath
+import kotlin.concurrent.Volatile
 
 // A copy that another device sent in between is merged again, this many times at most.
 private const val MostTries = 3
@@ -46,6 +48,9 @@ private const val ConflictsKept = 20
 
 // A sync asked for after reading waits this long, so a few chapters in a row make one sync.
 private const val AfterReadingMs = 30_000L
+
+// A sync asked for after a change in the library waits this long, so a few changes in a row make one sync.
+private const val AfterChangeMs = 5_000L
 
 // A sync that runs longer than this keeps the app awake in the background.
 private const val BusyAfterMs = 3_000L
@@ -75,6 +80,11 @@ class LibrarySyncer(
     // How far the sync that runs now is, for the sync page and the notice.
     val progress: StateFlow<SyncProgress?> = mutableProgress
     private var soon: Job? = null
+    private var afterChange: Job? = null
+
+    // True while a sync writes what it fetched here, which is not a change to send back.
+    @Volatile
+    private var writingHere = false
     private val guard = BigChangeGuard(backups)
 
     // A sync that would take a lot from this device and waits for the person to choose.
@@ -126,6 +136,16 @@ class LibrarySyncer(
         soon = scope.launch {
             delay(AfterReadingMs)
             if (settings.flag(SettingKey.SyncAfterReading, true).first()) syncAuto(SyncWhy.AfterReading)
+        }
+    }
+
+    // Asks for a sync a few seconds after something changed in the library here, while syncing by itself is on. What a sync writes here is not a change to send back.
+    fun changedSoon() {
+        if (writingHere) return
+        afterChange?.cancel()
+        afterChange = scope.launch {
+            delay(AfterChangeMs)
+            if (settings.number(SettingKey.SyncEveryMinutes, DefaultSyncMinutes).first() > 0) syncAuto(SyncWhy.Changed)
         }
     }
 
@@ -287,7 +307,12 @@ class LibrarySyncer(
                 "merged, ${here.titleCount} titles, ${here.settings} settings and ${here.sources} sources change here, ${conflicts.size} conflicts",
             )
             for (title in here.titles) AppLog.debug("sync", "here: ${describe(title)}")
-            val changed = applier.apply(merged, localState, insertFrom)
+            writingHere = true
+            val changed = try {
+                applier.apply(merged, localState, insertFrom)
+            } finally {
+                writingHere = false
+            }
             // Sources and repos this device lacks are added. The settings came with the merge.
             if (withSources) {
                 insertFrom?.extras?.let {

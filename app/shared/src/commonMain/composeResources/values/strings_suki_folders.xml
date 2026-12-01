@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text of the Suki patch for source folders in Browse, kept apart so it never meets the files Weblate writes. -->
+<resources>
+    <plurals name="folder_sources">
+        <item quantity="one">%1$d source</item>
+        <item quantity="other">%1$d sources</item>
+    </plurals>
+</resources>

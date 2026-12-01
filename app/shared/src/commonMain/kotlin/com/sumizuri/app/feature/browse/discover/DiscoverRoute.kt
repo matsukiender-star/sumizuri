@@ -67,6 +67,7 @@ fun DiscoverRoute(
             ),
             viewModel::onHide,
             viewModel::onShowHidden,
+            viewModel::onHideAdult,
         )
     }
     DiscoverScreen(state, calls)
