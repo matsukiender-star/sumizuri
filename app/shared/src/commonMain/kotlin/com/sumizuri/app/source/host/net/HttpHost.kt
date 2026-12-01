@@ -145,7 +145,7 @@ class HttpHost(
 
         val broker = browser ?: return fetchPlain(request)
         // Suki: a call that only the browser may make, such as a picture whose token works for no other client.
-        if (options.string("inBrowser") == "true") return fetchViaBrowser(broker, request)
+        if (options.string("inBrowser") == "true") return fetchViaBrowser(broker, request, withCookies = false)
         if (browserFirst.isSet() && !browserRecentlyFailed()) {
             AppLog.debug(label, "this source goes through the hidden browser first")
             return try {
@@ -231,7 +231,7 @@ class HttpHost(
         val browserPage: String?,
     )
 
-    private suspend fun fetchViaBrowser(broker: BrowserBroker, request: Request): JsonElement {
+    private suspend fun fetchViaBrowser(broker: BrowserBroker, request: Request, withCookies: Boolean = true): JsonElement {
         val result = broker.browserFetch(
             BrowserFetchRequest(
                 url = checked(request.url),
@@ -241,6 +241,7 @@ class HttpHost(
                 binary = request.binary,
                 page = request.browserPage,
                 timeout = timeoutMs.milliseconds,
+                withCookies = withCookies,
             ),
         )
         return result.toJson()
