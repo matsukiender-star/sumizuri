@@ -10,7 +10,6 @@ import coil3.fetch.Fetcher
 import coil3.fetch.SourceFetchResult
 import coil3.getExtra
 import coil3.network.HttpException
-import coil3.network.httpHeaders
 import coil3.request.Options
 import com.sumizuri.app.data.net.PlainHttpRefused
 import com.sumizuri.app.data.net.refusesPlainHttp
@@ -23,9 +22,6 @@ import kotlinx.coroutines.sync.withLock
 import okio.Buffer
 
 private val BotCheckCodes = setOf(403, 503)
-
-// Suki: the answers of a site that refuses a picture to any client but the browser that read its page.
-private val RefusedCodes = setOf(401, 403, 404)
 
 // Marks a picture of Live, which may come over plain http.
 val AllowPlainHttp = Extras.Key(default = false)
@@ -78,21 +74,8 @@ class GuardedImageFetcher(
                     val challenge = error.response.headers["cf-mitigated"]
                         .orEmpty()
                         .contains("challenge", ignoreCase = true)
-                    if (error.response.code in BotCheckCodes && challenge) {
-                        images.markGuarded(url)
-                    } else {
-                        // Suki: some sites give their pictures only to the browser that read the page, such as Kagane, whose tokens work in no other client. A refused picture is asked once through the hidden browser, and when that works its site goes that way from then on.
-                        if (error.response.code !in RefusedCodes) throw error
-                        val fetched = try {
-                            throughBrowser()
-                        } catch (failed: CancellationException) {
-                            throw failed
-                        } catch (_: Exception) {
-                            throw error
-                        }
-                        images.markGuarded(url)
-                        return fetched
-                    }
+                    if (error.response.code !in BotCheckCodes || !challenge) throw error
+                    images.markGuarded(url)
                 }
             }
             return fromDisk() ?: throughBrowser()
@@ -115,8 +98,7 @@ class GuardedImageFetcher(
     }
 
     private suspend fun throughBrowser(): FetchResult {
-        // Suki: with the headers the source asks its pictures to be loaded with, such as the site it calls the referrer.
-        val bytes = images.load(url, options.httpHeaders.asMap().mapValues { it.value.joinToString(", ") })
+        val bytes = images.load(url)
         val cache = loader.diskCache
         if (cache != null && options.diskCachePolicy.writeEnabled) {
             val editor = cache.openEditor(diskKey())
