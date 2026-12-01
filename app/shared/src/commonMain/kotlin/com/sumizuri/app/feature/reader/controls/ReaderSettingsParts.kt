@@ -1,13 +1,20 @@
 package com.sumizuri.app.feature.reader.controls
 
 import androidx.compose.runtime.Composable
+import com.sumizuri.app.data.model.player.PlayerPrefs
 import com.sumizuri.app.data.model.reader.ReaderBackground
 import com.sumizuri.app.data.model.reader.ReaderControls
 import com.sumizuri.app.data.model.reader.ReaderOrientation
 import com.sumizuri.app.data.model.reader.ReaderProgressBar
 import com.sumizuri.app.data.model.reader.ReaderSettings
+import com.sumizuri.app.playback.touchPlayer
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.manga_group_appearance
+import com.sumizuri.app.shared.resources.mouse_taps
+import com.sumizuri.app.shared.resources.mouse_taps_hint
+import com.sumizuri.app.shared.resources.player_hide_never
+import com.sumizuri.app.shared.resources.player_set_hide
+import com.sumizuri.app.shared.resources.player_unit_seconds
 import com.sumizuri.app.shared.resources.reader_auto_speed
 import com.sumizuri.app.shared.resources.reader_background
 import com.sumizuri.app.shared.resources.reader_contrast
@@ -18,16 +25,20 @@ import com.sumizuri.app.shared.resources.reader_hide_bars
 import com.sumizuri.app.shared.resources.reader_incognito_switch
 import com.sumizuri.app.shared.resources.reader_inline_next
 import com.sumizuri.app.shared.resources.reader_invert_colors
-import com.sumizuri.app.shared.resources.reader_pdf_dark
 import com.sumizuri.app.shared.resources.reader_invert_taps
 import com.sumizuri.app.shared.resources.reader_keep_on
-import com.sumizuri.app.shared.resources.reader_orientation
 import com.sumizuri.app.shared.resources.reader_menu_button
+import com.sumizuri.app.shared.resources.reader_orientation
 import com.sumizuri.app.shared.resources.reader_page_number
+import com.sumizuri.app.shared.resources.reader_pdf_dark
 import com.sumizuri.app.shared.resources.reader_progress_bar
 import com.sumizuri.app.shared.resources.reader_sepia
 import com.sumizuri.app.shared.resources.reading_group_screen
 import com.sumizuri.app.shared.resources.reading_group_scroll
+import com.sumizuri.app.shared.resources.wheel_widens
+import com.sumizuri.app.shared.resources.wheel_widens_hint
+import com.sumizuri.app.ui.controls.LocalReaderControls
+import com.sumizuri.app.ui.controls.LocalReaderControlsChange
 import com.sumizuri.app.ui.kit.setting.ChoiceSetting
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.kit.setting.SliderSetting
@@ -35,10 +46,6 @@ import com.sumizuri.app.ui.kit.setting.SwitchSetting
 import com.sumizuri.app.ui.text.percentText
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
-import com.sumizuri.app.data.model.player.PlayerPrefs
-import com.sumizuri.app.shared.resources.player_set_hide
-import com.sumizuri.app.shared.resources.player_hide_never
-import com.sumizuri.app.shared.resources.player_unit_seconds
 
 // How the reader looks: what is behind the pages, how a page turns, and the color filters, which only pictures take.
 @Composable
@@ -129,6 +136,17 @@ internal fun ControlsPart(settings: ReaderSettings, onSettings: (ReaderSettings)
             ChoiceSetting(Res.string.player_set_hide, PlayerPrefs.HideSteps, settings.hideBarSeconds, {
                 if (it == 0) stringResource(Res.string.player_hide_never) else stringResource(Res.string.player_unit_seconds, it)
             }) { onSettings(settings.copy(hideBarSeconds = it)) }
+        }
+        // Suki: what the mouse does on the pages, only where there is one.
+        if (!touchPlayer) {
+            padded {
+                SwitchSetting(Res.string.wheel_widens, settings.wheelWidens, { onSettings(settings.copy(wheelWidens = it)) }, Res.string.wheel_widens_hint)
+            }
+            padded {
+                val taps = LocalReaderControls.current
+                val changeTaps = LocalReaderControlsChange.current
+                SwitchSetting(Res.string.mouse_taps, taps.mouseTaps, { on -> changeTaps { it.withMouseTaps(on) } }, Res.string.mouse_taps_hint)
+            }
         }
         padded {
             SliderSetting(Res.string.reader_control_shade, settings.controlShade, 0f..1f, { percentText(it) }) {

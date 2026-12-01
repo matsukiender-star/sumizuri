@@ -130,6 +130,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.drawWithContent
 import com.sumizuri.app.feature.onboarding.CoverWhileShown
+import com.sumizuri.app.ui.controls.LocalReaderControlsChange
 
 // Two taps on a tab this close together are a double tap.
 private const val DoubleTapMs = 400L
@@ -228,6 +229,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
             LocalReduceMotion provides reduceMotion,
             LocalTv provides remember { isTvDevice() },
             LocalReaderControls provides readerControls,
+            LocalReaderControlsChange provides controls::onReader,
             LocalAppGestures provides gestures,
             LocalBackdropCovers provides backdropCovers,
         ) {

@@ -3,4 +3,6 @@
 <resources>
     <string name="mouse_taps">A click turns the page</string>
     <string name="mouse_taps_hint">Off, a click of the mouse on the page only shows or hides the controls, and the zones of the taps are left to touch.</string>
+    <string name="wheel_widens">The wheel widens the page</string>
+    <string name="wheel_widens_hint">With the control key, the wheel widens the long scroll before it zooms. Off, it only zooms.</string>
 </resources>

@@ -340,7 +340,7 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
                 // A new chapter, mode, or page pairing starts the viewer at the right place and takes the zoom off.
                 // Suki: in the long scroll the wheel with the control key widens the column first, and only then zooms. On a computer the zoom stays centered.
                 val window = maxWidth.value.toInt()
-                val widen: ((Boolean) -> Boolean)? = if (state.mode != ReaderMode.Continuous) {
+                val widen: ((Boolean) -> Boolean)? = if (state.mode != ReaderMode.Continuous || !settings.wheelWidens) {
                     null
                 } else {
                     { grow ->

@@ -68,4 +68,6 @@ data class ReaderSettings(
     val menuButton: Boolean = true,
     // Suki: how many seconds the controls stay after the last move of the mouse or click, 0 to keep them. A computer hides them by default, a phone keeps them.
     val hideBarSeconds: Int = if (touchPlayer) 0 else 5,
+    // Suki: whether the wheel with the control key widens the long scroll before it zooms, or only zooms.
+    val wheelWidens: Boolean = true,
 )
