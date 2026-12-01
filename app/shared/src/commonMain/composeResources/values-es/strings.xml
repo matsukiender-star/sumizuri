@@ -3567,4 +3567,25 @@
     <string name="browse_section_from_top_hint">Apagado, esta sección sigue donde se quedaron las de arriba que muestran la misma lista, así ningún título sale dos veces.</string>
     <string name="browse_search_row">Resultados de %1$s</string>
     <string name="browse_top_count">Top %1$d</string>
+    <!-- Suki: Spanish for the logs and the trackers of 0.5.2, not yet in Weblate. -->
+    <string name="logs_area_all">Todo</string>
+    <string name="logs_area_app">App</string>
+    <string name="logs_area_library">Biblioteca</string>
+    <string name="logs_area_performance">Rendimiento</string>
+    <string name="logs_area_player">Reproductor</string>
+    <string name="logs_area_sources">Fuentes</string>
+    <string name="logs_area_sync">Sincronización y respaldos</string>
+    <string name="logs_area_trackers">Rastreadores</string>
+    <string name="logs_details">Detalles</string>
+    <string name="logs_earlier_runs">Sesiones anteriores</string>
+    <string name="logs_problems_only">Solo problemas</string>
+    <string name="logs_repeats">%1$d veces</string>
+    <string name="logs_show_all">Mostrar todo</string>
+    <string name="logs_show_less">Mostrar menos</string>
+    <string name="logs_this_run">Esta sesión</string>
+    <string name="tracker_ended_later">Después</string>
+    <string name="tracker_ended_message">%1$s ya no acepta tu sesión, así que la app dejó de sincronizar con él. No se perdió nada. Vuelve a iniciar sesión y sigue donde se quedó.</string>
+    <string name="tracker_ended_sign_in">Iniciar sesión otra vez</string>
+    <string name="tracker_ended_title">Vuelve a iniciar sesión en %1$s</string>
+    <string name="tv_logs_area">Parte de la app</string>
 </resources>
