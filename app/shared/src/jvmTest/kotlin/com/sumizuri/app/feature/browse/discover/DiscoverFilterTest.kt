@@ -39,26 +39,7 @@ class DiscoverFilterTest {
                 pick(plain, "Accion", "Acción"),
             ),
         )
-        assertEquals(listOf("Romance", "Accion"), page.shown(true, emptySet()).picks.map { it.entry.title })
-        assertEquals(6, page.shown(false, emptySet()).picks.size)
-    }
-
-    @Test
-    fun favoritesLeaveOutHiddenAndAdultSourcesAndSinkWithHiddenSuggestions() {
-        val strip = listOf(source("a"), source("b"), source("c"), source("d"))
-        val held = mapOf("a" to 5, "b" to 4, "c" to 3, "d" to 1)
-        assertEquals(listOf("a", "c", "d"), favoritesOf(strip, held, emptySet(), setOf("b"), false, 3).map { it.id })
-        // Three suggestions of a hidden leave it under c and d: 5 - 6 = -1.
-        val hiddenTitles = (1..6).map { "a|https://x/$it" }.toSet()
-        assertEquals(listOf("b", "c", "d"), favoritesOf(strip, held, hiddenTitles, emptySet(), false, 3).map { it.id })
-        val withAdult = listOf(source("h", "adult"), source("a"))
-        assertEquals(listOf("a"), favoritesOf(withAdult, emptyMap(), emptySet(), emptySet(), true, 3).map { it.id })
-    }
-
-    @Test
-    fun hiddenSuggestionsLeaveTheLists() {
-        val a = source("a")
-        val page = FeedPage(listOf(pick(a, "Uno"), pick(a, "Dos")))
-        assertEquals(listOf("Dos"), page.shown(false, setOf("a|https://x/Uno")).picks.map { it.entry.title })
+        assertEquals(listOf("Romance", "Accion"), page.withoutAdult().picks.map { it.entry.title })
+        assertEquals(listOf(false, true), listOf(isAdult(plain), isAdult(adult)))
     }
 }

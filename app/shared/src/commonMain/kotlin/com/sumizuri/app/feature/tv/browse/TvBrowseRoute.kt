@@ -47,6 +47,10 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.sumizuri.app.data.LocalAppContainer
+import com.sumizuri.app.data.browse.addBrowseFolder
+import com.sumizuri.app.data.browse.folderOf
+import com.sumizuri.app.data.browse.foldersOf
+import com.sumizuri.app.data.browse.moveSource
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Repo
 import com.sumizuri.app.data.sources.RepoMigration
@@ -55,10 +59,6 @@ import com.sumizuri.app.feature.browse.extensions.ExtensionsViewModel
 import com.sumizuri.app.feature.browse.extensions.RemoveRepoDialog
 import com.sumizuri.app.feature.browse.extensions.RepoMoveDialog
 import com.sumizuri.app.feature.browse.extensions.SourceFileImporter
-import com.sumizuri.app.feature.browse.hub.addBrowseFolder
-import com.sumizuri.app.feature.browse.hub.folderOf
-import com.sumizuri.app.feature.browse.hub.foldersOf
-import com.sumizuri.app.feature.browse.hub.moveSource
 import com.sumizuri.app.feature.tv.pair.TvPhonePair
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.folder_name

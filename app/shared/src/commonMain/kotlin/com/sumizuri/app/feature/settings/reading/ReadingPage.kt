@@ -197,12 +197,22 @@ private fun GeneralPart(settings: ReaderSettings, model: GlobalReaderViewModel) 
         // Suki: the controls go on their own after the mouse rests, and on a computer the wheel widens the long scroll before it zooms.
         padded {
             ChoiceSetting(Res.string.player_set_hide, PlayerPrefs.HideSteps, settings.hideBarSeconds, {
-                if (it == 0) stringResource(Res.string.player_hide_never) else stringResource(Res.string.player_unit_seconds, it)
+                if (it ==
+                    0
+                ) {
+                    stringResource(Res.string.player_hide_never)
+                } else {
+                    stringResource(Res.string.player_unit_seconds, it)
+                }
             }) { seconds -> model.update { it.copy(hideBarSeconds = seconds) } }
         }
         if (!touchPlayer) {
             padded {
-                SwitchSetting(Res.string.wheel_widens, settings.wheelWidens, { on -> model.update { it.copy(wheelWidens = on) } }, Res.string.wheel_widens_hint)
+                SwitchSetting(Res.string.wheel_widens, settings.wheelWidens, { on ->
+                    model.update {
+                        it.copy(wheelWidens = on)
+                    }
+                }, Res.string.wheel_widens_hint)
             }
         }
         padded {
@@ -293,7 +303,11 @@ private fun MangaPart(settings: ReaderSettings, model: GlobalReaderViewModel) {
             })
         }
         padded {
-            SwitchSetting(Res.string.reader_pdf_dark, settings.pdfDark, { on -> model.update { it.copy(pdfDark = on) } })
+            SwitchSetting(
+                Res.string.reader_pdf_dark,
+                settings.pdfDark,
+                { on -> model.update { it.copy(pdfDark = on) } },
+            )
         }
         padded { PageColorFilters(settings, model) }
     }

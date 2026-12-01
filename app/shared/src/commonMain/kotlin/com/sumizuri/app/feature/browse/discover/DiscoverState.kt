@@ -2,9 +2,9 @@ package com.sumizuri.app.feature.browse.discover
 
 import com.sumizuri.app.data.browse.BrowseSection
 import com.sumizuri.app.data.browse.SectionContent
+import com.sumizuri.app.data.browse.SourceFolder
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Title
-import com.sumizuri.app.feature.browse.hub.SourceFolder
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
 
@@ -41,11 +41,14 @@ internal data class DiscoverState(
     val owned: Set<String> = emptySet(),
     val sourceCount: Int = 0,
     val updates: Int = 0,
-    // Suki: the strip as folders of the sources not hidden, the sources sent to Hidden, whether adult titles are hidden, and the suggestions hidden one by one.
+    // The suggestions hidden one by one, which every list leaves out.
+    val hidden: Set<String> = emptySet(),
+    // The sources sent to Hidden, which leave the strip and the mix of All and wait at the end of the strip.
+    val hiddenSources: List<InstalledSource> = emptyList(),
+    // The sources of the strip in their folders, which the strip shows as circles that open when there are two or more.
     val folders: List<SourceFolder> = emptyList(),
-    val hidden: List<InstalledSource> = emptyList(),
+    // Suki: titles and sources for adults left out.
     val hideAdult: Boolean = true,
-    val hiddenTitles: Set<String> = emptySet(),
 ) {
     // The place the page keeps for each choice, so a new choice starts at its top.
     val place: String get() = "${kind?.code}|${chosen?.id}"
@@ -61,15 +64,14 @@ internal class FeedSpec(
     // The sources that take over when one runs out, for a list of all of them mixed.
     val reserve: List<InstalledSource> = emptyList(),
 ) {
-    val key: String = listOf(
-        list.name,
-        sources.joinToString(",") {
-            it.id
-        },
-        genres.joinToString(","),
-        query,
-        round.toString(),
-    ).joinToString("|")
+    val key: String =
+        listOf(
+            list.name,
+            sources.joinToString(",") { it.id },
+            genres.joinToString(","),
+            query,
+            "$round",
+        ).joinToString("|")
 }
 
 // The list of the sources a part shows: its own source or the choice of the strip, or nothing for a part of the library, a search with no words, a list for the person with no genres, or a source that is gone.
@@ -81,6 +83,8 @@ internal fun specOf(
     round: Int,
     // Whether the strip has All picked, so the rest of its sources wait in line behind the mixed ones.
     mixed: Boolean,
+    // The sources sent to Hidden, which a part set to one of them still shows.
+    away: List<InstalledSource> = emptyList(),
 ): FeedSpec? {
     val list = when (section.content) {
         SectionContent.Popular -> ListKind.Popular
@@ -92,23 +96,12 @@ internal fun specOf(
     val query = section.query.trim()
     if (list == ListKind.Search && query.isEmpty()) return null
     if (list == ListKind.ForYou && genres.isEmpty()) return null
-    val sources = section.source?.let { id -> listOfNotNull(strip.firstOrNull { it.id == id }) } ?: feeding
+    val own = section.source?.let { id -> strip.firstOrNull { it.id == id } ?: away.firstOrNull { it.id == id } }
+    val sources = if (section.source != null) listOfNotNull(own) else feeding
     if (sources.isEmpty()) return null
     val reserve = if (mixed && section.source == null) strip else emptyList()
-    return FeedSpec(
-        list,
-        sources,
-        if (list ==
-            ListKind.ForYou
-        ) {
-            genres
-        } else {
-            emptyList()
-        },
-        query.lowercase(),
-        round,
-        reserve,
-    )
+    val asked = if (list == ListKind.ForYou) genres else emptyList()
+    return FeedSpec(list, sources, asked, query.lowercase(), round, reserve)
 }
 
 // The titles of the library for each part that shows them, of one kind: the ones read lately, added lately, with chapters not read, and the favorites.

@@ -149,7 +149,7 @@ fun SourceBrowseScreen(
                     }
                 }
                 items(state.entries, key = { it.url }) { entry ->
-                    val title = entry.asTitle(source.kind, source.id)
+                    val title = remember(entry, source.kind, source.id) { entry.asTitle(source.kind, source.id) }
                     val saved = entry.url in state.inLibrary || entry.url in savingNow
                     val pick = { selection.toggle(entry) }
                     val open = if (picking) pick else ({ actions.onOpenEntry(entry) })

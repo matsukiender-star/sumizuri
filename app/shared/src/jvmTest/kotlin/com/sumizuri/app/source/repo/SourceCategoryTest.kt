@@ -72,7 +72,7 @@ class SourceCategoryTest {
         val moved = installed("""{"category":"general","hosts":["a.com"]}""")
         val same = installed("""{"category":"anime"}""").copy(id = "y")
         val otherRepo = installed("").copy(id = "x2", repoUrl = "https://other")
-        val changed = borrowedCategories(listOf(moved, same, otherRepo), mapOf("https://repo" to index))
+        val changed = categoryChanges(listOf(moved, same, otherRepo), mapOf("https://repo" to index))
         assertEquals(listOf("x"), changed.map { it.id })
         assertEquals(SourceCategory.Manga, categoryOf(changed.single()))
         assertEquals("""["a.com"]""", Json.parseToJsonElement(changed.single().extra).jsonObject["hosts"].toString())
@@ -99,7 +99,7 @@ class SourceCategoryTest {
         val fromOfficial = installed("{}").copy(id = "x@o", repoUrl = "https://official")
         val unknown = installed("{}").copy(id = "z@o", repoUrl = "https://official")
         val sorted = installed("""{"category":"scans"}""").copy(id = "x@o2", repoUrl = "https://official")
-        val got = borrowedCategories(
+        val got = categoryChanges(
             listOf(fromOfficial, unknown, sorted),
             mapOf("https://suki" to ours, "https://official" to official),
         )

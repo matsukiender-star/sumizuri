@@ -134,18 +134,30 @@ internal fun ControlsPart(settings: ReaderSettings, onSettings: (ReaderSettings)
         // Suki: the controls go on their own a few seconds after the mouse rests, as in the player.
         padded {
             ChoiceSetting(Res.string.player_set_hide, PlayerPrefs.HideSteps, settings.hideBarSeconds, {
-                if (it == 0) stringResource(Res.string.player_hide_never) else stringResource(Res.string.player_unit_seconds, it)
+                if (it ==
+                    0
+                ) {
+                    stringResource(Res.string.player_hide_never)
+                } else {
+                    stringResource(Res.string.player_unit_seconds, it)
+                }
             }) { onSettings(settings.copy(hideBarSeconds = it)) }
         }
         // Suki: what the mouse does on the pages, only where there is one.
         if (!touchPlayer) {
             padded {
-                SwitchSetting(Res.string.wheel_widens, settings.wheelWidens, { onSettings(settings.copy(wheelWidens = it)) }, Res.string.wheel_widens_hint)
+                SwitchSetting(Res.string.wheel_widens, settings.wheelWidens, {
+                    onSettings(settings.copy(wheelWidens = it))
+                }, Res.string.wheel_widens_hint)
             }
             padded {
                 val taps = LocalReaderControls.current
                 val changeTaps = LocalReaderControlsChange.current
-                SwitchSetting(Res.string.mouse_taps, taps.mouseTaps, { on -> changeTaps { it.withMouseTaps(on) } }, Res.string.mouse_taps_hint)
+                SwitchSetting(Res.string.mouse_taps, taps.mouseTaps, { on ->
+                    changeTaps {
+                        it.withMouseTaps(on)
+                    }
+                }, Res.string.mouse_taps_hint)
             }
         }
         padded {

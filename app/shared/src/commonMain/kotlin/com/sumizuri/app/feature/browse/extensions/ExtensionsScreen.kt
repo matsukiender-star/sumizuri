@@ -78,8 +78,7 @@ internal fun ReposScreen(
     missing: List<Title>,
     linking: LinkRun,
     calls: ReposCalls,
-    // Suki: the sources by folder, unless the person asks for them by repo.
-    folders: RepoFolders? = null,
+    folders: RepoFolders,
 ) {
     val updates = state.updates
     var query by rememberSaveable { mutableStateOf("") }
@@ -98,6 +97,10 @@ internal fun ReposScreen(
     }
     val shelves = remember(shown, state.repos, words) {
         shelvesOf(shown, state.repos).filter { words.isEmpty() || it.sources.isNotEmpty() }
+    }
+    // Worked out only when the folders show, and again only when the sources or the folders change.
+    val inFolders = remember(shown, folders.on, folders.own, folders.moved) {
+        if (folders.on) shownFolders(shown, folders) else emptyList()
     }
     val off = remember(shown) {
         shown.filter { !it.enabled && !LocalSources.isLocal(it.id) }.sortedBy { it.name.lowercase() }
@@ -174,11 +177,10 @@ internal fun ReposScreen(
                     )
                 }
             }
-            val byFolder = folders?.on == true
-            folders?.takeIf { it.on }?.let { folderShelves(shown, words.isNotEmpty(), pinned, it, calls, pick) }
+            if (folders.on) folderShelves(inFolders, words.isNotEmpty(), pinned, folders, calls, pick)
             for (shelf in shelves) {
                 // By folder, only the sources of the device keep their shelf, as they are in no folder.
-                if (byFolder && shelf.key != DeviceShelf) continue
+                if (folders.on && shelf.key != DeviceShelf) continue
                 item(key = "shelf:${shelf.key}") {
                     Panel(Modifier.animateItem()) {
                         ShelfHead(shelf, state.repos.size > 1, calls, pick)
@@ -261,7 +263,7 @@ private fun ShelfHead(
 
 // The name of the page, what the last look for updates found, and the buttons that look again and add.
 @Composable
-private fun Bar(state: ExtensionsState, calls: ReposCalls, folders: RepoFolders?, onPick: () -> Unit) {
+private fun Bar(state: ExtensionsState, calls: ReposCalls, folders: RepoFolders, onPick: () -> Unit) {
     val updates = state.updates
     val subtitle = when {
         updates.updates.isNotEmpty() -> pluralStringResource(
@@ -282,7 +284,7 @@ private fun Bar(state: ExtensionsState, calls: ReposCalls, folders: RepoFolders?
                 IconButton(calls.onCheck) { Icon(Icons.Outlined.Refresh, stringResource(Res.string.sources_check)) }
             }
         }
-        folders?.let { FolderSwitch(it) }
+        FolderSwitch(folders)
         IconButton(onPick) { Icon(Icons.Outlined.Checklist, stringResource(Res.string.repos_select)) }
         AddMenu(calls)
     }

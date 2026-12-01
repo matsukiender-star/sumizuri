@@ -37,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -62,6 +63,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -69,6 +71,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.data.browse.text
+import com.sumizuri.app.feature.browse.extensions.folderIcon
+import com.sumizuri.app.feature.browse.extensions.folderTitle
 import com.sumizuri.app.feature.browse.manage.PinBadge
 import com.sumizuri.app.feature.browse.manage.SourceMenu
 import com.sumizuri.app.feature.browse.manage.onRightClick
@@ -80,6 +85,8 @@ import com.sumizuri.app.shared.resources.browse_none_hint
 import com.sumizuri.app.shared.resources.browse_none_title
 import com.sumizuri.app.shared.resources.browse_retry
 import com.sumizuri.app.shared.resources.browse_row_empty
+import com.sumizuri.app.shared.resources.discover_hidden
+import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.cover.CoverTile
@@ -108,113 +115,6 @@ internal fun rowLook(width: Dp, cell: Dp, gap: Dp): RowLook {
     val room = (width - PageGutter * 2).coerceAtLeast(cell)
     val columns = ceil(room / (cell + gap)).toInt().coerceAtLeast(1)
     return RowLook((room - gap * (columns - 1)) / columns, gap)
-}
-
-// The sources of the kind as round icons, all of them mixed first and the pinned ones next with a pin on them. The one chosen is ringed in ink with a stroke of the brush under it, and the rest step back. It scrolls sideways to the edges of the page.
-// Suki: the strip goes by folders, with Hidden at the end.
-@Composable
-internal fun SourceStrip(state: DiscoverState, calls: DiscoverCalls) = FolderStrip(state, calls)
-
-@Composable
-internal fun AkariSourceStrip(state: DiscoverState, calls: DiscoverCalls) {
-    val list = rememberLazyListState()
-    EdgeRow(list, 6.dp) {
-        item("all") {
-            StripItem(
-                stringResource(Res.string.browse_all),
-                state.chosen == null,
-                { calls.onSource(null) },
-            ) { MixedMark() }
-        }
-        items(state.strip, key = { it.id }) { source ->
-            StripItem(
-                source.name,
-                state.chosen?.id == source.id,
-                { calls.onSource(source.id) },
-                source.id in state.pinned,
-                { open, dismiss -> SourceMenu(source, source.id in state.pinned, open, dismiss, calls.source) },
-            ) {
-                SourceMark(source.iconUrl, Modifier.clip(CircleShape), size = StripPicture, sourceId = source.id)
-            }
-        }
-    }
-}
-
-// How big the picture of a source is in the strip.
-internal val StripPicture = 44.dp
-
-// The mark of all the sources mixed: layers of ink on a soft circle.
-@Composable
-internal fun MixedMark() {
-    Box(
-        Modifier.size(StripPicture).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
-        contentAlignment = Alignment.Center,
-    ) { Icon(Icons.Outlined.Layers, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer) }
-}
-
-@Composable
-@OptIn(ExperimentalFoundationApi::class)
-internal fun StripItem(
-    name: String,
-    chosen: Boolean,
-    onClick: () -> Unit,
-    pinned: Boolean = false,
-    // The menu of the source, which a long press or a right click opens.
-    menu: (@Composable (open: Boolean, dismiss: () -> Unit) -> Unit)? = null,
-    picture: @Composable () -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    val ink = MaterialTheme.colorScheme.primary
-    val still = LocalReduceMotion.current
-    val ring by animateColorAsState(if (chosen) ink else Color.Transparent, label = "strip ring")
-    val shown by animateFloatAsState(if (chosen) 1f else 0.55f, label = "strip shown")
-    val stroke by animateDpAsState(
-        if (chosen) 22.dp else 0.dp,
-        if (still) snap() else spring(0.6f, 400f),
-        label = "strip stroke",
-    )
-    val touch = remember { MutableInteractionSource() }
-    Column(
-        Modifier
-            .combinedClickable(
-                touch,
-                indication = null,
-                role = Role.Tab,
-                onLongClick = menu?.let { { open = true } },
-                onClick = onClick,
-            ).then(if (menu != null) Modifier.onRightClick { open = true } else Modifier)
-            .semantics { contentDescription = name }
-            .padding(horizontal = 2.dp, vertical = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box {
-            Box(
-                Modifier
-                    .size(StripPicture + 10.dp)
-                    .clip(CircleShape)
-                    .indication(touch, ripple())
-                    .border(2.dp, ring, CircleShape)
-                    .graphicsLayer {
-                        alpha = shown
-                        // The fade is put on each stroke, so the faded icons need no picture of their own.
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
-                    },
-                contentAlignment = Alignment.Center,
-            ) { picture() }
-            if (pinned) PinBadge(Modifier.align(Alignment.TopEnd))
-            menu?.invoke(open) { open = false }
-        }
-        // A short stroke of the brush, thicker at its start, as ink leaves it.
-        Box(
-            Modifier
-                .padding(top = 5.dp)
-                .width(stroke)
-                .height(4.dp)
-                .rotate(-3f)
-                .clip(RoundedCornerShape(topStart = 3.dp, bottomStart = 3.dp, topEnd = 1.dp, bottomEnd = 6.dp))
-                .background(ink),
-        )
-    }
 }
 
 // Asks for more once the row is near its end.
@@ -246,20 +146,33 @@ internal fun CoverRow(
     MoreNearEnd(list, onMore)
     EdgeRow(list, look.gap) {
         items(picks, key = { it.key }) { pick ->
-            Column(Modifier.animateItem().width(cover), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                CoverTile(
-                    pick.title,
-                    { onOpen(pick) },
-                    Modifier.menuPress(hideOf(pick)),
-                    saved = pick is Pick && pick.name in owned,
-                    showUnread = false,
-                    onLongClick = hideOf(pick),
-                )
-                if (showSource) SourceLabel(pick)
-            }
+            SuggestionCover(pick, owned, showSource, onOpen, Modifier.animateItem().width(cover))
         }
         // The places have no key, so covers that arrive in front of them do not move the row.
         if (loading) items(if (picks.isEmpty()) 6 else 2) { CoverPlace(Modifier.width(cover)) }
+    }
+}
+
+// One title of a row or a grid: its cover, marked when the library has it, with the name of its source under it when the list mixes sources. A long press or the right button offers to hide it.
+@Composable
+internal fun SuggestionCover(
+    pick: Shown,
+    owned: Set<String>,
+    showSource: Boolean,
+    onOpen: (Shown) -> Unit,
+    modifier: Modifier,
+) {
+    val hide = hideOf(pick)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        CoverTile(
+            pick.title,
+            { onOpen(pick) },
+            Modifier.menuPress(hide),
+            saved = pick is Pick && pick.name in owned,
+            showUnread = false,
+            onLongClick = hide,
+        )
+        if (showSource) SourceLabel(pick)
     }
 }
 

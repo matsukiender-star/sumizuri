@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.settings
 
+import com.sumizuri.app.data.browse.OwnFolder
 import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.db.setting.SettingEntity
 import com.sumizuri.app.data.model.ChapterFilter
@@ -8,7 +9,6 @@ import com.sumizuri.app.data.model.Facet
 import com.sumizuri.app.data.model.TriFilter
 import com.sumizuri.app.data.model.facetsFrom
 import com.sumizuri.app.data.model.facetsText
-import com.sumizuri.app.feature.browse.hub.OwnFolder
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -19,16 +19,14 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
 private const val BrowseKindKey = "session.browseKind"
-
-// Suki: a new name with the folders, so every profile starts in folders once after the update and keeps what it picks from then on.
-private const val BrowseGroupingKey = "session.browseGroupingFolders"
 private const val BrowseListingKey = "session.browseListing"
 private const val BrowsePinnedKey = "session.browsePinned"
+private const val HiddenSuggestionsKey = "session.hiddenSuggestions"
+private const val HiddenSourcesKey = "session.hiddenSources"
 private const val BrowseFoldersKey = "session.browseFolders"
-private const val DiscoverHideAdultKey = "session.discoverHideAdult"
-private const val DiscoverHiddenSourcesKey = "session.discoverHiddenSources"
-private const val DiscoverHiddenTitlesKey = "session.discoverHiddenTitles"
 private const val BrowseFolderOfKey = "session.browseFolderOf"
+private const val ReposByRepoKey = "session.reposByRepo"
+private const val DiscoverHideAdultKey = "session.discoverHideAdult"
 private const val LibraryKindKey = "session.libraryKind"
 private const val OldestFirstKey = "session.oldestFirst"
 private const val ChapterGridKey = "session.chapterGrid"
@@ -53,11 +51,6 @@ class SessionRepository(private val db: AppDatabase) {
 
     suspend fun setBrowseListing(name: String) = put(BrowseListingKey, name)
 
-    // Suki: how the repos page puts the sources under headings, by folder or by repo, or null while none was chosen.
-    suspend fun browseGrouping(): String? = db.settings().get(BrowseGroupingKey)
-
-    suspend fun setBrowseGrouping(name: String) = put(BrowseGroupingKey, name)
-
     // The sources pinned at the top of Browse, by id.
     fun browsePinned(): Flow<Set<String>> = db
         .settings()
@@ -72,38 +65,35 @@ class SessionRepository(private val db: AppDatabase) {
 
     suspend fun setBrowsePinned(ids: Set<String>) = put(BrowsePinnedKey, ids.sorted().joinToString(","))
 
-    // Suki: what the Browse page leaves out: adult titles (hidden unless the person shows them), the sources sent to Hidden, and the suggestions hidden one by one, as <source id>|<address>.
-    fun discoverHideAdult(): Flow<Boolean> = db
+    // The suggestions of Browse hidden one by one, as <source id>|<address>.
+    fun hiddenSuggestions(): Flow<Set<String>> = db
         .settings()
-        .observe(DiscoverHideAdultKey)
-        .map {
-            it != "false"
-        }.distinctUntilChanged()
-
-    suspend fun setDiscoverHideAdult(value: Boolean) = put(DiscoverHideAdultKey, value.toString())
-
-    fun discoverHiddenSources(): Flow<Set<String>> = idSet(DiscoverHiddenSourcesKey, ",")
-
-    suspend fun setDiscoverHiddenSources(ids: Set<String>) =
-        put(DiscoverHiddenSourcesKey, ids.sorted().joinToString(","))
-
-    fun discoverHiddenTitles(): Flow<Set<String>> = idSet(DiscoverHiddenTitlesKey, "\n")
-
-    suspend fun setDiscoverHiddenTitles(keys: Set<String>) =
-        put(DiscoverHiddenTitlesKey, keys.sorted().joinToString("\n"))
-
-    private fun idSet(key: String, between: String): Flow<Set<String>> = db
-        .settings()
-        .observe(key)
+        .observe(HiddenSuggestionsKey)
         .map { text ->
             text
                 .orEmpty()
-                .split(between)
+                .split('\n')
                 .filter { it.isNotBlank() }
                 .toSet()
         }.distinctUntilChanged()
 
-    // Suki: the folders the person made in Browse, and where they moved each source, by source id, as cat:<category> or own:<folder id>.
+    suspend fun setHiddenSuggestions(keys: Set<String>) = put(HiddenSuggestionsKey, keys.sorted().joinToString("\n"))
+
+    // The sources sent to Hidden on Browse, by id.
+    fun hiddenSources(): Flow<Set<String>> = db
+        .settings()
+        .observe(HiddenSourcesKey)
+        .map { text ->
+            text
+                .orEmpty()
+                .split(',')
+                .filter { it.isNotBlank() }
+                .toSet()
+        }.distinctUntilChanged()
+
+    suspend fun setHiddenSources(ids: Set<String>) = put(HiddenSourcesKey, ids.sorted().joinToString(","))
+
+    // The folders the person made for the sources, and where they moved each source, by source id, as cat:<category> or own:<folder id>.
     fun browseFolders(): Flow<List<OwnFolder>> = db
         .settings()
         .observe(BrowseFoldersKey)
@@ -120,6 +110,11 @@ class SessionRepository(private val db: AppDatabase) {
 
     suspend fun setBrowseFolderOf(map: Map<String, String>) =
         put(BrowseFolderOfKey, Json.encodeToString(MovedSources, map))
+
+    // Whether the repos page shows the sources under their repos instead of their folders.
+    suspend fun reposByRepo(): Boolean = db.settings().get(ReposByRepoKey) == "true"
+
+    suspend fun setReposByRepo(on: Boolean) = put(ReposByRepoKey, on.toString())
 
     // The kind chosen in the library tabs, or null for all of them.
     suspend fun libraryKind(): Int? = db.settings().get(LibraryKindKey)?.toIntOrNull()
@@ -223,8 +218,33 @@ class SessionRepository(private val db: AppDatabase) {
 
     suspend fun setPlace(json: String) = put(PlaceKey, json)
 
+    // Suki: whether Browse leaves out titles and sources for adults, on until the person turns it off.
+    fun discoverHideAdult(): Flow<Boolean> = db
+        .settings()
+        .observe(DiscoverHideAdultKey)
+        .map { it != "false" }
+        .distinctUntilChanged()
+
+    suspend fun setDiscoverHideAdult(value: Boolean) = put(DiscoverHideAdultKey, value.toString())
+
+    // Suki: what the Suki hid under its own keys before Akari had his, moved to his once. Both write the same way.
+    suspend fun takeSukiHidden() {
+        val moves = listOf(
+            "session.discoverHiddenSources" to HiddenSourcesKey,
+            "session.discoverHiddenTitles" to HiddenSuggestionsKey,
+        )
+        for ((old, new) in moves) {
+            val before = db.settings().get(old)?.takeIf { it.isNotBlank() } ?: continue
+            if (db.settings().get(new).isNullOrBlank()) put(new, before)
+            put(old, "")
+        }
+    }
+
     private suspend fun put(name: String, value: String) = db.settings().put(SettingEntity(name, value))
 }
+
+private val OwnFolders = ListSerializer(OwnFolder.serializer())
+private val MovedSources = MapSerializer(String.serializer(), String.serializer())
 
 // How the chapters of every title are listed: the oldest first, as a grid, with a chapter listed twice shown once, in what order, and which chapters show.
 data class ChapterLook(
@@ -236,6 +256,3 @@ data class ChapterLook(
     // A page from inside each chapter in its cell of the grid.
     val pictures: Boolean = false,
 )
-
-private val OwnFolders = ListSerializer(OwnFolder.serializer())
-private val MovedSources = MapSerializer(String.serializer(), String.serializer())

@@ -1,4 +1,4 @@
-package com.sumizuri.app.feature.browse.hub
+package com.sumizuri.app.data.browse
 
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.source.repo.EngineKind
@@ -76,13 +76,13 @@ class SourceFoldersTest {
 
     @Test
     fun orderIsTableThenOwnThenNone() {
-        val shown = listOf(source("n"), source("h", "hentai"), source("m", "manga"), source("o", "manga"))
+        val shown = listOf(source("n"), source("h", "adult"), source("m", "manga"), source("o", "manga"))
         val own = listOf(OwnFolder("z", "Zeta"), OwnFolder("b", "Beta"))
         val folders = foldersOf(shown, own, mapOf("o" to "own:z"))
         assertEquals(
             listOf(
                 FolderKey.Factory(SourceCategory.Manga),
-                FolderKey.Factory(SourceCategory.Hentai),
+                FolderKey.Factory(SourceCategory.Adult),
                 FolderKey.Own("b"),
                 FolderKey.Own("z"),
                 FolderKey.None,

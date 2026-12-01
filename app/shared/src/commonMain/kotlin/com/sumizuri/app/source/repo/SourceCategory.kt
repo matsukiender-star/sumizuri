@@ -1,6 +1,7 @@
 package com.sumizuri.app.source.repo
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Animation
 import androidx.compose.material.icons.outlined.Apps
@@ -9,7 +10,6 @@ import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Explicit
 import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.TheaterComedy
@@ -37,7 +37,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.compose.resources.StringResource
 
-// Suki: the folder a repo puts a source in, as the "category" of its entry in the index. A category the app does not know is treated as none.
+// The folder a repo puts a source in, as the "category" of its entry in the index. A category the app does not know is treated as none.
 enum class SourceCategory(val key: String, val kind: Kind, val icon: ImageVector, val label: StringResource) {
     Manga("manga", Kind.Manga, Icons.AutoMirrored.Outlined.MenuBook, Res.string.folder_manga),
     Manhwa("manhwa", Kind.Manga, Icons.Outlined.ViewDay, Res.string.folder_manhwa),
@@ -45,7 +45,7 @@ enum class SourceCategory(val key: String, val kind: Kind, val icon: ImageVector
     Scans("scans", Kind.Manga, Icons.Outlined.Groups, Res.string.folder_scans),
     General("general", Kind.Manga, Icons.Outlined.Apps, Res.string.folder_general),
     Adult("adult", Kind.Manga, Icons.Outlined.Explicit, Res.string.folder_adult),
-    Books("books", Kind.Novel, Icons.Outlined.LibraryBooks, Res.string.folder_books),
+    Books("books", Kind.Novel, Icons.AutoMirrored.Outlined.LibraryBooks, Res.string.folder_books),
     Fanfic("fanfic", Kind.Novel, Icons.Outlined.EditNote, Res.string.folder_fanfic),
     LightNovels("lightnovels", Kind.Novel, Icons.Outlined.Bookmark, Res.string.folder_lightnovels),
     Anime("anime", Kind.Anime, Icons.Outlined.LiveTv, Res.string.folder_anime),
@@ -65,9 +65,9 @@ private const val CategoryKey = "category"
 private fun objectOf(extra: String): JsonObject =
     runCatching { Json.parseToJsonElement(extra) as? JsonObject }.getOrNull() ?: JsonObject(emptyMap())
 
-// The folder the repo gave the source, or null when it gave none or one this app does not know.
+// The folder the repo gave the source, or null when it gave none, one this app does not know, or one of another kind, as the novel half of a source of both shares the folder of its comics.
 fun categoryOf(source: InstalledSource): SourceCategory? =
-    SourceCategory.ofKey(runCatching { objectOf(source.extra)[CategoryKey]?.jsonPrimitive?.content }.getOrNull())
+    SourceCategory.ofKey(categoryText(source.extra))?.takeIf { it.kind == source.kind }
 
 // The extra of a source with its category set to this one, or taken out for null, and the rest as it was.
 fun withCategory(extra: String, category: String?): String {
@@ -76,28 +76,22 @@ fun withCategory(extra: String, category: String?): String {
 }
 
 // The source as it is saved now, with the category a check found for it. The check read the source before asking the repos, and an update in the meantime keeps its new code and version.
-fun withCategoryFrom(fresh: InstalledSource, changed: InstalledSource): InstalledSource = fresh.copy(
-    extra = withCategory(
-        fresh.extra,
-        runCatching {
-            objectOf(changed.extra)[CategoryKey]?.jsonPrimitive?.content
-        }.getOrNull(),
-    ),
-)
+fun withCategoryFrom(fresh: InstalledSource, changed: InstalledSource): InstalledSource =
+    fresh.copy(extra = withCategory(fresh.extra, categoryText(changed.extra)))
 
 private fun categoryText(extra: String): String? =
     runCatching { objectOf(extra)[CategoryKey]?.jsonPrimitive?.content }.getOrNull()
 
-// Suki: the sources whose folder changes after a check of every repo. A source takes the folder its own repo gives it, and when that repo gives none, the folder the same source has in another repo, such as one from the official repo next to suki-es. Only sources their own repo still lists change.
-fun borrowedCategories(installed: List<InstalledSource>, indexes: Map<String, RepoIndex>): List<InstalledSource> {
+// The installed sources whose folder changed after a check of every repo. A source takes the folder its own repo gives it, and when that repo gives none, the folder the same source has in another repo, so a source of a repo with no folders can borrow one. Only sources their own repo still lists change.
+fun categoryChanges(installed: List<InstalledSource>, indexes: Map<String, RepoIndex>): List<InstalledSource> {
     val elsewhere = indexes.values
-        .flatMap {
-            it.sources
-        }.mapNotNull { s -> categoryText(s.extra)?.let { s.id to it } }
+        .flatMap { it.sources }
+        .mapNotNull { listed -> categoryText(listed.extra)?.let { listed.id to it } }
         .toMap()
     return installed.mapNotNull { source ->
-        val own = indexes[source.repoUrl]?.sources?.firstOrNull { it.id == source.originId } ?: return@mapNotNull null
-        val next = categoryText(own.extra) ?: elsewhere[source.originId]
+        val listed =
+            indexes[source.repoUrl]?.sources?.firstOrNull { it.id == source.originId } ?: return@mapNotNull null
+        val next = categoryText(listed.extra) ?: elsewhere[source.originId]
         if (categoryText(source.extra) == next) null else source.copy(extra = withCategory(source.extra, next))
     }
 }

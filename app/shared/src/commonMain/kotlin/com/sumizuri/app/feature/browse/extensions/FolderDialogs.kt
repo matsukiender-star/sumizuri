@@ -1,4 +1,4 @@
-package com.sumizuri.app.feature.browse.hub
+package com.sumizuri.app.feature.browse.extensions
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +32,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.data.browse.FolderKey
+import com.sumizuri.app.data.browse.OwnFolder
+import com.sumizuri.app.data.browse.moveChoices
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.folder_add
 import com.sumizuri.app.shared.resources.folder_delete
@@ -55,7 +58,7 @@ import com.sumizuri.app.ui.kit.menu.AppMenuItem
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-// Suki: puts one source in one folder, the way shelves are picked in the library. The folders of its repo for its kind come first, then the person's, and a new one made here is picked at once.
+// Puts one source in one folder, the way shelves are picked in the library. The folders of its repo for its kind come first, then the person's, and a new one made here is picked at once.
 @Composable
 internal fun MoveToFolderDialog(
     source: InstalledSource,

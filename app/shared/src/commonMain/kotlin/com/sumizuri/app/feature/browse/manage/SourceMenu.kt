@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.PushPin
@@ -52,8 +52,9 @@ internal class SourceCalls(
     val onRemove: (InstalledSource) -> Unit,
     // Moves the titles of the library that came from a source to other sources, where the page offers it.
     val onMigrate: ((InstalledSource) -> Unit)? = null,
-    // Suki: sends a source to Hidden on Browse or brings it back, and moves it to another folder, where the page offers it.
-    val onHide: ((String, Boolean) -> Unit)? = null,
+    // Sends a source to Hidden on Browse or brings it back, where the page offers it.
+    val onHide: ((InstalledSource, Boolean) -> Unit)? = null,
+    // Moves a source to another folder, where the page offers it.
     val onMove: ((InstalledSource) -> Unit)? = null,
 )
 
@@ -80,15 +81,7 @@ internal fun SourceMenu(
                 if (hidden) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
             ) {
                 onDismiss()
-                hide(source.id, !hidden)
-            }
-        }
-        if (!local) {
-            calls.onMove?.let { move ->
-                Item(Res.string.folder_move, Icons.Outlined.DriveFileMove) {
-                    onDismiss()
-                    move(source)
-                }
+                hide(source, !hidden)
             }
         }
         calls.onMigrate?.let { migrate ->
@@ -98,6 +91,12 @@ internal fun SourceMenu(
             }
         }
         if (local) return@AppMenu
+        calls.onMove?.let { move ->
+            Item(Res.string.folder_move, Icons.AutoMirrored.Outlined.DriveFileMove) {
+                onDismiss()
+                move(source)
+            }
+        }
         if (source.baseUrl.isNotBlank()) {
             Item(Res.string.title_action_web, Icons.Outlined.Public) {
                 onDismiss()

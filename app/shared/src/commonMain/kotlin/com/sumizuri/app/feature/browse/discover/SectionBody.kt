@@ -73,7 +73,8 @@ internal fun slicesOf(state: DiscoverState, editing: Boolean, kept: MutableMap<S
             ?: (if (endless) null else section.style.restCount())
             ?: EditGridCount.takeIf { editing && section.style == SectionStyle.Grid }
         val page = key?.let { state.pages[it] }
-        val from = if (section.fromTop) 0 else key?.let { used[it] } ?: 0
+        // A chart is numbered from the top, so it always starts at the first title, whatever the parts above it showed.
+        val from = if (section.fromTop || section.style == SectionStyle.Chart) 0 else key?.let { used[it] } ?: 0
         val all: List<Shown> = when {
             section.content == SectionContent.Strip -> emptyList()
 
@@ -182,19 +183,7 @@ private fun LazyListScope.gridLines(slice: Slice, page: SectionPage, showSource:
         contentType = { "cover-line" },
     ) { index ->
         Row(Modifier.animateItem().fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(page.gap)) {
-            for (pick in lines[index]) {
-                Column(Modifier.width(cover), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    CoverTile(
-                        pick.title,
-                        { page.onOpen(pick) },
-                        Modifier.menuPress(hideOf(pick)),
-                        saved = pick is Pick && pick.name in owned,
-                        showUnread = false,
-                        onLongClick = hideOf(pick),
-                    )
-                    if (showSource) SourceLabel(pick)
-                }
-            }
+            for (pick in lines[index]) SuggestionCover(pick, owned, showSource, page.onOpen, Modifier.width(cover))
             Spacer(Modifier.weight(1f))
         }
     }

@@ -13,18 +13,6 @@ data class RemovePrompt(val id: String, val name: String, val titles: Int)
 // The sources of one repo under the same heading, a language.
 class RepoGroup(val language: String, val sources: List<RepoSource>)
 
-// Progress and outcome of installing all currently visible missing sources sequentially.
-data class BatchInstallProgress(
-    val done: Int,
-    val total: Int,
-    val currentName: String,
-    val failed: Int,
-    val cancelled: Boolean = false,
-    val finished: Boolean = false,
-) {
-    val succeeded: Int get() = (done - failed).coerceAtLeast(0)
-}
-
 data class RepoState(
     val repo: Repo,
     val available: List<RepoSource> = emptyList(),
@@ -34,71 +22,70 @@ data class RepoState(
     val error: String? = null,
     // The sources that are being installed or removed right now.
     val busy: Set<String> = emptySet(),
-    val batchInstall: BatchInstallProgress? = null,
     val removing: RemovePrompt? = null,
     val query: String = "",
     val chosenKind: Kind? = null,
-    // True when every kind is on show at once, which is how a whole repo or a whole language is installed.
-    val allKinds: Boolean = false,
     val showNsfw: Boolean = false,
     // The one language on show, or null for all of them.
     val chosenLanguage: String? = null,
 ) {
-    // The kinds the repo has a source of, and the one on show, or null for all of them. A kind the repo lacks falls back to the first it has.
-    val kinds: List<Kind> get() = Kind.entries.filter { kind -> available.any { it.kind == kind } }
-    val kind: Kind? get() = if (allKinds) null else chosenKind?.takeIf { it in kinds } ?: kinds.firstOrNull()
-    val hasNsfw: Boolean get() = available.any { it.nsfw }
+    // Each of these is worked out once for this state and kept, as a big repo lists hundreds of sources and the page reads them on every change.
+
+    // The kinds the repo has a source of, and the one on show. A kind the repo lacks falls back to the first it has.
+    val kinds: List<Kind> by lazy {
+        val present = available.mapTo(HashSet()) { it.kind }
+        Kind.entries.filter { it in present }
+    }
+    val kind: Kind? by lazy { chosenKind?.takeIf { it in kinds } ?: kinds.firstOrNull() }
+    val hasNsfw: Boolean by lazy { available.any { it.nsfw } }
 
     // The languages of the sources the kind and the adult choice leave, the biggest first, and the one on show. A language no longer there falls back to all.
-    val languages: List<String>
-        get() = available
-            .filter { (kind == null || it.kind == kind) && (showNsfw || !it.nsfw) }
+    val languages: List<String> by lazy {
+        val shown = kind
+        available
+            .filter { (shown == null || it.kind == shown) && (showNsfw || !it.nsfw) }
             .groupingBy { it.lang }
             .eachCount()
             .entries
             .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
             .map { it.key }
-    val language: String? get() = chosenLanguage?.takeIf { it in languages }
+    }
+    val language: String? by lazy { chosenLanguage?.takeIf { it in languages } }
 
     // What shows under the filters: the kind, the typed words, and the sources the repo marks for adults only when those are asked for.
-    val visible: List<RepoSource>
-        get() {
-            val words = query.trim().lowercase()
-            return available.filter {
-                (kind == null || it.kind == kind) && (showNsfw || !it.nsfw) &&
-                    (language == null || it.lang == language) &&
-                    (words.isEmpty() || it.name.lowercase().contains(words))
-            }
+    val visible: List<RepoSource> by lazy {
+        val words = query.trim().lowercase()
+        val shown = kind
+        val lang = language
+        available.filter {
+            (shown == null || it.kind == shown) && (showNsfw || !it.nsfw) &&
+                (lang == null || it.lang == lang) &&
+                (words.isEmpty() || it.name.lowercase().contains(words))
         }
+    }
 
     // One heading for each language with the biggest first, each with its sources by name.
-    val groups: List<RepoGroup>
-        get() = visible
+    val groups: List<RepoGroup> by lazy {
+        visible
             .groupBy { it.lang }
             .map { (language, list) -> RepoGroup(language, list.sortedBy { it.name.lowercase() }) }
             .sortedWith(compareByDescending<RepoGroup> { it.sources.size }.thenBy { it.language })
-
-    // The installed sources the repo has a newer version of.
-    val updates: List<RepoSource> get() = available.filter { source ->
-        installed[source.id]?.let {
-            it.version <
-                source.version
-        } ==
-            true
     }
 
-    // Visible sources under the active filters (kind, language, adult, search) that are not installed yet.
-    val missingVisible: List<RepoSource> get() = visible.filter { it.id !in installed }
+    // The installed sources the repo has a newer version of.
+    val updates: List<RepoSource> by lazy {
+        available.filter { source -> installed[source.id]?.let { it.version < source.version } == true }
+    }
 
     // Installed from here but no longer listed, so they will get no updates. Nothing is said while the list is not read.
-    val obsolete: List<InstalledRef>
-        get() = if (loading ||
-            error != null
-        ) {
+    val obsolete: List<InstalledRef> by lazy {
+        if (loading || error != null) {
             emptyList()
         } else {
-            installed.filterKeys { origin -> available.none { it.id == origin } }.values.toList()
+            val listed = available.mapTo(HashSet()) { it.id }
+            installed.filterKeys { it !in listed }.values.toList()
         }
+    }
 }
 
 // What the callbacks of the repo page do.
@@ -109,13 +96,10 @@ class RepoActions(
     val onInstallAll: (List<RepoSource>) -> Unit,
     val onRemove: (String, String) -> Unit,
     val onQuery: (String) -> Unit,
-    val onKind: (Kind?) -> Unit,
+    val onKind: (Kind) -> Unit,
     val onLanguage: (String?) -> Unit,
     val onShowNsfw: (Boolean) -> Unit,
     val onUpdateAll: () -> Unit,
-    val onInstallAllVisible: () -> Unit,
-    val onCancelBatchInstall: () -> Unit,
-    val onDismissBatchResult: () -> Unit,
     val onCopyAddress: () -> Unit,
     val onBack: () -> Unit,
 )

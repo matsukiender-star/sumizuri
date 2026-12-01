@@ -74,7 +74,7 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 
 // How tall a spotlight card is on a narrow and a wide window, the widest it grows, and how long it stays before the next one comes.
-private val NarrowHeight = 236.dp
+private val NarrowHeight = 200.dp
 private val WideHeight = 280.dp
 private val CardMaxWidth = 960.dp
 private const val StayMs = 7_000
@@ -87,7 +87,8 @@ internal fun Spotlight(picks: List<Pick>, details: Map<String, SourceEntry>, onO
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     var touched by remember { mutableStateOf(false) }
-    if (dragged) touched = true
+    // A swipe stops the turning for good.
+    LaunchedEffect(dragged) { if (dragged) touched = true }
     val fill = remember { Animatable(0f) }
     // It also rests while its tab is out of sight or a page covers it, so nobody pays for frames nobody sees.
     val inSight = LocalTabShown.current && !LocalTabsCovered.current
@@ -108,17 +109,17 @@ internal fun Spotlight(picks: List<Pick>, details: Map<String, SourceEntry>, onO
             hover = hover,
         ) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                // The cards start in line with the page, and the ones after show to the right, stepped back.
+                // The cards start in line with the page. On a wide page the ones after show to the right, stepped back. On a narrow one each card fills the page and the next stays out of sight.
                 val room = maxWidth - side * 2
                 val wide = room >= 720.dp - PageGutter * 2
-                val width = min(room - 28.dp, CardMaxWidth)
+                val width = if (wide) min(room - 28.dp, CardMaxWidth) else room
                 HorizontalPager(
                     pager,
                     // A mouse drags the cards like a finger, which stops them turning by themselves as a touch does.
                     Modifier.mouseDragPager(pager) { touched = true },
                     pageSize = PageSize.Fixed(width),
                     contentPadding = PaddingValues(horizontal = side),
-                    pageSpacing = 12.dp,
+                    pageSpacing = if (wide) 12.dp else side * 2,
                     key = { picks[it].key },
                 ) { index ->
                     val pick = picks[index]
@@ -150,11 +151,8 @@ internal fun Spotlight(picks: List<Pick>, details: Map<String, SourceEntry>, onO
 private fun AutoTurn(pager: PagerState, fill: Animatable<Float, *>, running: Boolean) {
     LaunchedEffect(running) {
         if (!running) {
-            if (pager.currentPageOffsetFraction != 0f &&
-                !pager.isScrollInProgress
-            ) {
-                pager.animateScrollToPage(pager.currentPage)
-            }
+            val partway = pager.currentPageOffsetFraction != 0f && !pager.isScrollInProgress
+            if (partway) pager.animateScrollToPage(pager.currentPage)
             return@LaunchedEffect
         }
         while (true) {
@@ -230,9 +228,13 @@ private fun SpotlightCard(
                 filterQuality = FilterQuality.Low,
             )
         }
-        // A dark wash, so the words read the same over any cover and in any theme.
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.52f)))
-        Box(Modifier.fillMaxSize().border(1.dp, Color.White.copy(alpha = 0.1f), shape))
+        // A dark wash, so the words read the same over any cover and in any theme, with a faint edge.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.52f))
+                .border(1.dp, Color.White.copy(alpha = 0.1f), shape),
+        )
         Row(
             Modifier.fillMaxSize().padding(start = 20.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -255,7 +257,7 @@ private fun SpotlightCard(
                         Modifier.widthIn(max = 560.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.72f),
-                        maxLines = if (wide) 4 else 3,
+                        maxLines = if (wide) 4 else 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -315,9 +317,7 @@ private fun CardFacts(entry: SourceEntry, pick: Pick) {
         .map { it.trim() }
         .filter { it.isNotEmpty() }
         .distinct()
-        .take(
-            3,
-        )
+        .take(3)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         val rating = entry.rating?.takeIf { it > 0 }
         if (rating != null) {
