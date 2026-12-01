@@ -1,14 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="discover_favorites">Favorites</string>
-    <string name="discover_hidden">Hidden</string>
-    <string name="discover_send_hidden">Send to Hidden</string>
-    <string name="discover_bring_back">Take out of Hidden</string>
-    <string name="discover_hide_suggestion">Hide suggestion</string>
-    <string name="discover_hide_suggestion_message">“%1$s” will no longer show in Browse, and %2$s will move down in your favorites.</string>
-    <string name="discover_hide">Hide</string>
     <string name="discover_hide_adult">Hide 18+ content</string>
-    <string name="discover_show_hidden">Show hidden suggestions again</string>
     <string name="discover_update_sources">Update sources</string>
     <string name="discover_more">More options</string>
 </resources>
