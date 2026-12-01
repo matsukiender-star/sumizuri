@@ -18,8 +18,6 @@ class BrowserFetchRequest(
     // A page of the site to make the request from. A bare page loads much faster than a busy front page.
     val page: String? = null,
     val timeout: Duration = DefaultRenderTimeout,
-    // Suki: false for a picture of a CDN that answers any site, which refuses a call that brings cookies.
-    val withCookies: Boolean = true,
 ) {
     // The page the request is made from, either the one the source named or the site's front page.
     val pageUrl: String

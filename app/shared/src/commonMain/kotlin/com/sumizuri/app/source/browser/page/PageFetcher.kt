@@ -37,7 +37,7 @@ internal object PageFetcher {
     private fun startScript(request: BrowserFetchRequest): String {
         val options = buildMap<String, JsonElement> {
             put("method", JsonPrimitive(request.method))
-            put("credentials", JsonPrimitive(if (request.withCookies) "include" else "same-origin"))
+            put("credentials", JsonPrimitive("include"))
             if (request.headers.isNotEmpty()) {
                 put(
                     "headers",
