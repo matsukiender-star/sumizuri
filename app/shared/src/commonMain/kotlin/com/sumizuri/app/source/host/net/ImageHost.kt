@@ -50,8 +50,7 @@ class ImageHost(
     }
 
     // The headers are those the source asks pictures to be loaded with, such as the site it calls the referrer.
-    // Suki: inBrowser sends it through the browser at once, from a page of the site the source names as the referrer.
-    suspend fun load(url: String, headers: Map<String, String> = emptyMap(), inBrowser: Boolean = false): ByteArray {
+    suspend fun load(url: String, headers: Map<String, String> = emptyMap()): ByteArray {
         val host = lock.withLock { hosts.getOrPut(originOf(url)) { hostFor(originOf(url)) } }
         val answer = host.fetch(
             buildJsonObject {
@@ -60,16 +59,6 @@ class ImageHost(
                     "options",
                     buildJsonObject {
                         put("binary", true)
-                        if (inBrowser) {
-                            put("inBrowser", "true")
-                            headers.entries
-                                .firstOrNull {
-                                    it.key.equals(
-                                        "Referer",
-                                        ignoreCase = true,
-                                    )
-                                }?.let { put("browserPage", it.value) }
-                        }
                         if (headers.isNotEmpty()) {
                             put(
                                 "headers",

@@ -27,13 +27,6 @@ private val BotCheckCodes = setOf(403, 503)
 // Suki: the answers of a site that refuses a picture to any client but the browser that read its page.
 private val RefusedCodes = setOf(401, 403, 404)
 
-// Suki: the sites that gave a refused picture to the browser, whose next pictures go there at once while the app runs.
-private val BrowserOnlySites = mutableSetOf<String>()
-private val BrowserOnlyLock = Mutex()
-
-private fun siteOf(url: String): String =
-    url.substringBefore("://") + "://" + url.substringAfter("://").substringBefore('/')
-
 // Marks a picture of Live, which may come over plain http.
 val AllowPlainHttp = Extras.Key(default = false)
 
@@ -78,10 +71,6 @@ class GuardedImageFetcher(
     override suspend fun fetch(): FetchResult? {
         if (FailedPictures.recently(url)) throw ImageException("failed a moment ago, ${url.substringBefore('?')}")
         try {
-            if (BrowserOnlyLock.withLock { siteOf(url) in BrowserOnlySites }) {
-                return fromDisk()
-                    ?: throughBrowser(inBrowser = true)
-            }
             if (plain != null && !images.isGuarded(url)) {
                 try {
                     return plain.fetch()
@@ -95,13 +84,13 @@ class GuardedImageFetcher(
                         // Suki: some sites give their pictures only to the browser that read the page, such as Kagane, whose tokens work in no other client. A refused picture is asked once through the hidden browser, and when that works its site goes that way from then on.
                         if (error.response.code !in RefusedCodes) throw error
                         val fetched = try {
-                            throughBrowser(inBrowser = true)
+                            throughBrowser()
                         } catch (failed: CancellationException) {
                             throw failed
                         } catch (_: Exception) {
                             throw error
                         }
-                        BrowserOnlyLock.withLock { BrowserOnlySites.add(siteOf(url)) }
+                        images.markGuarded(url)
                         return fetched
                     }
                 }
@@ -125,9 +114,9 @@ class GuardedImageFetcher(
         )
     }
 
-    private suspend fun throughBrowser(inBrowser: Boolean = false): FetchResult {
+    private suspend fun throughBrowser(): FetchResult {
         // Suki: with the headers the source asks its pictures to be loaded with, such as the site it calls the referrer.
-        val bytes = images.load(url, options.httpHeaders.asMap().mapValues { it.value.joinToString(", ") }, inBrowser)
+        val bytes = images.load(url, options.httpHeaders.asMap().mapValues { it.value.joinToString(", ") })
         val cache = loader.diskCache
         if (cache != null && options.diskCachePolicy.writeEnabled) {
             val editor = cache.openEditor(diskKey())

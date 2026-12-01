@@ -144,8 +144,6 @@ class HttpHost(
         AppLog.debug(label, "$method ${url.withoutQuery()}${if (binary) " binary" else ""}")
 
         val broker = browser ?: return fetchPlain(request)
-        // Suki: a call that only the browser may make, such as a picture whose token works for no other client.
-        if (options.string("inBrowser") == "true") return fetchViaBrowser(broker, request)
         if (browserFirst.isSet() && !browserRecentlyFailed()) {
             AppLog.debug(label, "this source goes through the hidden browser first")
             return try {
