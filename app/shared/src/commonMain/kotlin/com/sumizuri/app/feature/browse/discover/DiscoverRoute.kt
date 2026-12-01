@@ -55,7 +55,14 @@ fun DiscoverRoute(
             onOpenEntry,
             onOpenSaved,
             LayoutCalls(viewModel::onSections, viewModel::onResetSections, viewModel::onCopySections, viewModel::onMix),
-            SourceCalls(care::onPin, care::onEnabled, onEditSource, care::onRemove),
+            SourceCalls(care::onPin, care::onEnabled, onEditSource, care::onRemove, onHide = viewModel::onHideSource),
+            HideCalls(
+                viewModel::onHideSource,
+                viewModel::onHideTitle,
+                viewModel::onShowHiddenTitles,
+                viewModel::onHideAdult,
+                viewModel::onUpdateAll,
+            ),
         )
     }
     DiscoverScreen(state, calls)

@@ -106,6 +106,8 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
         put("${Prefix}controls", settings.controls.name)
         put("${Prefix}pageNumber", settings.pageNumber.toString())
         put("${Prefix}menuButton", settings.menuButton.toString())
+        put("${Prefix}hideBarSeconds", settings.hideBarSeconds.toString())
+        put("${Prefix}wheelWidens", settings.wheelWidens.toString())
         put("${Prefix}controlShade", settings.controlShade.toString())
         put("${Prefix}lookup", settings.lookup.name)
         put("${Prefix}inlineNext", settings.inlineNext.toString())
@@ -160,6 +162,8 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
             controls = enumNamed<ReaderControls>(rows["${Prefix}controls"]) ?: usual.controls,
             pageNumber = rows["${Prefix}pageNumber"] != "false",
             menuButton = rows["${Prefix}menuButton"] != "false",
+            hideBarSeconds = rows["${Prefix}hideBarSeconds"]?.toIntOrNull()?.coerceIn(0, 30) ?: usual.hideBarSeconds,
+            wheelWidens = rows["${Prefix}wheelWidens"] != "false",
             controlShade = rows["${Prefix}controlShade"]?.toFloatOrNull()?.coerceIn(0f, 1f) ?: usual.controlShade,
             lookup = enumNamed<ReaderLookup>(rows["${Prefix}lookup"]) ?: usual.lookup,
             inlineNext = rows["${Prefix}inlineNext"] != "false",

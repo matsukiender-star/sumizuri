@@ -97,6 +97,8 @@ internal class DiscoverCalls(
     val layout: LayoutCalls,
     // The menu of a source in the strip.
     val source: SourceCalls,
+    // Suki: hiding suggestions, sources and adult titles, and updating the sources.
+    val hiding: HideCalls = HideCalls(),
 )
 
 // What changes the parts of the page.
@@ -119,6 +121,19 @@ private val AddRoom = 96.dp
 // Browse: a tab for each kind, then the parts the person laid out for that kind, which by default are the strip of sources, a spotlight and a chart of the popular, rows of the latest and of the ones for the person, and a grid of more that pages in as the page scrolls. The pencil in the bar turns the page into its editor, where each part has a bar that moves, changes, hides or removes it, and a button at the end adds one.
 @Composable
 internal fun DiscoverScreen(state: DiscoverState, calls: DiscoverCalls) {
+    // Suki: the suggestion a long press or a right click asks to hide.
+    var asking by remember { mutableStateOf<Pick?>(null) }
+    asking?.let { pick ->
+        HideSuggestionDialog(pick, {
+            calls.hiding.onHideTitle(pick)
+            asking = null
+        }, { asking = null })
+    }
+    CompositionLocalProvider(LocalHideSuggestion provides { asking = it }) { DiscoverPage(state, calls) }
+}
+
+@Composable
+private fun DiscoverPage(state: DiscoverState, calls: DiscoverCalls) {
     val kind = state.kind
     if (kind == null) {
         ReadableColumn(PageWidth) {
@@ -292,10 +307,12 @@ private fun TopBar(state: DiscoverState, calls: DiscoverCalls, tools: EditTools,
             IconButton({ onEdit(true) }) { Icon(Icons.Outlined.Edit, stringResource(Res.string.browse_edit)) }
         }
         IconButton(calls.onManage) {
-            BadgedBox(badge = { if (state.updates > 0) Badge() }) {
+            // Suki: the number of sources with a newer version, not only a dot.
+            BadgedBox(badge = { if (state.updates > 0) Badge { Text(state.updates.toString()) } }) {
                 Icon(Icons.Outlined.Extension, stringResource(Res.string.browse_manage))
             }
         }
+        DiscoverMenu(state, calls)
     }
 }
 

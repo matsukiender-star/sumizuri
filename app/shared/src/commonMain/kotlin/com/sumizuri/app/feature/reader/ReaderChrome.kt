@@ -3,6 +3,9 @@ package com.sumizuri.app.feature.reader
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -78,6 +81,8 @@ internal class ChromeCalls(
     // Brings the controls out, as a tap on the resting pill does, and puts them away again.
     val onShowControls: () -> Unit,
     val onHideControls: () -> Unit,
+    // Suki: told whether the mouse rests over the controls, which then do not hide on their own.
+    val onHover: (Boolean) -> Unit = {},
     // Makes a mode the default of every title without a mode of its own.
     val onDefaultMode: (ReaderMode) -> Unit,
     val preview: (Int) -> PagePreview?,
@@ -129,6 +134,9 @@ internal fun BoxWithConstraintsScope.ReaderChrome(
     var islandRoom by remember { mutableStateOf(0.dp) }
     var restRoom by remember { mutableStateOf(0.dp) }
     val noPanel = calls.panel == DockPanel.None
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    LaunchedEffect(hovered) { calls.onHover(hovered) }
     LaunchedEffect(controls, noPanel, maxWidth, maxHeight) {
         if (!controls || !noPanel) return@LaunchedEffect
         delay(SettleMs)
@@ -167,6 +175,7 @@ internal fun BoxWithConstraintsScope.ReaderChrome(
                     .heightIn(max = sideMost)
                     .fillMaxHeight()
                     .padding(vertical = 8.dp)
+                    .hoverable(hover)
                     .keepTaps(),
             )
         }
@@ -198,6 +207,7 @@ internal fun BoxWithConstraintsScope.ReaderChrome(
         defaultMode = settings.mode,
         modifier = Modifier
             .align(if (bottom) Alignment.BottomCenter else Alignment.TopCenter)
+            .hoverable(hover)
             .onSizeChanged { islandRoom = with(density) { it.height.toDp() } },
     )
     if (settings.menuButton && !controls && !bar.auto) ReaderMenuButton(calls.onShowControls)

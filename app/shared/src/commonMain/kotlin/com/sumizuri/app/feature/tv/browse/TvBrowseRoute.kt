@@ -55,8 +55,14 @@ import com.sumizuri.app.feature.browse.extensions.ExtensionsViewModel
 import com.sumizuri.app.feature.browse.extensions.RemoveRepoDialog
 import com.sumizuri.app.feature.browse.extensions.RepoMoveDialog
 import com.sumizuri.app.feature.browse.extensions.SourceFileImporter
+import com.sumizuri.app.feature.browse.hub.addBrowseFolder
+import com.sumizuri.app.feature.browse.hub.folderOf
+import com.sumizuri.app.feature.browse.hub.foldersOf
+import com.sumizuri.app.feature.browse.hub.moveSource
 import com.sumizuri.app.feature.tv.pair.TvPhonePair
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.folder_name
+import com.sumizuri.app.shared.resources.folder_new
 import com.sumizuri.app.shared.resources.nav_browse
 import com.sumizuri.app.shared.resources.tv_add_repo
 import com.sumizuri.app.shared.resources.tv_add_repo_hint
@@ -79,6 +85,7 @@ import com.sumizuri.app.ui.tv.TvButton
 import com.sumizuri.app.ui.tv.TvOverlay
 import com.sumizuri.app.ui.tv.TvRow
 import com.sumizuri.app.ui.tv.TvShape
+import com.sumizuri.app.ui.tv.TvTextEntry
 import com.sumizuri.app.ui.tv.hiddenUnder
 import com.sumizuri.app.ui.tv.tvCard
 import kotlinx.coroutines.delay
@@ -97,6 +104,11 @@ internal fun TvBrowseRoute(onOpenSource: (InstalledSource) -> Unit, onOpenRepo: 
     var pairing by rememberSaveable { mutableStateOf(false) }
     // The repo whose card was held, with its panel of what can be done to it, and the model that removes and moves repos with the usual prompts.
     var holding by remember { mutableStateOf<Repo?>(null) }
+    // Suki: the video source whose tile was held, and the one waiting for the name of a new folder.
+    var holdingSource by remember { mutableStateOf<InstalledSource?>(null) }
+    var naming by remember { mutableStateOf<InstalledSource?>(null) }
+    val own by remember(container) { container.session.browseFolders() }.collectAsStateWithLifecycle(emptyList())
+    val moved by remember(container) { container.session.browseFolderOf() }.collectAsStateWithLifecycle(emptyMap())
     val repoModel = viewModel {
         ExtensionsViewModel(
             container.repos,
@@ -108,9 +120,12 @@ internal fun TvBrowseRoute(onOpenSource: (InstalledSource) -> Unit, onOpenRepo: 
     val repoState by repoModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val videos = installed.filter { it.kind == Kind.Anime && it.enabled }
+    val folders = foldersOf(videos, own, moved).filter { it.sources.isNotEmpty() }
     val first = remember { FocusRequester() }
-    LaunchedEffect(adding, pairing) {
-        if (adding || pairing) return@LaunchedEffect
+    // The rows take the focus back when a page or panel over them closes, the name of a new folder and the move panel too.
+    val covered = adding || pairing || naming != null || holdingSource != null
+    LaunchedEffect(covered) {
+        if (covered) return@LaunchedEffect
         repeat(4) {
             delay(150)
             runCatching { first.requestFocus() }
@@ -118,40 +133,23 @@ internal fun TvBrowseRoute(onOpenSource: (InstalledSource) -> Unit, onOpenRepo: 
     }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier.fillMaxSize().hiddenUnder(adding || pairing),
+            Modifier.fillMaxSize().hiddenUnder(adding || pairing || naming != null),
             contentPadding = PaddingValues(top = 32.dp, bottom = 48.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item { Heading(stringResource(Res.string.nav_browse), 34) }
             item { Heading(stringResource(Res.string.tv_sources), 20) }
-            item {
-                if (videos.isEmpty()) {
+            if (videos.isEmpty()) {
+                item {
                     Text(
                         stringResource(Res.string.tv_no_video_sources),
                         Modifier.padding(horizontal = 48.dp),
                         fontSize = 16.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                } else {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 48.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        items(videos, key = { it.id }) { source ->
-                            SourceTile(
-                                source,
-                                { onOpenSource(source) },
-                                if (source ==
-                                    videos.first()
-                                ) {
-                                    Modifier.focusRequester(first)
-                                } else {
-                                    Modifier
-                                },
-                            )
-                        }
-                    }
                 }
+            } else {
+                tvFolderRows(folders, first, onOpenSource) { holdingSource = it }
             }
             item { Heading(stringResource(Res.string.tv_repos), 20, top = 14) }
             item {
@@ -273,6 +271,49 @@ internal fun TvBrowseRoute(onOpenSource: (InstalledSource) -> Unit, onOpenRepo: 
             }
             TvOverlay { TvPhonePair { pairing = false } }
         }
+        holdingSource?.let { source ->
+            NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = true) {
+                holdingSource = null
+            }
+            TvMovePanel(
+                source,
+                own,
+                folderOf(source, own, moved),
+                onMove = { to ->
+                    holdingSource = null
+                    scope.launch { container.session.moveSource(source, to) }
+                },
+                onNewFolder = {
+                    holdingSource = null
+                    naming = source
+                },
+                onClose = { holdingSource = null },
+            )
+        }
+        naming?.let { source ->
+            NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = true) {
+                naming =
+                    null
+            }
+            TvOverlay {
+                TvTextEntry(
+                    stringResource(Res.string.folder_new),
+                    stringResource(Res.string.folder_name),
+                    "",
+                    false,
+                ) { name ->
+                    naming = null
+                    if (name.isNotBlank()) {
+                        scope.launch {
+                            container.session.moveSource(
+                                source,
+                                container.session.addBrowseFolder(name.trim()),
+                            )
+                        }
+                    }
+                }
+            }
+        }
         holding?.let { repo ->
             NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = true) {
                 holding =
@@ -368,12 +409,12 @@ private fun Heading(text: String, size: Int, top: Int = 0) {
 
 // One video source as a big tile: its mark, its name and its language.
 @Composable
-private fun SourceTile(source: InstalledSource, onOpen: () -> Unit, modifier: Modifier) {
+internal fun SourceTile(source: InstalledSource, onOpen: () -> Unit, modifier: Modifier, onHold: (() -> Unit)? = null) {
     Column(
         modifier
             .width(170.dp)
             .height(150.dp)
-            .tvCard(onOpen)
+            .tvCard(onOpen, onLongClick = onHold)
             .padding(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),

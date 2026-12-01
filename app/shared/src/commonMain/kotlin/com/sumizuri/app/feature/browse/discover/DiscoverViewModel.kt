@@ -10,6 +10,8 @@ import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.settings.SessionRepository
 import com.sumizuri.app.data.sources.SourceRepository
 import com.sumizuri.app.data.sources.SourceUpdates
+import com.sumizuri.app.feature.browse.hub.OwnFolder
+import com.sumizuri.app.feature.browse.hub.foldersOf
 import com.sumizuri.app.source.SourceManager
 import com.sumizuri.app.source.model.SourceEntry
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -32,6 +35,18 @@ private class Choice(val kind: Kind?, val source: String?)
 // The parts of the page with the list each of them shows, worked out from the choice and the parts saved for the kind.
 private class Plan(val state: DiscoverState, val specs: Map<String, FeedSpec>)
 
+// Suki: what the person hid and how they sorted the sources.
+private class Hiding(
+    val adult: Boolean,
+    val sources: Set<String>,
+    val titles: Set<String>,
+    val own: List<OwnFolder>,
+    val moved: Map<String, String>,
+)
+
+// Suki: the pins and the mixes Akari keeps, with what the person hid.
+private class Keeping(val pinned: Set<String>, val mixes: Map<Kind, Int>, val hiding: Hiding)
+
 // The Browse page: a strip of the sources of a kind, the most used first with the pinned ones in front, and the parts the person laid out for the kind, each with a list of the sources, a list of the library, or the strip. The lists of the sources are made once for each key and kept, so going back to a choice shows them at once.
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class DiscoverViewModel(
@@ -39,7 +54,7 @@ internal class DiscoverViewModel(
     library: LibraryRepository,
     private val manager: SourceManager,
     private val session: SessionRepository,
-    updates: SourceUpdates,
+    private val updates: SourceUpdates,
     private val layouts: BrowseLayouts,
 ) : ViewModel() {
     private val kind = MutableStateFlow<Kind?>(null)
@@ -49,13 +64,26 @@ internal class DiscoverViewModel(
 
     private val choice = combine(kind, source) { k, s -> Choice(k, s) }
 
+    private val hiding = combine(
+        session.discoverHideAdult(),
+        session.discoverHiddenSources(),
+        session.discoverHiddenTitles(),
+        session.browseFolders(),
+        session.browseFolderOf(),
+        ::Hiding,
+    )
+
+    private val keeping = combine(session.browsePinned(), layouts.mixes, hiding, ::Keeping)
+
     private val base = combine(
         sources.installed,
         library.library,
         choice,
-        session.browsePinned(),
-        layouts.mixes,
-    ) { installed, titles, picked, pinned, mixes ->
+        keeping,
+    ) { installed, titles, picked, keep ->
+        val pinned = keep.pinned
+        val mixes = keep.mixes
+        val hid = keep.hiding
         val kinds = Kind.entries.filter { k -> installed.any { it.enabled && it.kind == k } }
         val shown = picked.kind?.takeIf { it in kinds } ?: kinds.firstOrNull()
         val strip = shown
@@ -70,11 +98,28 @@ internal class DiscoverViewModel(
             strip = strip,
             pinned = pinned,
             chosen = chosen,
-            mixing = strip.take(shown?.let { mixes[it] } ?: DefaultMix),
+            // Suki: the mix leaves out what the person hid, and each hidden suggestion of a source counts against it.
+            mixing = favoritesOf(
+                strip,
+                titles.filter { it.kind == shown }.groupingBy { it.sourceId }.eachCount(),
+                hid.titles,
+                hid.sources,
+                hid.adult,
+                shown?.let { mixes[it] } ?: DefaultMix,
+                pinned,
+            ),
             mixCount = shown?.let { mixes[it] } ?: DefaultMix,
             genres = shown?.let { topGenres(titles, it) }.orEmpty(),
             owned = titles.mapTo(HashSet()) { sameName(it.name) },
             sourceCount = installed.count { it.enabled },
+            folders = foldersOf(
+                strip.filter { it.id !in hid.sources },
+                hid.own,
+                hid.moved,
+            ).filter { it.sources.isNotEmpty() },
+            hidden = strip.filter { it.id in hid.sources },
+            hideAdult = hid.adult,
+            hiddenTitles = hid.titles,
         )
         // The library can hold thousands of titles, so this is worked out once, away from the screen, and shared.
     }.flowOn(Dispatchers.Default).shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
@@ -140,7 +185,12 @@ internal class DiscoverViewModel(
         held,
         updates.state,
     ) { p, page, known, mine, pending ->
-        p.state.copy(pages = page, details = known, held = mine, updates = pending.updates.size)
+        p.state.copy(
+            pages = page.mapValues { it.value.shown(p.state.hideAdult, p.state.hiddenTitles) },
+            details = known,
+            held = mine,
+            updates = pending.updates.size,
+        )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DiscoverState())
 
     init {
@@ -173,6 +223,30 @@ internal class DiscoverViewModel(
     // The full details of the titles of a spotlight.
     fun onDetail(key: String, picks: List<Pick>) {
         current.value[key]?.detail(picks)
+    }
+
+    // Suki: a source sent to Hidden or brought back, a suggestion hidden, the hidden ones shown again, adult titles hidden or shown, and every source with a newer version updated.
+    fun onHideSource(id: String, hide: Boolean) {
+        viewModelScope.launch {
+            val now = session.discoverHiddenSources().first()
+            session.setDiscoverHiddenSources(if (hide) now + id else now - id)
+        }
+    }
+
+    fun onHideTitle(pick: Pick) {
+        viewModelScope.launch { session.setDiscoverHiddenTitles(session.discoverHiddenTitles().first() + pick.key) }
+    }
+
+    fun onShowHiddenTitles() {
+        viewModelScope.launch { session.setDiscoverHiddenTitles(emptySet()) }
+    }
+
+    fun onHideAdult(hide: Boolean) {
+        viewModelScope.launch { session.setDiscoverHideAdult(hide) }
+    }
+
+    fun onUpdateAll() {
+        viewModelScope.launch { updates.updateAll() }
     }
 
     // Asks the sources again, forgetting the lists kept.

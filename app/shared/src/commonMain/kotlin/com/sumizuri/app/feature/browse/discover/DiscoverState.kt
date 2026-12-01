@@ -4,6 +4,7 @@ import com.sumizuri.app.data.browse.BrowseSection
 import com.sumizuri.app.data.browse.SectionContent
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Title
+import com.sumizuri.app.feature.browse.hub.SourceFolder
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
 
@@ -40,6 +41,11 @@ internal data class DiscoverState(
     val owned: Set<String> = emptySet(),
     val sourceCount: Int = 0,
     val updates: Int = 0,
+    // Suki: the strip as folders of the sources not hidden, the sources sent to Hidden, whether adult titles are hidden, and the suggestions hidden one by one.
+    val folders: List<SourceFolder> = emptyList(),
+    val hidden: List<InstalledSource> = emptyList(),
+    val hideAdult: Boolean = true,
+    val hiddenTitles: Set<String> = emptySet(),
 ) {
     // The place the page keeps for each choice, so a new choice starts at its top.
     val place: String get() = "${kind?.code}|${chosen?.id}"

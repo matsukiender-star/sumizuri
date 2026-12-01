@@ -111,8 +111,12 @@ internal fun rowLook(width: Dp, cell: Dp, gap: Dp): RowLook {
 }
 
 // The sources of the kind as round icons, all of them mixed first and the pinned ones next with a pin on them. The one chosen is ringed in ink with a stroke of the brush under it, and the rest step back. It scrolls sideways to the edges of the page.
+// Suki: the strip goes by folders, with Hidden at the end.
 @Composable
-internal fun SourceStrip(state: DiscoverState, calls: DiscoverCalls) {
+internal fun SourceStrip(state: DiscoverState, calls: DiscoverCalls) = FolderStrip(state, calls)
+
+@Composable
+internal fun AkariSourceStrip(state: DiscoverState, calls: DiscoverCalls) {
     val list = rememberLazyListState()
     EdgeRow(list, 6.dp) {
         item("all") {
@@ -137,11 +141,11 @@ internal fun SourceStrip(state: DiscoverState, calls: DiscoverCalls) {
 }
 
 // How big the picture of a source is in the strip.
-private val StripPicture = 44.dp
+internal val StripPicture = 44.dp
 
 // The mark of all the sources mixed: layers of ink on a soft circle.
 @Composable
-private fun MixedMark() {
+internal fun MixedMark() {
     Box(
         Modifier.size(StripPicture).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
@@ -150,7 +154,7 @@ private fun MixedMark() {
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
-private fun StripItem(
+internal fun StripItem(
     name: String,
     chosen: Boolean,
     onClick: () -> Unit,
@@ -243,7 +247,14 @@ internal fun CoverRow(
     EdgeRow(list, look.gap) {
         items(picks, key = { it.key }) { pick ->
             Column(Modifier.animateItem().width(cover), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                CoverTile(pick.title, { onOpen(pick) }, saved = pick is Pick && pick.name in owned, showUnread = false)
+                CoverTile(
+                    pick.title,
+                    { onOpen(pick) },
+                    Modifier.menuPress(hideOf(pick)),
+                    saved = pick is Pick && pick.name in owned,
+                    showUnread = false,
+                    onLongClick = hideOf(pick),
+                )
                 if (showSource) SourceLabel(pick)
             }
         }

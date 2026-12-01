@@ -60,5 +60,8 @@ internal fun labelOfKey(name: String): String = ByName[name]?.label ?: labelOfMo
 // The keys and taps of the reader as the person set them, for every viewer.
 val LocalReaderControls = compositionLocalOf { ReaderControls() }
 
+// Suki: changes the keys and taps of the reader from inside it, as the controls page does.
+val LocalReaderControlsChange = compositionLocalOf<((ReaderControls) -> ReaderControls) -> Unit> { {} }
+
 // The gestures and the shortcut keys that work across the app.
 val LocalAppGestures = compositionLocalOf { AppGestures() }

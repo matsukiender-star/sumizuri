@@ -9,7 +9,7 @@ import kotlinx.serialization.json.Json
 
 // Why a sync ran: asked for on the sync page, on opening the app, on the timer, after reading, because another device sent changes, in the background while the app was closed, or from scratch.
 @Serializable
-enum class SyncWhy { Asked, Opened, Timer, AfterReading, OtherDevice, Background, FromScratch, Unknown }
+enum class SyncWhy { Asked, Opened, Timer, AfterReading, OtherDevice, Background, FromScratch, Unknown, Changed }
 
 // What one sync changed for one title on one side: put in or taken out of the library, made a favorite or not, chapters marked read or unread, bookmarks, the reading place, and the shelves it went on or off.
 @Serializable

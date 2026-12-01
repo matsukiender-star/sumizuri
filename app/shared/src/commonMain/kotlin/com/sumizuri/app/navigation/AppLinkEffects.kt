@@ -8,6 +8,7 @@ import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.share.Incoming
 import com.sumizuri.app.data.tracker.TrackerId
 import com.sumizuri.app.feature.library.continueChapterOf
+import com.sumizuri.app.feature.settings.SettingsTarget
 
 // What the app was opened with from outside, a sumizuri link or a file, turned into the page or the tab it asks for once the saved place of the app is back.
 @Composable
@@ -32,6 +33,12 @@ internal fun AppLinkEffects(place: NavigationState, navigation: NavigationViewMo
         val link = linkedTrack ?: return@LaunchedEffect
         AppLinks.trackTaken()
         TrackerId.of(link.tracker)?.let { container.trackers.finish(it, link.answer) }
+    }
+    // A pairing link from the home computer opens the sync settings, which read it and ask before joining.
+    val linkedPair by AppLinks.homePair.collectAsStateWithLifecycle()
+    LaunchedEffect(linkedPair, place.restored) {
+        val syncPage = Page.SettingsPage(SettingsTarget.Sync)
+        if (linkedPair != null && place.restored && place.top != syncPage) navigation.push(syncPage)
     }
     val linkedUpdates by AppLinks.openUpdates.collectAsStateWithLifecycle()
     LaunchedEffect(linkedUpdates, place.restored) {

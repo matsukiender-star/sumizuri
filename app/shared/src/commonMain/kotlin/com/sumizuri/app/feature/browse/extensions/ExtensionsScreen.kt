@@ -78,6 +78,8 @@ internal fun ReposScreen(
     missing: List<Title>,
     linking: LinkRun,
     calls: ReposCalls,
+    // Suki: the sources by folder, unless the person asks for them by repo.
+    folders: RepoFolders? = null,
 ) {
     val updates = state.updates
     var query by rememberSaveable { mutableStateOf("") }
@@ -109,7 +111,7 @@ internal fun ReposScreen(
         },
         onSet = { picked = it },
     )
-    HidingBarFrame(top = { Bar(state, calls) { picking = true } }) {
+    HidingBarFrame(top = { Bar(state, calls, folders) { picking = true } }) {
         PageList(gap = 14.dp) {
             item(key = "find") {
                 AppSearchBar(
@@ -172,7 +174,11 @@ internal fun ReposScreen(
                     )
                 }
             }
+            val byFolder = folders?.on == true
+            folders?.takeIf { it.on }?.let { folderShelves(shown, words.isNotEmpty(), pinned, it, calls, pick) }
             for (shelf in shelves) {
+                // By folder, only the sources of the device keep their shelf, as they are in no folder.
+                if (byFolder && shelf.key != DeviceShelf) continue
                 item(key = "shelf:${shelf.key}") {
                     Panel(Modifier.animateItem()) {
                         ShelfHead(shelf, state.repos.size > 1, calls, pick)
@@ -255,7 +261,7 @@ private fun ShelfHead(
 
 // The name of the page, what the last look for updates found, and the buttons that look again and add.
 @Composable
-private fun Bar(state: ExtensionsState, calls: ReposCalls, onPick: () -> Unit) {
+private fun Bar(state: ExtensionsState, calls: ReposCalls, folders: RepoFolders?, onPick: () -> Unit) {
     val updates = state.updates
     val subtitle = when {
         updates.updates.isNotEmpty() -> pluralStringResource(
@@ -276,6 +282,7 @@ private fun Bar(state: ExtensionsState, calls: ReposCalls, onPick: () -> Unit) {
                 IconButton(calls.onCheck) { Icon(Icons.Outlined.Refresh, stringResource(Res.string.sources_check)) }
             }
         }
+        folders?.let { FolderSwitch(it) }
         IconButton(onPick) { Icon(Icons.Outlined.Checklist, stringResource(Res.string.repos_select)) }
         AddMenu(calls)
     }
