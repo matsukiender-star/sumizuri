@@ -179,6 +179,13 @@ class BrowserBroker(
                 )
             }
             ChallengeWaiter.settle(page)
+            // Suki: a front page can send the browser to another address, as on a site split between two, and the page then stands where the browser refuses the requests of the site. The page of the request itself is loaded instead, once.
+            val landed = runCatching { page.eval("location.origin") }.getOrNull()?.replace("\"", "")?.replace("\\", "")?.trim()
+            if (landed != null && landed != site && request.page == null && !request.binary && request.method == "GET" && siteOf(request.url) == site) {
+                AppLog.info(TAG, "the front page of $site went to $landed, so the page of the request is loaded")
+                withTimeout(request.timeout) { PageLoader.loadWithRetry(page, request.url) }
+                ChallengeWaiter.settle(page)
+            }
             AppLog.info(TAG, "the page for $site is ready after ${started.elapsedNow().inWholeMilliseconds} ms")
         } catch (error: Throwable) {
             AppLog.warn(TAG, "the page for $site was closed: ${error.briefTrace()}")
