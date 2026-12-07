@@ -231,6 +231,9 @@ compose.desktop {
                 shortcut = true
                 menuGroup = "Sumizuri"
                 appCategory = "Graphics"
+                // Suki: a suki build shares the number of the release it comes from, so the deb keeps its suffix for Discover to tell them apart.
+                val version = providers.gradleProperty("app.version").get()
+                version.substringAfter('-', "").takeIf { it.startsWith("suki.") }?.let { debPackageVersion = version.substringBefore('-').replace(Regex("^0\\."), "1.") + "+" + it }
             }
             // The installers refuse a version that starts with 0 and take only numbers, so 0.1.0 is packaged as 1.1.0 and a suffix such as beta is left out.
             packageVersion = providers.gradleProperty("app.version").get().substringBefore('-').replace(Regex("^0\\."), "1.")
