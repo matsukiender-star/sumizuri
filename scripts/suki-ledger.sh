@@ -17,7 +17,7 @@ rm -f "$used"
 
 echo "== 2. Suki Kotlin files whose declarations nothing else uses"
 git diff --name-only --diff-filter=A "$BASE" HEAD -- '*.kt' | grep -v '/jvmTest/' | while read -r f; do
-    names=$(grep -oE '^(internal |public )?(data |sealed |enum |abstract |open )?(fun|class|object|interface|val|var)( <[^>]*>)? +([A-Za-z_][A-Za-z0-9_]*\.)?[A-Za-z_][A-Za-z0-9_]*' "$f" | awk '{print $NF}' | sed 's/.*\.//' | sort -u)
+    names=$(grep -oE '^((internal|public|expect|actual|data|sealed|enum|abstract|open|inline|suspend|value|annotation) )*(fun|class|object|interface|val|var)( <[^>]*>)? +([A-Za-z_][A-Za-z0-9_]*\.)?[A-Za-z_][A-Za-z0-9_]*' "$f" | awk '{print $NF}' | sed 's/.*\.//' | sort -u)
     found=""
     for n in $names; do
         if git grep -qw "$n" HEAD -- 'app/*.kt' ':!'"$f"; then found=1; break; fi

@@ -6,6 +6,7 @@ import com.sumizuri.app.data.account.SyncAccountStore
 import com.sumizuri.app.data.nearby.NearbyHub
 import com.sumizuri.app.data.nearby.NearbyStore
 import com.sumizuri.app.data.net.Network
+import com.sumizuri.app.data.storage.DownloadRoot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -31,6 +32,8 @@ class ProfileHost(val registry: ProfileRegistry, private val open: (Path) -> App
     // The network setting is read first, so no network client is made before the router is in place.
     init {
         Network.load(registry.networkFile)
+        // Suki: the place the person chose for downloads, backups and updates.
+        DownloadRoot.load(registry.downloadsFile)
     }
 
     // The sync account, one for the whole app, shared by the profile page and the sync page so both always agree. It comes before the first container, which is given it.
@@ -72,7 +75,8 @@ class ProfileHost(val registry: ProfileRegistry, private val open: (Path) -> App
 
     private suspend fun makeProfile(name: String, avatar: String?): Profile? = lock.withLock {
         val now = registry.state.value
-        val file = profileFileName(name, now.profiles.mapNotNull { it.file })
+        // Suki: a new profile never takes the file name a deleted one left things under.
+        val file = profileFileName(name, registry.takenFiles())
         try {
             cloneWithoutLibrary(registry.fileOf(now.active), registry.profilesFolder / file)
         } catch (error: Throwable) {

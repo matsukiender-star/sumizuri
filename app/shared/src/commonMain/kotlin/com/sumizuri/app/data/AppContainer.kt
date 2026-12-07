@@ -131,7 +131,8 @@ class AppContainer(
             sources,
             manager,
             settings,
-            DownloadFiles(downloadFolder(databasePath)),
+            // Suki: the folders are read on each use, for the place the person can choose.
+            DownloadFiles({ downloadFolder(databasePath) }),
             work,
             PlayerPrefsRepository(database),
         )
@@ -174,7 +175,7 @@ class AppContainer(
     val matcher = SourceMatcher(database, library, sources, manager, carry)
 
     // The backups the app makes by itself, in a folder beside the library.
-    val autoBackups = AutoBackups(backupWriter, settings, backupFolder(databasePath))
+    val autoBackups = AutoBackups(backupWriter, settings) { backupFolder(databasePath) }
 
     // Writes what a sync settled into this profile, for the sync with a server and with nearby devices.
     val syncApply = SyncApply(database, categories, carry, restorer)
