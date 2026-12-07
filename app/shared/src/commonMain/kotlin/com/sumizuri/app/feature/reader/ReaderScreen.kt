@@ -21,6 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.intl.Locale
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -29,6 +32,7 @@ import coil3.compose.LocalPlatformContext
 import com.sumizuri.app.data.model.ChapterPlace
 import com.sumizuri.app.data.model.reader.ReaderLookup
 import com.sumizuri.app.data.model.reader.ReaderMode
+import com.sumizuri.app.data.model.reader.ReaderWidth
 import com.sumizuri.app.feature.reader.controls.ChaptersPanel
 import com.sumizuri.app.feature.reader.controls.DockPanel
 import com.sumizuri.app.feature.reader.controls.PageMenuPanel
@@ -47,11 +51,13 @@ import com.sumizuri.app.feature.reader.translate.NovelTranslator
 import com.sumizuri.app.feature.reader.translate.translatedWith
 import com.sumizuri.app.feature.reader.view.ContinuousReader
 import com.sumizuri.app.feature.reader.view.LocalPageShown
+import com.sumizuri.app.feature.reader.view.LocalReaderRefocus
 import com.sumizuri.app.feature.reader.view.PagedReader
 import com.sumizuri.app.feature.reader.view.ProbeAspect
 import com.sumizuri.app.feature.reader.view.ReaderView
 import com.sumizuri.app.feature.reader.view.sampleUrls
 import com.sumizuri.app.playback.LocalFullscreen
+import com.sumizuri.app.playback.touchPlayer
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.kit.image.LocalPageFilter
 import com.sumizuri.app.ui.kit.image.PageSnapshots
@@ -59,7 +65,10 @@ import com.sumizuri.app.ui.kit.image.pageFilterOf
 import com.sumizuri.app.ui.kit.input.pinchZoom
 import com.sumizuri.app.ui.kit.web.LocalOpenSite
 import kotlinx.coroutines.delay
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 // A chapter in the mode that was chosen. A tap in the middle shows the bars, the page slider, the chapter list and the options.
 @Composable
@@ -122,6 +131,22 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
         panel = which
     }
     LaunchedEffect(controls) { if (!controls) panel = DockPanel.None }
+    // Suki: the controls go a few seconds after the last move or press, as in the player, unless a panel is open or the mouse rests over them. Closing a panel hands the keys back to the pages.
+    // The last move or press, kept outside of the state so a moving mouse never redraws the reader.
+    val stirred = remember { arrayOf(TimeSource.Monotonic.markNow()) }
+    var overBar by remember { mutableStateOf(false) }
+    var refocus by remember { mutableIntStateOf(0) }
+    LaunchedEffect(panel) { if (panel == DockPanel.None) refocus++ }
+    LaunchedEffect(controls, panel, overBar, settings.hideBarSeconds) {
+        if (!controls || panel != DockPanel.None || overBar || settings.hideBarSeconds <= 0) return@LaunchedEffect
+        stirred[0] = TimeSource.Monotonic.markNow()
+        while (true) {
+            val left = settings.hideBarSeconds.seconds - stirred[0].elapsedNow()
+            if (left <= Duration.ZERO) break
+            delay(left)
+        }
+        controls = false
+    }
     // Back folds an open panel first, and only then leaves the reader.
     NavigationBackHandler(
         rememberNavigationEventState(NavigationEventInfo.None),
@@ -211,11 +236,16 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
     LaunchedEffect(page) { actions.onActive(page) }
 
     ReaderSystemUi(settings.hideSystemBars, settings.keepScreenOn, settings.orientation)
+    val pdfDark = settings.pdfDark && restingOn?.startsWith("sumizuri-local://pdf/") == true
     val pageFilter =
-        remember(settings.grayscale, settings.invertColors, settings.sepia, settings.contrast) {
-            pageFilterOf(settings.grayscale, settings.invertColors, settings.sepia, settings.contrast)
+        remember(settings.grayscale, settings.invertColors, settings.sepia, settings.contrast, pdfDark) {
+            pageFilterOf(settings.grayscale, settings.invertColors, settings.sepia, settings.contrast, pdfDark)
         }
-    CompositionLocalProvider(LocalWordLookup provides lookup, LocalPageFilter provides pageFilter) {
+    CompositionLocalProvider(
+        LocalWordLookup provides lookup,
+        LocalPageFilter provides pageFilter,
+        LocalReaderRefocus provides refocus,
+    ) {
         // What each panel of the dock shows. Closing one, or picking a chapter in it, folds the dock back.
         val close = { panel = DockPanel.None }
         val panelView: @Composable (DockPanel) -> Unit = { shown ->
@@ -261,11 +291,37 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
             }
         }
         val bar = BarState(state.mode, auto, state.mode == ReaderMode.Continuous, dim, warmth, state.isText)
-        Box(Modifier.fillMaxSize().background(settings.background.fill())) {
+        Box(
+            Modifier.fillMaxSize().background(settings.background.fill()).pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (event.type == PointerEventType.Move || event.type == PointerEventType.Press) {
+                            stirred[0] = TimeSource.Monotonic.markNow()
+                        }
+                    }
+                }
+            },
+        ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 // A new chapter, mode, or page pairing starts the viewer at the right place and takes the zoom off.
+                // Suki: in the long scroll the wheel with the control key widens the column first, and only then zooms. On a computer the zoom stays centered.
+                val window = maxWidth.value.toInt()
+                val widen: ((Boolean) -> Boolean)? = if (state.mode != ReaderMode.Continuous || !settings.wheelWidens) {
+                    null
+                } else {
+                    { grow ->
+                        val next = ReaderWidth.nextStripWidth(
+                            settings.width.widest(settings.customWidth) ?: window,
+                            grow,
+                            window,
+                        )
+                        next?.let { actions.onSettings(settings.copy(width = ReaderWidth.Custom, customWidth = it)) }
+                        next != null
+                    }
+                }
                 key(rootChapterId, state.mode, settings.dual) {
-                    Box(Modifier.fillMaxSize().pinchZoom()) {
+                    Box(Modifier.fillMaxSize().pinchZoom(widen = widen, centered = !touchPlayer)) {
                         when {
                             state.mode == ReaderMode.Continuous -> ContinuousReader(
                                 state,
@@ -316,6 +372,7 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
                         panelContent = panelView,
                         onShowControls = { controls = true },
                         onHideControls = { controls = false },
+                        onHover = { overBar = it },
                         onDefaultMode = actions.onDefaultMode,
                         translator = translator,
                         preview = { at ->

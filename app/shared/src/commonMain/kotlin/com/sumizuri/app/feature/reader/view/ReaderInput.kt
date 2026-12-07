@@ -4,9 +4,12 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -15,6 +18,9 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import com.sumizuri.app.data.model.controls.KeyBind
 import com.sumizuri.app.data.model.controls.KeyPlace
@@ -32,6 +38,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
+// Suki: changes when the panels of the reader fold away, so the pages take the keys back from a slider that had them.
+val LocalReaderRefocus = compositionLocalOf<Any?> { null }
+
 // Turns the keys and the taps into the actions the person bound to them. A key runs every step of its binding in turn. A tap is looked up in the grid of the layout by how far across and down it landed. The callback says whether it did the action, and is told whether it came from a tap, since a tap and a key may move by different steps, and the value a key set for the action, such as the share of the screen for a scroll.
 @Composable
 fun Modifier.readerInput(
@@ -42,9 +51,18 @@ fun Modifier.readerInput(
     val controls by rememberUpdatedState(LocalReaderControls.current)
     val binds by rememberUpdatedState(LocalKeyBinds.current)
     val act by rememberUpdatedState(onAction)
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    LaunchedEffect(LocalReaderRefocus.current) { focus.requestFocus() }
+    // Suki: whether the last press was a mouse, whose click only shows or hides the controls unless mouse taps are on.
+    var mouse by remember { mutableStateOf(false) }
     return this
-        .mouseChords { chord -> runBind(binds.find(KeyPlace.Reader, chord), act) }
+        .pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    if (event.type == PointerEventType.Press) mouse = event.changes.any { it.type == PointerType.Mouse }
+                }
+            }
+        }.mouseChords { chord -> runBind(binds.find(KeyPlace.Reader, chord), act) }
         .focusRequester(focus)
         .focusable()
         .onPreviewKeyEvent { event ->
@@ -67,7 +85,13 @@ fun Modifier.readerInput(
                     onPress = { pending?.cancel() },
                     onLongPress = { if (controls.longTapMenu) act(ReaderAction.PageMenu, true, null) },
                     onTap = { at ->
-                        val action = controls.actionForTap(layout, at.x / size.width, at.y / size.height)
+                        // Suki: a click on the page gives it the keys back, whatever had them.
+                        focus.requestFocus()
+                        val action = if (mouse && !controls.mouseTaps) {
+                            ReaderAction.ToggleControls
+                        } else {
+                            controls.actionForTap(layout, at.x / size.width, at.y / size.height)
+                        }
                         if (action == ReaderAction.ToggleControls) {
                             pending = launch {
                                 delay(viewConfiguration.doubleTapTimeoutMillis.milliseconds)

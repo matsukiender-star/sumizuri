@@ -181,6 +181,8 @@ private fun TextPart(
     onSettings: (ReaderSettings) -> Unit,
 ) {
     SettingsSection(Res.string.novel_group_text) {
+        // Suki: one tap for the look of Wattpad.
+        padded { WattpadLookButton(settings, onSettings) }
         padded {
             ChoiceSetting(Res.string.reader_font, ReaderFont.entries, settings.font, {
                 stringResource(it.label)

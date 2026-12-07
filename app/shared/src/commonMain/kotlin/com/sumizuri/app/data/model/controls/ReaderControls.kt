@@ -1,5 +1,7 @@
 package com.sumizuri.app.data.model.controls
 
+import com.sumizuri.app.playback.touchPlayer
+
 import com.sumizuri.app.data.model.controls.ReaderAction.AutoScrollFaster
 import com.sumizuri.app.data.model.controls.ReaderAction.AutoScrollSlower
 import com.sumizuri.app.data.model.controls.ReaderAction.Close
@@ -33,8 +35,12 @@ data class ReaderControls(
     val volumeInverted: Boolean = false,
     // Whether holding a finger on a picture page opens the menu of the page.
     val longTapMenu: Boolean = true,
+    // Suki: whether a click of the mouse acts as a tap on its zone. Off, as on a computer by default, a click only shows or hides the controls.
+    val mouseTaps: Boolean = touchPlayer,
 ) {
     fun withLongTapMenu(on: Boolean): ReaderControls = copy(longTapMenu = on)
+
+    fun withMouseTaps(on: Boolean): ReaderControls = copy(mouseTaps = on)
 
     fun withVolumeKeys(on: Boolean): ReaderControls = copy(volumeKeys = on)
 

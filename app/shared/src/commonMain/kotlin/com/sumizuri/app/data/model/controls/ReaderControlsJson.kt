@@ -1,6 +1,7 @@
 package com.sumizuri.app.data.model.controls
 
 import com.sumizuri.app.data.text.enumNamed
+import com.sumizuri.app.playback.touchPlayer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -51,6 +52,8 @@ fun ReaderControls.toJson(): String = buildJsonObject {
     if (volumeKeys) put("volumeKeys", true)
     if (volumeInverted) put("volumeInverted", true)
     if (!longTapMenu) put("longTapMenu", false)
+    // Suki: whether a click of the mouse on the pages works like a tap.
+    if (mouseTaps != touchPlayer) put("mouseTaps", mouseTaps)
     if (geometry.isNotEmpty()) {
         put(
             "geometry",
@@ -116,5 +119,7 @@ fun readerControlsOf(text: String?): ReaderControls {
         volumeKeys = (root["volumeKeys"] as? JsonPrimitive)?.booleanOrNull ?: false,
         volumeInverted = (root["volumeInverted"] as? JsonPrimitive)?.booleanOrNull ?: false,
         longTapMenu = (root["longTapMenu"] as? JsonPrimitive)?.booleanOrNull ?: true,
+        // Suki: a click works like a tap unless the person chose otherwise.
+        mouseTaps = (root["mouseTaps"] as? JsonPrimitive)?.booleanOrNull ?: touchPlayer,
     )
 }
