@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.window.WindowDraggableArea
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -32,6 +33,7 @@ import com.sumizuri.app.data.profile.ProfileHost
 import com.sumizuri.app.data.profile.ProfileRegistry
 import com.sumizuri.app.data.share.Incoming
 import com.sumizuri.app.data.sync.DesktopFront
+import com.sumizuri.app.data.sync.LinuxNoticeHost
 import com.sumizuri.app.navigation.AppLinks
 import com.sumizuri.app.playback.LocalFullscreen
 import com.sumizuri.app.playback.LocalMiniPlayer
@@ -172,13 +174,13 @@ fun main(args: Array<String>) {
         val icon = appIcon()
         if (isMac) DockIcon(icon)
         val state = rememberWindowState(width = 1000.dp, height = 720.dp)
-        // Windows uses the app-drawn bar. macOS and Linux use the native frame.
+        // Suki: every system uses its native frame, so Windows keeps Snap Layouts, Win+Z and the snap to the edges of the screen.
         Window(
             onCloseRequest = ::exitApplication,
             title = appName(),
             icon = icon,
             state = state,
-            undecorated = !isMac && !isLinux,
+            undecorated = AppDrawnBar,
             resizable = true,
         ) {
             val usualMinimum = remember { Dimension(MinWidth, MinHeight) }
@@ -212,7 +214,7 @@ fun main(args: Array<String>) {
                 }
             }
             // The player asks for the whole screen, and the bar of the window and its handles stay away while it has it.
-            val control = rememberScreenCover(window, state, native = isMac || isLinux)
+            val control = rememberScreenCover(window, state, native = !AppDrawnBar)
             val fullscreen = control.active
             CompositionLocalProvider(
                 LocalDensity provides appDensity,
@@ -221,7 +223,7 @@ fun main(args: Array<String>) {
             ) {
                 Box(Modifier.fillMaxSize()) {
                     App(profiles) {
-                        if (!fullscreen && !mini.active && !isMac && !isLinux) {
+                        if (!fullscreen && !mini.active && AppDrawnBar) {
                             WindowBar(
                                 maximized = maximized,
                                 onMinimize = { state.isMinimized = true },
@@ -241,7 +243,9 @@ fun main(args: Array<String>) {
                             )
                         }
                     }
-                    if (!maximized && !fullscreen && !isMac && !isLinux) ResizeHandles(window)
+                    if (!maximized && !fullscreen && AppDrawnBar) ResizeHandles(window)
+                    // Suki: a notice of the system on Linux, or the same words in the window when it has no notify-send.
+                    if (isLinux) LinuxNoticeHost(Modifier.align(Alignment.TopCenter).padding(12.dp))
                     // The small player has no bar, so a strip along its top moves the window.
                     if (mini.active) {
                         WindowDraggableArea(
@@ -254,6 +258,9 @@ fun main(args: Array<String>) {
     }
     quit(runtime)
 }
+
+// Suki: the bar drawn by the app moved the window by hand, which Windows does not take as a drag, so it never offered to snap it. Set to true to bring that bar back.
+private const val AppDrawnBar = false
 
 // How long a closed app may take to end before it is stopped.
 private const val QuitWaitMs = 20_000L
