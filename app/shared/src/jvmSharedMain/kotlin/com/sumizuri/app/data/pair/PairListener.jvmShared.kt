@@ -62,8 +62,8 @@ private fun read(socket: Socket, path: String): ByteArray? {
     return body
 }
 
-// One line of the request, without its end, or null when the phone stopped sending.
-private fun line(input: InputStream): String? {
+// One line of the request, without its end, or null when the phone stopped sending. Suki: the photo drop of the TV reads requests with it too.
+internal fun line(input: InputStream): String? {
     val bytes = StringBuilder()
     while (true) {
         val next = input.read()
@@ -97,8 +97,8 @@ internal fun homeAddress(): String? = NetworkInterface
         }
     }?.hostAddress
 
-// Exactly the given number of bytes, or null when the phone stopped before them.
-private fun bodyOf(input: InputStream, length: Int): ByteArray? {
+// Exactly the given number of bytes, or null when the phone stopped before them. Suki: the photo drop of the TV reads requests with it too.
+internal fun bodyOf(input: InputStream, length: Int): ByteArray? {
     val bytes = ByteArray(length)
     var at = 0
     while (at < length) {
