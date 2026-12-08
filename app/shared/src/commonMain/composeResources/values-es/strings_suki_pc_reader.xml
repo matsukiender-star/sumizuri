@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text of the Suki patch for reading with a mouse, kept apart so it never meets the files Weblate writes. -->
+<resources>
+    <string name="mouse_taps">El clic cambia de página</string>
+    <string name="mouse_taps_hint">Si está desactivado, un clic del mouse en la página solo muestra u oculta los controles, y las zonas de toque quedan para la pantalla táctil.</string>
+    <string name="wheel_widens">La rueda ensancha la página</string>
+    <string name="wheel_widens_hint">Con la tecla Control, la rueda ensancha la tira antes de hacer zoom. Si está desactivado, solo hace zoom.</string>
+</resources>

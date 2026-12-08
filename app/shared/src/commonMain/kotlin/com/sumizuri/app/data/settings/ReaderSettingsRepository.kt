@@ -105,6 +105,10 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
         put("${Prefix}progressBar", settings.progressBar.name)
         put("${Prefix}controls", settings.controls.name)
         put("${Prefix}pageNumber", settings.pageNumber.toString())
+        // Suki: the menu button, the PC reader and the dark PDF.
+        put("${Prefix}menuButton", settings.menuButton.toString())
+        put("${Prefix}hideBarSeconds", settings.hideBarSeconds.toString())
+        put("${Prefix}wheelWidens", settings.wheelWidens.toString())
         put("${Prefix}controlShade", settings.controlShade.toString())
         put("${Prefix}lookup", settings.lookup.name)
         put("${Prefix}inlineNext", settings.inlineNext.toString())
@@ -117,6 +121,7 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
         put("${Prefix}cropBorders", settings.cropBorders.toString())
         put("${Prefix}grayscale", settings.grayscale.toString())
         put("${Prefix}invertColors", settings.invertColors.toString())
+        put("${Prefix}pdfDark", settings.pdfDark.toString())
         put("${Prefix}sepia", settings.sepia.toString())
         put("${Prefix}contrast", settings.contrast.toString())
         put("${Prefix}bedtime", settings.bedtime.toString())
@@ -157,6 +162,10 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
             progressBar = enumNamed<ReaderProgressBar>(rows["${Prefix}progressBar"]) ?: usual.progressBar,
             controls = enumNamed<ReaderControls>(rows["${Prefix}controls"]) ?: usual.controls,
             pageNumber = rows["${Prefix}pageNumber"] != "false",
+            // Suki: the menu button, the PC reader and the dark PDF.
+            menuButton = rows["${Prefix}menuButton"] != "false",
+            hideBarSeconds = rows["${Prefix}hideBarSeconds"]?.toIntOrNull()?.coerceIn(0, 30) ?: usual.hideBarSeconds,
+            wheelWidens = rows["${Prefix}wheelWidens"] != "false",
             controlShade = rows["${Prefix}controlShade"]?.toFloatOrNull()?.coerceIn(0f, 1f) ?: usual.controlShade,
             lookup = enumNamed<ReaderLookup>(rows["${Prefix}lookup"]) ?: usual.lookup,
             inlineNext = rows["${Prefix}inlineNext"] != "false",
@@ -171,6 +180,7 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
             cropBorders = rows["${Prefix}cropBorders"] == "true",
             grayscale = rows["${Prefix}grayscale"] == "true",
             invertColors = rows["${Prefix}invertColors"] == "true",
+            pdfDark = rows["${Prefix}pdfDark"] == "true",
             sepia = rows["${Prefix}sepia"]?.toFloatOrNull()?.coerceIn(0f, 1f) ?: usual.sepia,
             contrast = rows["${Prefix}contrast"]?.toFloatOrNull()?.coerceIn(0.5f, 2f) ?: usual.contrast,
             bedtime = rows["${Prefix}bedtime"] == "true",

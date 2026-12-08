@@ -42,6 +42,8 @@ data class TitleCallbacks(
     val onRefresh: () -> Unit,
     val onSolve: () -> Unit,
     val onMigrate: () -> Unit,
+    // Suki: the link that shares the title with another person, or null when it cannot be shared.
+    val shareLink: suspend () -> String? = { null },
     // Opens the window that changes the details and the cover. The page sets it, since the window is its own.
     val onEdit: () -> Unit = {},
     val onEnableSource: () -> Unit,

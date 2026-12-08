@@ -169,7 +169,8 @@ internal fun SplitTitle(
 @Composable
 private fun SplitHead(state: TitleState, title: Title, calls: TitleCallbacks, modifier: Modifier = Modifier) {
     Column(modifier.padding(top = 12.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GroupGap)) {
-        TitleHeading(state, title, wide = true)
+        // Suki: the button beside the name that looks in other sources.
+        TitleHeading(state, title, wide = true, onOtherSources = calls.onMigrate)
         if (title.summary.isNotBlank()) TitleSummary(title.summary, lines = 3)
         if (state.cast.isNotEmpty()) CastRow(state.cast, title.sourceId, calls.onOpenPerson)
         ContinueBlock(state, title, calls)

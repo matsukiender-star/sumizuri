@@ -8,6 +8,9 @@ import com.sumizuri.app.source.model.Descramble
 // Makes a picture that is shown much smaller than it is come out clean on the systems that draw it as it is. It is cut down once while it is decoded, with a good filter, and the cut down picture is what the memory keeps.
 expect fun ComponentRegistry.Builder.addSharpDecoder()
 
+// Suki: reads pictures in JPEG XL, which some sources serve their pages in and the systems do not read. It goes before the other decoders.
+expect fun ComponentRegistry.Builder.addJxlDecoder()
+
 // Cuts a decoded picture into pieces no taller than maxHeight pixels, each its own image, so a very tall page never has to fit in one texture of the graphics card. A picture that was cut into tiles and shuffled is put back together first.
 expect fun Image.sliceTall(maxHeight: Int, scramble: Descramble?): List<ImageBitmap>
 

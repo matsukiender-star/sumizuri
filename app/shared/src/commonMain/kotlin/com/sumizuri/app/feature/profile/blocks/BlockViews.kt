@@ -52,6 +52,7 @@ import com.sumizuri.app.shared.resources.library_continue
 import com.sumizuri.app.shared.resources.profile_stats
 import com.sumizuri.app.ui.kit.card.AppSectionLabel
 import com.sumizuri.app.ui.kit.cover.CoverArt
+import com.sumizuri.app.ui.kit.scroll.ArrowLazyRow
 import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
 import com.sumizuri.app.ui.text.displayName
 import org.jetbrains.compose.resources.stringResource
@@ -290,7 +291,8 @@ private fun CoversView(view: BlockView.Covers, env: BlockEnv, modifier: Modifier
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ViewLabel(view.label)
         val row = rememberLazyListState()
-        LazyRow(
+        // Suki: arrows at the ends for a mouse.
+        ArrowLazyRow(
             Modifier.mouseDragScroll(row, horizontal = true),
             state = row,
             horizontalArrangement = Arrangement.spacedBy(10.dp),

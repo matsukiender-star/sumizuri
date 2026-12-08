@@ -48,7 +48,8 @@ internal fun WideBanner(state: TitleState, title: Title, calls: TitleCallbacks, 
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                TitleHeading(state, title, wide = true)
+                // Suki: the button beside the name that looks in other sources.
+                TitleHeading(state, title, wide = true, onOtherSources = calls.onMigrate)
                 if (title.summary.isNotBlank()) TitleSummary(title.summary, Modifier.widthIn(max = 760.dp), lines = 4)
                 if (state.cast.isNotEmpty()) {
                     CastRow(

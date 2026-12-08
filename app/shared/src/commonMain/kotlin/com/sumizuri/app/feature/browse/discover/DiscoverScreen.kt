@@ -312,8 +312,10 @@ private fun TopBar(state: DiscoverState, calls: DiscoverCalls, tools: EditTools,
         // Hides the sources and titles for adults, the same setting as on the page of the sources and in the library.
         AgeLimitButton()
         if (state.sourceCount > 0) {
+            // Suki: with one source chosen, the search is its own page, with its whole catalog, the one before Browse.
+            val one = state.chosen
             IconButton({
-                calls.onSearch(state.kind)
+                if (one != null) calls.onOpenSource(one) else calls.onSearch(state.kind)
             }) { Icon(Icons.Outlined.Search, stringResource(Res.string.global_search_title)) }
             IconButton(calls.onRefresh) { Icon(Icons.Outlined.Refresh, stringResource(Res.string.browse_refresh)) }
         }

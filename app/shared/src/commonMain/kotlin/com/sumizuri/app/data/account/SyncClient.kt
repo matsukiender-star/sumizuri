@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.account
 
+import com.sumizuri.app.data.net.RefusePlainHttp
 import com.sumizuri.sync.core.AccountAnswer
 import com.sumizuri.sync.core.AccountDelete
 import com.sumizuri.sync.core.AdminOverview
@@ -86,6 +87,8 @@ class SyncClient {
     }
     private val http = HttpClient {
         expectSuccess = false
+        // Suki: plain http is refused here, as only the Live tab may use it.
+        install(RefusePlainHttp)
         install(HttpTimeout) {
             connectTimeoutMillis = 10_000
             requestTimeoutMillis = 30_000
