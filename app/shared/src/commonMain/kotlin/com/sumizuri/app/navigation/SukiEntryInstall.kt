@@ -72,6 +72,8 @@ internal fun SukiEntryCard(
     var step by remember(link) { mutableStateOf<Step>(Step.Busy) }
     var attempt by remember(link) { mutableIntStateOf(0) }
     var cover by remember(link) { mutableStateOf<String?>(null) }
+    // The card stays while a source installs, so a repo is never left added without its source.
+    var installing by remember(link) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(link, attempt) {
         step = Step.Busy
@@ -104,6 +106,7 @@ internal fun SukiEntryCard(
     val install: (Step.Ask) -> Unit = { ask ->
         scope.launch {
             step = Step.Busy
+            installing = true
             val repo = link.repo ?: return@launch
             // The repo as this copy keeps it, so the source is found under it for updates. One not added yet is added first.
             val kept = container.repos.repos
@@ -113,10 +116,14 @@ internal fun SukiEntryCard(
             val problem = if (kept == null) container.repos.add(repo) else null
             if (problem != null) {
                 step = Step.Failed((problem as? RepoProblem.Detail)?.text ?: repo)
+                installing = false
                 return@launch
             }
             when (val got = container.manager.repos.fetchSource(ask.source, kept ?: repo)) {
-                is SourceResult.Err -> step = Step.Failed(got.error.message)
+                is SourceResult.Err -> {
+                    step = Step.Failed(got.error.message)
+                    installing = false
+                }
 
                 is SourceResult.Ok -> {
                     val all = container.sources.installed.first()
@@ -128,7 +135,7 @@ internal fun SukiEntryCard(
         }
     }
     val name = link.name.ifBlank { stringResource(Res.string.suki_link_this_title) }
-    AppSheet(onClose, title = name) {
+    AppSheet({ if (!installing) onClose() }, title = name) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             val kind = (step as? Step.Ready)?.source?.kind ?: (step as? Step.Ask)?.source?.kind
             if (kind != null) {

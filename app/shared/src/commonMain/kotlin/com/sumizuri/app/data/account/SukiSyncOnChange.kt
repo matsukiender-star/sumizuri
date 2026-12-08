@@ -8,6 +8,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Duration.Companion.seconds
 
 // Suki: a change to the library, the shelves, favorites, read marks or bookmarks goes to the other devices a few seconds later, through the sync server and to paired devices nearby, so another device sees it soon. A burst of changes waits for the last one.
@@ -21,16 +22,16 @@ class SyncOnChange(
     private var pending: Job? = null
 
     fun changed() {
-        // What a sync writes is not sent back. ponytail: a change made while a sync runs waits for the next timer.
-        if (sync.lock.isLocked) return
+        // A change written while a sync runs may be that sync's own. It still goes to the server once the sync ends, which then has nothing to send back, but not to the devices nearby, so two devices never answer each other in a loop.
+        val duringSync = sync.lock.isLocked
         pending?.cancel()
         pending = scope.launch {
             delay(5.seconds)
-            if (sync.lock.isLocked) return@launch
+            sync.lock.withLock {}
             // A person who turned off syncing by itself gets none here either.
             if (settings.number(SettingKey.SyncEveryMinutes, DefaultSyncMinutes).first() <= 0) return@launch
             sync.syncAuto(SyncWhy.Timer)
-            nearby?.invoke()
+            if (!duringSync) nearby?.invoke()
         }
     }
 }

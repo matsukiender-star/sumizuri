@@ -238,7 +238,7 @@ fun SourceBrowseScreen(
                 onAdd = { guarded(selection::onAdd) },
                 onFavorite = { guarded(selection::onFavorite) },
                 onShelves = { shelvesOpen = true },
-                onCover = { selection.onCover(onEditTitle) },
+                onCover = { guarded { selection.onCover(onEditTitle) } },
             )
         }
     }
@@ -250,7 +250,7 @@ fun SourceBrowseScreen(
             onShelves = emptyMap(),
             onCreate = selection::createShelf,
             onApply = { add, remove ->
-                selection.onShelves(add, remove)
+                guarded { selection.onShelves(add, remove) }
                 shelvesOpen = false
             },
             onDismiss = { shelvesOpen = false },

@@ -116,6 +116,8 @@ internal fun LibraryScreen(
     val flight = LocalCoverFlight.current
     // The live tab shows the favorite channels here in place of the covers.
     var liveOpen by rememberSaveable { mutableStateOf(false) }
+    // Suki: hiding the Live tab closes its favorites here too.
+    LaunchedEffect(showLive) { if (!showLive) liveOpen = false }
     val onTab: (LibraryTab) -> Unit = { tab ->
         liveOpen = tab == LibraryTab.Live
         if (!liveOpen) calls.onTab(tab)
