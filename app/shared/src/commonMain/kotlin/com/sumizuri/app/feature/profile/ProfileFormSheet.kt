@@ -38,8 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.profile.Profile
@@ -109,12 +107,8 @@ internal fun ProfileFormSheet(profile: Profile?, isActive: Boolean, calls: Profi
     }
     val shownAvatar = if (removed) null else profile?.avatar
     // On a computer the whole form shows at once, so the name field is never hidden under the fold. A phone keeps the half-open sheet.
-    // Suki: the form opens whole on a wide window.
-    val wide = with(LocalDensity.current) {
-        LocalWindowInfo.current.containerSize.width
-            .toDp()
-    } >= WideFrom
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = wide)
+    // Suki: the form opens whole, so its button and notes are never left under the bar of the phone.
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
         sheetState = sheetState,
@@ -290,5 +284,3 @@ private fun PhotoButtons(busy: Boolean, onChange: () -> Unit, hasPicture: Boolea
         if (hasPicture) TextButton(onRemove, enabled = !busy) { Text(stringResource(Res.string.profile_remove_photo)) }
     }
 }
-
-private val WideFrom = 600.dp
