@@ -29,6 +29,8 @@ import com.sumizuri.app.core.log.CrashReport
 import com.sumizuri.app.core.log.FileLogSink
 import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.db.databaseBuilder
+import com.sumizuri.app.data.homeserver.HomePairing
+import com.sumizuri.app.data.homeserver.homeHostOf
 import com.sumizuri.app.data.profile.ProfileHost
 import com.sumizuri.app.data.profile.ProfileRegistry
 import com.sumizuri.app.data.share.Incoming
@@ -191,6 +193,11 @@ fun main(args: Array<String>) {
             LaunchedEffect(forward) { if (forward > 0) toFront(window, state) }
             LaunchedEffect(window) { DesktopFront.bring = { toFront(window, state) } }
             LaunchedEffect(Unit) { StartColor.keep(folder) }
+            // Suki: a computer that phones are linked with at home is their server again as soon as the app opens.
+            LaunchedEffect(profiles) {
+                val home = folder.absolutePath.toPath()
+                homeHostOf(home)?.let { HomePairing(home, profiles.syncAccounts, it).resume() }
+            }
             // A window put away, or left in the back for a while, gives back the memory it can.
             TrimWhenAway(window, state)
             val maximized = state.placement == WindowPlacement.Maximized

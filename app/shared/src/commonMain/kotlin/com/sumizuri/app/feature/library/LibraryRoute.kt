@@ -14,7 +14,7 @@ import com.sumizuri.app.data.model.library.LibrarySection
 import kotlinx.coroutines.launch
 
 @Composable
-fun LibraryRoute(kind: Kind?, onOpenTitle: (Long) -> Unit, onOpenChapter: (Long) -> Unit, onOpenShelves: () -> Unit, onMove: (Long) -> Unit, onMigrate: (List<Long>) -> Unit, onSeeAll: (LibrarySection) -> Unit, onOpenMissing: () -> Unit, onOpenDownloads: () -> Unit, onSearchSources: (String) -> Unit, showLive: Boolean = false, onOpenLive: () -> Unit = {}, onPlayLive: (String, String) -> Unit = { _, _ -> }, onOpenPreview: (InstalledSource, SourceEntry) -> Unit = { _, _ -> }) {
+fun LibraryRoute(kind: Kind?, onOpenTitle: (Long) -> Unit, onOpenChapter: (Long) -> Unit, onOpenShelves: () -> Unit, onMove: (Long) -> Unit, onMigrate: (List<Long>) -> Unit, onSeeAll: (LibrarySection) -> Unit, onOpenMissing: () -> Unit, onOpenDownloads: () -> Unit, onSearchSources: (String) -> Unit, showLive: Boolean = false, onOpenLive: () -> Unit = {}, onPlayLive: (String, String) -> Unit = { _, _ -> }, onOpenPreview: (InstalledSource, SourceEntry) -> Unit = { _, _ -> }, onOpenSync: () -> Unit = {}) {
     val container = LocalAppContainer.current
     // Each tab of a split library has a model of its own, so the kinds keep their own place.
     val viewModel = viewModel(key = "library-" + (kind?.name ?: "all")) {
@@ -22,7 +22,7 @@ fun LibraryRoute(kind: Kind?, onOpenTitle: (Long) -> Unit, onOpenChapter: (Long)
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val calls = remember(viewModel, onOpenTitle, onOpenChapter, onOpenShelves, onMove, onMigrate, onSeeAll, onOpenMissing, onOpenDownloads, onSearchSources, showLive, onOpenLive, onPlayLive, onOpenPreview) {
+    val calls = remember(viewModel, onOpenTitle, onOpenChapter, onOpenShelves, onMove, onMigrate, onSeeAll, onOpenMissing, onOpenDownloads, onSearchSources, showLive, onOpenLive, onPlayLive, onOpenPreview, onOpenSync) {
         LibraryCalls(
             onQuery = viewModel::onQuery,
             onKind = viewModel::onKind,
@@ -59,6 +59,8 @@ fun LibraryRoute(kind: Kind?, onOpenTitle: (Long) -> Unit, onOpenChapter: (Long)
                 // A title that is saved already opens as the saved title.
                 scope.launch { container.library.savedId(source.id, entry)?.let(onOpenTitle) ?: onOpenPreview(source, entry) }
             },
+            // Suki: the button that opens the QR code of the home computer.
+            onOpenSync = onOpenSync,
         )
     }
     // Suki: the library as one tab has the single bar of kinds and shelves, with Live.

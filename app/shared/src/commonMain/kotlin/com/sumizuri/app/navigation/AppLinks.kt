@@ -71,6 +71,9 @@ object AppLinks {
             // Suki: a title someone shared, from any copy of the app.
             "entry" -> SukiLinks.open(url)
 
+            // Suki: the code a home computer shows to link a phone to it, which asks before it does anything. A TV shows a pair link of its own.
+            "homepair" -> SukiLinks.openHomePair(link)
+
             // A tracker opens the app again after the person allowed it there, with a token behind the # of the link or a code in its query.
             "track" -> {
                 val fragment = parseQueryString(url.fragment)

@@ -47,6 +47,8 @@
                 <data android:scheme="sumizuri" android:host="pair" />
                 <!-- The code another device shows for nearby sync, which the camera opens here to pair with it. -->
                 <data android:scheme="sumizuri" android:host="nearby" />
+                <!-- Suki: the code a home computer shows to link this phone to it, which asks before it links. -->
+                <data android:scheme="sumizuri" android:host="homepair" />
                 <!-- Suki: a title someone shared, which opens on its source. -->
                 <data android:scheme="sumizuri" android:host="entry" />
             </intent-filter>

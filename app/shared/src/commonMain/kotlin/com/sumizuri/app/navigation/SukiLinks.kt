@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sumizuri.app.data.AppContainer
+import com.sumizuri.app.feature.settings.SettingsTarget
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.source.repo.originId
@@ -30,6 +31,20 @@ object SukiLinks {
 
     fun entryTaken() {
         entry.value = null
+    }
+
+    private val homePairing = MutableStateFlow<String?>(null)
+
+    // A sumizuri://homepair code to link with a home computer, until the person said yes or no. It holds a secret, so it is never logged.
+    val homePair: StateFlow<String?> = homePairing
+
+    fun openHomePair(link: String): Boolean {
+        homePairing.value = link.trim()
+        return true
+    }
+
+    fun homePairTaken() {
+        homePairing.value = null
     }
 
     // Reads a sumizuri://entry link. Gives false when it lacks the source or the address. A link made before may name the source with the code of its repo after it, which is dropped.
@@ -78,7 +93,7 @@ internal fun sameRepo(a: String?, b: String?): Boolean = a != null && b != null 
 
 private fun String.repoKey(): String = trimEnd('/').removeSuffix("/versioning.json").trimEnd('/')
 
-// Suki: a shared title opens in a card first, with where it comes from and one button: open it, or install its source from the repo of the link. The preview it opens shows the saved page in its place when the title is saved.
+// Suki: a pairing link of the home computer opens the sync page. A shared title opens in a card first, with where it comes from and one button: open it, or install its source from the repo of the link. The preview it opens shows the saved page in its place when the title is saved.
 @Composable
 internal fun SukiLinkEffects(place: NavigationState, navigation: NavigationViewModel, container: AppContainer) {
     val linked by SukiLinks.openEntry.collectAsStateWithLifecycle()
@@ -88,6 +103,12 @@ internal fun SukiLinkEffects(place: NavigationState, navigation: NavigationViewM
         if (!place.restored) return@LaunchedEffect
         SukiLinks.entryTaken()
         shown = link
+    }
+    // A pairing link from the home computer opens the sync settings, which read it and ask before joining.
+    val linkedPair by SukiLinks.homePair.collectAsStateWithLifecycle()
+    LaunchedEffect(linkedPair, place.restored) {
+        val syncPage = Page.SettingsPage(SettingsTarget.Sync)
+        if (linkedPair != null && place.restored && place.top != syncPage) navigation.push(syncPage)
     }
     shown?.let { link ->
         SukiEntryCard(

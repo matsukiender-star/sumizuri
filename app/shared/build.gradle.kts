@@ -67,6 +67,8 @@ kotlin {
     sourceSets {
         getByName("jvmSharedMain").dependencies {
             implementation(libs.jsch)
+            // Suki: the client pinned to the certificate of a home computer, paired by its QR code.
+            implementation(libs.ktor.client.okhttp)
             implementation(libs.zxing)
             implementation(libs.jxlatte)
         }

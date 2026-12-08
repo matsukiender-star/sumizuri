@@ -52,6 +52,8 @@ internal class LibraryCalls(
     val onPlayLive: (playlistId: String, channelId: String) -> Unit = { _, _ -> },
     // Suki: opens a title of the row For you, the saved one when it is in the library.
     val onOpenPick: (InstalledSource, SourceEntry) -> Unit = { _, _ -> },
+    // Suki: opens syncing with the QR code of the home computer ready to scan, from the button at the top of the library.
+    val onOpenSync: () -> Unit = {},
 ) {
     // Opens one shelf, or all the titles for null.
     fun onShelf(id: Long?) = onSelectShelf(id)

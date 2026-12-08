@@ -4,6 +4,7 @@ import com.sumizuri.app.data.account.SyncAccount
 import com.sumizuri.app.data.account.SyncAccountStore
 import com.sumizuri.app.data.account.SyncClient
 import com.sumizuri.app.data.account.thisDevice
+import com.sumizuri.app.data.homeserver.joinHome
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.data.settings.SettingsRepository
 import com.sumizuri.app.data.sources.RepoRepository
@@ -70,7 +71,14 @@ suspend fun applyPair(pack: PairPackage, place: PairPlace): PairResult {
             }
         }
     }
-    val syncedAs = pack.sync?.takeIf { place.accounts.account.value == null }?.let { sync ->
+    // Suki: a code of the phone's home computer joins it in place of a sign in.
+    val homeAs = pack.home?.takeIf { place.accounts.account.value == null }?.let { home ->
+        runCatching { joinHome(home, pack.homeLibraryId, place) }.getOrElse {
+            problems += it.message ?: "home"
+            null
+        }
+    }
+    val syncedAs = homeAs ?: pack.sync?.takeIf { place.accounts.account.value == null }?.let { sync ->
         runCatching { signIn(sync, place) }.getOrElse {
             problems += it.message ?: sync.server
             null

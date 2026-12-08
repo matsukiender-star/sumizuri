@@ -19,6 +19,9 @@ import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.feature.settings.SettingsTarget
 import com.sumizuri.app.feature.sync.home.SyncHomeView
 import com.sumizuri.app.feature.sync.home.SyncPageWidth
+import com.sumizuri.app.feature.sync.pair.PairJoinDialog
+import com.sumizuri.app.feature.sync.pair.PairModel
+import com.sumizuri.app.feature.sync.pair.PairPhoneSection
 import com.sumizuri.app.feature.sync.signin.AccountChoice
 import com.sumizuri.app.feature.sync.signin.AddressSection
 import com.sumizuri.app.feature.sync.signin.ChooseProfileSection
@@ -35,6 +38,7 @@ import com.sumizuri.app.feature.sync.signin.SyncStep
 import com.sumizuri.app.feature.sync.signin.SyncViewModel
 import com.sumizuri.app.feature.sync.signin.WelcomeCard
 import com.sumizuri.app.feature.sync.signin.setupStep
+import com.sumizuri.app.navigation.AppLinks
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.nearby_from_sync
 import com.sumizuri.app.shared.resources.nearby_from_sync_hint
@@ -58,6 +62,9 @@ fun SyncRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
     val askHomeNetwork = rememberLocalNetworkAccess()
     val homeServer = connected?.account?.server?.takeIf(::leadsHome)
     LaunchedEffect(homeServer) { if (homeServer != null) askHomeNetwork {} }
+    // Suki: linking a phone with a computer at home by a QR code, kept apart from Akari's nearby sync, which needs no server.
+    val pair = viewModel { PairModel(profiles, container.settings, container.librarySync) }
+    PairJoinDialog(pair)
     SettingsPageFrame(
         Res.string.sync_title,
         onBack,
@@ -69,8 +76,11 @@ fun SyncRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
             if (now == SetupStep.Server) WelcomeCard()
             StepBar(now)
         }
+        // Suki: the QR code of the home computer, or how to show it, before a server is typed and once sync is going. A sumizuri link pasted as the address opens as a link, such as the homepair one.
+        if (ui.step == SyncStep.Address || connected != null) PairPhoneSection(pair)
         when (val step = ui.step) {
             SyncStep.Address -> AddressSection(ui.busy) { typed ->
+                if (AppLinks.open(typed)) return@AddressSection
                 if (leadsHome(typed)) askHomeNetwork { model.connect(typed) } else model.connect(typed)
             }
 

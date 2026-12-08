@@ -12,6 +12,7 @@ import com.sumizuri.app.feature.library.LibraryRoute
 import com.sumizuri.app.feature.live.LiveRoute
 import com.sumizuri.app.feature.profile.ProfileRoute
 import com.sumizuri.app.feature.settings.SettingsTarget
+import com.sumizuri.app.feature.sync.pair.PairRequest
 import com.sumizuri.app.feature.tv.browse.TvBrowseRoute
 import com.sumizuri.app.feature.tv.feed.TvHistoryRoute
 import com.sumizuri.app.feature.tv.feed.TvUpdatesRoute
@@ -153,6 +154,11 @@ private fun LibraryTab(kind: Kind?, tabs: List<Destination>, navigation: Navigat
         onOpenLive = { navigation.select(Destination.Live) },
         onPlayLive = { list, channel -> navigation.push(Page.LivePlayer(list, channel)) },
         onOpenPreview = { source, entry -> navigation.push(Page.Preview(source, entry)) },
+        // Suki: the sync button of the library opens the sync page with the QR code of the home computer showing.
+        onOpenSync = {
+            PairRequest.ask()
+            navigation.push(Page.SettingsPage(SettingsTarget.Sync))
+        },
         onOpenDownloads = { navigation.push(Page.SettingsPage(SettingsTarget.Downloads)) },
         onSearchSources = { navigation.push(Page.GlobalSearch(it)) },
     )
