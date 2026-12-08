@@ -68,6 +68,7 @@ kotlin {
         getByName("jvmSharedMain").dependencies {
             implementation(libs.jsch)
             implementation(libs.zxing)
+            implementation(libs.jxlatte)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
