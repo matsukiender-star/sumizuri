@@ -1,5 +1,6 @@
 package com.sumizuri.app
 
+import com.sumizuri.app.data.library.UpdatesSeen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.animation.core.tween
@@ -203,7 +204,8 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
     val profileState by LocalProfiles.current.state.collectAsStateWithLifecycle()
     val navAvatar = profileState.active.let { NavAvatar(it.name, it.avatar) }
     // The count of new chapters that are not read, on the tab of the updates.
-    val unreadCount by remember(container) { if (isTvDevice()) container.library.unreadVideoUpdateCount else container.library.unreadUpdateCount }.collectAsStateWithLifecycle(0)
+    // Suki: the badge counts only the updates out since the person marked them seen.
+    val unreadCount by remember(container) { UpdatesSeen(container.database).count(if (isTvDevice()) Kind.Anime else null) }.collectAsStateWithLifecycle(0)
     val badges = mapOf(Destination.Updates to unreadCount)
     val language by settings.language.collectAsStateWithLifecycle()
     // The words are read again from the language the person chose, so the screens below are built again when it changes.
