@@ -23,7 +23,13 @@ private val CoverWidth = 112.dp
 
 // The top of the phone page when the cover stands small beside the name: the cover with its shadow on the left, where the cover of the library lands, and the name, the author, the facts and the source on its right. A tap on either opens the cover in full.
 @Composable
-internal fun PhoneBesideHeader(state: TitleState, title: Title, onPreview: () -> Unit) {
+// Suki: the button beside the name that looks in other sources.
+internal fun PhoneBesideHeader(
+    state: TitleState,
+    title: Title,
+    onPreview: () -> Unit,
+    onOtherSources: (() -> Unit)? = null,
+) {
     Row(
         Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -37,6 +43,14 @@ internal fun PhoneBesideHeader(state: TitleState, title: Title, onPreview: () ->
                 .shadow(10.dp, MaterialTheme.shapes.small)
                 .clickable(onClick = onPreview),
         )
-        TitleHeading(state, title, wide = false, modifier = Modifier.weight(1f), onClick = onPreview, beside = true)
+        TitleHeading(
+            state,
+            title,
+            wide = false,
+            modifier = Modifier.weight(1f),
+            onClick = onPreview,
+            beside = true,
+            onOtherSources = onOtherSources,
+        )
     }
 }

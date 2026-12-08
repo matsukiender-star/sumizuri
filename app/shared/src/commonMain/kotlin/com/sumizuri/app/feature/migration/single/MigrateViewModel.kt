@@ -73,6 +73,11 @@ class MigrateViewModel(
                 )
             }
             if (title != null) restart(0)
+            // Suki: the other names come after, so the search does not wait for AniList.
+            if (title != null) {
+                val names = otherNamesOf(title.name, title.kind)
+                mutableState.update { it.copy(names = names) }
+            }
         }
     }
 

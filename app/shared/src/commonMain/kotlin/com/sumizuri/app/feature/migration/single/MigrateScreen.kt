@@ -1,7 +1,11 @@
 package com.sumizuri.app.feature.migration.single
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -9,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -83,16 +88,14 @@ fun MigrateScreen(
             )
         }) {
             // How close each result is to the name of the title, with the results of each source in that order and the sources by their best.
-            val name = title?.name.orEmpty()
+            // Suki: or to the words searched, such as another name of the title, whichever is closer.
+            val names = listOf(title?.name.orEmpty(), state.query).filter { it.isNotBlank() }.distinct()
             val ranked = state.results
                 .map { result ->
                     result to
                         result.entries
-                            .map {
-                                it to MatchScoring.titleSimilarity(
-                                    name,
-                                    it.title,
-                                )
+                            .map { entry ->
+                                entry to (names.maxOfOrNull { MatchScoring.titleSimilarity(it, entry.title) } ?: 0.0)
                             }.sortedByDescending { it.second }
                 }.sortedByDescending { (_, entries) -> entries.firstOrNull()?.second ?: -1.0 }
             PageList(Modifier.fillMaxSize()) {
@@ -115,6 +118,8 @@ fun MigrateScreen(
                             historyPlace = "migrate",
                         )
                     }
+                    // Suki: the other names of the title, one tap searches with that one.
+                    if (state.names.isNotEmpty()) item { OtherNameChips(state.names, onQuery) }
                     item {
                         if (choosing) {
                             Column {
@@ -211,4 +216,27 @@ private fun SameNameMark() {
         fontWeight = FontWeight.SemiBold,
         color = colors.primary,
     )
+}
+
+// Suki: the other names of the title as small tags that wrap, like the genres of a title.
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OtherNameChips(names: List<String>, onQuery: (String) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (name in names) {
+            Surface(
+                onClick = { onQuery(name) },
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Text(
+                    name,
+                    Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
 }

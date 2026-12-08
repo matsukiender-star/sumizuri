@@ -73,6 +73,9 @@ class SyncViewModel(
                     mutable.value.step is SyncStep.Connected
                 ) {
                     mutable.value = SyncUi(SyncStep.Address)
+                } else if (account != null && mutable.value.step == SyncStep.Address) {
+                    // Suki: pairing with the home computer by its code takes the page to the account.
+                    mutable.value = SyncUi(SyncStep.Connected(account))
                 }
             }
         }

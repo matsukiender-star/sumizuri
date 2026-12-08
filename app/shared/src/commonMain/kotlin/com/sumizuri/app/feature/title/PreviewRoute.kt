@@ -8,6 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.feature.comments.CommentsTarget
+import com.sumizuri.app.navigation.SukiLinks
 import com.sumizuri.app.source.model.SourceCatalog
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
@@ -47,6 +48,7 @@ fun PreviewRoute(
             onRefresh = viewModel::onRefresh,
             onSolve = viewModel::onSolve,
             onMigrate = {},
+            shareLink = { SukiLinks.entryLink(source, entry.url, entry.title) },
             onEnableSource = {},
             onToggleSort = viewModel::onToggleSort,
             onToggleGrid = viewModel::onToggleGrid,

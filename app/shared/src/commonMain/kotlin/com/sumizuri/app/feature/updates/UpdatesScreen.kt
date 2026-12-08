@@ -50,7 +50,12 @@ private enum class Window { None, Display, Failures, Upcoming }
 // The updates page as in the Flutter app. A bar on top, then the note about titles that could not be checked, the kinds and the shelves as tabs, and the new chapters that are not read, under a heading for each day. A list keeps a readable column with what comes next beside it when there is room, and a grid uses the whole width. Pulling the page down checks the library for new chapters, and a sideways swipe changes the shelf unless a swipe is set to mark a row read.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun UpdatesScreen(state: UpdatesState, calls: UpdatesCalls) {
+internal fun UpdatesScreen(
+    state: UpdatesState,
+    calls: UpdatesCalls,
+    unseen: Boolean = false,
+    onMarkSeen: () -> Unit = {},
+) {
     var window by remember { mutableStateOf(Window.None) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -128,9 +133,21 @@ internal fun UpdatesScreen(state: UpdatesState, calls: UpdatesCalls) {
                                 )
                             }
                         }
-                        for ((heading, group) in groupByHeading(state.items, grid, state.now)) {
+                        for ((index, day) in groupByHeading(state.items, grid, state.now).withIndex()) {
+                            val (heading, group) = day
                             // Every style can mark a whole day or week read from its heading.
-                            feedHeading(heading, group, !grid) { markRead(group) }
+                            // Suki: while there are updates not seen, the newest heading marks them seen first, which clears the badge and leaves the chapters unread. A second press marks that day read.
+                            feedHeading(
+                                heading,
+                                group,
+                                !grid,
+                                onMarkAllRead = if (index == 0 && unseen) {
+                                    onMarkSeen
+                                } else {
+                                    { markRead(group) }
+                                },
+                                seen = index == 0 && unseen,
+                            )
                             feed(
                                 group,
                                 prefs.style,

@@ -146,6 +146,29 @@ actual fun ComponentRegistry.Builder.addSharpDecoder() {
     add(SharpDecoder.Factory())
 }
 
+// Suki: pictures in JPEG XL, which some sources serve.
+actual fun ComponentRegistry.Builder.addJxlDecoder() {
+    add(
+        JxlDecoder.Factory { width, height, argb ->
+            val bytes = ByteArray(argb.size * 4)
+            for (i in argb.indices) {
+                val p = argb[i]
+                bytes[i * 4] = (p shr 16).toByte()
+                bytes[i * 4 + 1] = (p shr 8).toByte()
+                bytes[i * 4 + 2] = p.toByte()
+                bytes[i * 4 + 3] = (p ushr 24).toByte()
+            }
+            val info = ImageInfo(width, height, org.jetbrains.skia.ColorType.RGBA_8888, ColorAlphaType.UNPREMUL)
+            Bitmap()
+                .apply {
+                    allocPixels(info)
+                    installPixels(info, bytes, width * 4)
+                    setImmutable()
+                }.asImage()
+        },
+    )
+}
+
 // The slices share the pixels of the whole picture, which is made fixed so no slice copies them, and the picture itself is let go of at once. Before, each slice was copied twice and the whole picture waited for the collector, which kept about three times each page in memory.
 actual fun Image.sliceTall(maxHeight: Int, scramble: Descramble?): List<ImageBitmap> {
     val decoded = toBitmap()

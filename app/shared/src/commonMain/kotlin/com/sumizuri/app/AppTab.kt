@@ -9,8 +9,10 @@ import com.sumizuri.app.data.model.library.LibrarySection
 import com.sumizuri.app.feature.browse.discover.DiscoverRoute
 import com.sumizuri.app.feature.history.HistoryRoute
 import com.sumizuri.app.feature.library.LibraryRoute
+import com.sumizuri.app.feature.live.LiveRoute
 import com.sumizuri.app.feature.profile.ProfileRoute
 import com.sumizuri.app.feature.settings.SettingsTarget
+import com.sumizuri.app.feature.sync.pair.PairRequest
 import com.sumizuri.app.feature.tv.browse.TvBrowseRoute
 import com.sumizuri.app.feature.tv.feed.TvHistoryRoute
 import com.sumizuri.app.feature.tv.feed.TvUpdatesRoute
@@ -104,6 +106,11 @@ internal fun AppTab(tab: Destination, tabs: List<Destination>, navigation: Navig
             )
         }
 
+        // Suki: the channels of IPTV playlists.
+        Destination.Live -> LiveRoute(
+            onPlay = { playlistId, channelId -> navigation.push(Page.LivePlayer(playlistId, channelId)) },
+        )
+
         // A page the person added as a tab is drawn as it is, without the back arrow it has when opened over another page.
         else -> tab.page()?.let { page ->
             CompositionLocalProvider(
@@ -142,6 +149,16 @@ private fun LibraryTab(kind: Kind?, tabs: List<Destination>, navigation: Navigat
             }
         },
         onOpenMissing = { navigation.push(Page.SettingsPage(SettingsTarget.MissingSources)) },
+        // Suki: Live in the single bar and its favorite channels, and titles of the row For you.
+        showLive = Destination.Live in tabs,
+        onOpenLive = { navigation.select(Destination.Live) },
+        onPlayLive = { list, channel -> navigation.push(Page.LivePlayer(list, channel)) },
+        onOpenPreview = { source, entry -> navigation.push(Page.Preview(source, entry)) },
+        // Suki: the sync button of the library opens the sync page with the QR code of the home computer showing.
+        onOpenSync = {
+            PairRequest.ask()
+            navigation.push(Page.SettingsPage(SettingsTarget.Sync))
+        },
         onOpenDownloads = { navigation.push(Page.SettingsPage(SettingsTarget.Downloads)) },
         onSearchSources = { navigation.push(Page.GlobalSearch(it)) },
     )

@@ -105,7 +105,8 @@ internal fun PhoneTitle(
             contentPadding = titleListPadding(),
         ) {
             if (beside) {
-                item(key = "cover-side") { PhoneBesideHeader(state, title, onPreview) }
+                // Suki: the button beside the name that looks in other sources.
+                item(key = "cover-side") { PhoneBesideHeader(state, title, onPreview, calls.onMigrate) }
             } else {
                 // The cover is the background of the page, so a tap on the room where it shows opens it in full.
                 item(key = "cover-room") {
@@ -128,7 +129,15 @@ internal fun PhoneTitle(
                 // The top falls into groups with room between them: the name, the story, then the continue card with the actions close under it.
                 Column(Modifier.padding(bottom = GroupGap), verticalArrangement = Arrangement.spacedBy(GroupGap)) {
                     // The name sits over the cover, so a tap on it opens the cover in full.
-                    if (!beside) TitleHeading(state, title, wide = false, onClick = onPreview)
+                    if (!beside) {
+                        TitleHeading(
+                            state,
+                            title,
+                            wide = false,
+                            onClick = onPreview,
+                            onOtherSources = calls.onMigrate,
+                        )
+                    }
                     // The story, two lines until More shows all of it.
                     if (title.summary.isNotBlank()) TitleSummary(title.summary, lines = 2, overCover = true)
                     if (state.cast.isNotEmpty()) CastRow(state.cast, title.sourceId, calls.onOpenPerson, edge = true)

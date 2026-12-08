@@ -7,6 +7,8 @@ import com.sumizuri.app.data.model.controls.ScrollSteps
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.long_tap_menu
 import com.sumizuri.app.shared.resources.long_tap_menu_hint
+import com.sumizuri.app.shared.resources.mouse_taps
+import com.sumizuri.app.shared.resources.mouse_taps_hint
 import com.sumizuri.app.shared.resources.scroll_arrow
 import com.sumizuri.app.shared.resources.scroll_page
 import com.sumizuri.app.shared.resources.scroll_steps_title
@@ -41,6 +43,14 @@ internal fun ReaderKeyOptions(reader: ReaderControls, onReader: ((ReaderControls
         }
     }
     SettingsSection {
+        // Suki: a click of the mouse can be kept from turning the page, as a computer has it by default.
+        padded {
+            SwitchSetting(Res.string.mouse_taps, reader.mouseTaps, { on ->
+                onReader {
+                    it.withMouseTaps(on)
+                }
+            }, Res.string.mouse_taps_hint)
+        }
         padded {
             SwitchSetting(Res.string.long_tap_menu, reader.longTapMenu, { on ->
                 onReader {
