@@ -44,4 +44,8 @@ internal class PickerCalls(
     val onAudio: (String) -> Unit,
     val onFit: () -> Unit,
     val onToggleLog: () -> Unit,
+    // Makes subtitles in the language of the app from those of the source, when there are some to make.
+    // Suki: subtitles translated into the language of the app.
+    val onTranslateSubtitles: (() -> Unit)? = null,
+    val translateLanguage: String = "",
 )
