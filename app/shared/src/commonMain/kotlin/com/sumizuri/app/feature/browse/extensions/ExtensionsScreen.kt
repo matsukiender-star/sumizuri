@@ -178,6 +178,20 @@ internal fun ReposScreen(
                     )
                 }
             }
+            // Suki: by folder, the repos keep a panel of their own, with the way to get more sources from each.
+            if (folders.on && words.isEmpty() && !picking && shelves.any { it.repo != null }) {
+                item(key = "repos") {
+                    Panel(Modifier.animateItem()) {
+                        for (shelf in shelves) {
+                            if (shelf.repo !=
+                                null
+                            ) {
+                                ShelfHead(shelf, state.repos.size > 1, calls, pick)
+                            }
+                        }
+                    }
+                }
+            }
             if (folders.on) folderShelves(inFolders, words.isNotEmpty(), pinned, folders, calls, pick)
             for (shelf in shelves) {
                 // By folder, only the sources of the device keep their shelf, as they are in no folder.

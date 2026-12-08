@@ -121,7 +121,8 @@ fun ReposRoute(
     }
     ReposScreen(state, installed, pinned, missing, linking, calls, folders)
     state.adding?.let {
-        AddRepoDialog(it, viewModel::onAddress, viewModel::onAddConfirm, viewModel::onAddDismiss)
+        // Suki: a repo just added opens its catalog.
+        AddRepoDialog(it, viewModel::onAddress, { viewModel.onAddConfirm(onOpenRepo) }, viewModel::onAddDismiss)
     }
     state.removing?.let { RemoveRepoDialog(it, viewModel::onRemoveConfirm, viewModel::onRemoveDismiss) }
     state.importing?.let {
