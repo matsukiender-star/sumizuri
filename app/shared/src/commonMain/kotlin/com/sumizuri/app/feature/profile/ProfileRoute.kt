@@ -49,6 +49,9 @@ fun ProfileRoute(
                 onCreate = viewModel::onCreate,
                 onSave = viewModel::onSave,
                 onDelete = viewModel::onDelete,
+                // Suki: the trash of profiles, kept 15 days.
+                onRestore = viewModel::onRestore,
+                onDeleteNow = viewModel::onDeleteNow,
                 onLayouts = onLayouts,
                 onArrange = onArrange,
             )

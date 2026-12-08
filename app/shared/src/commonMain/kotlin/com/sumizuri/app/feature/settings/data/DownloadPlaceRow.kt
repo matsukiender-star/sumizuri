@@ -53,7 +53,7 @@ internal fun DownloadPlaceRow(cards: List<Path>?) {
     fun change(to: Path?) {
         if (moving != null || to == chosen) return
         val registry = profiles.registry
-        val all = registry.state.value.profiles
+        val all = registry.state.value.let { it.profiles + it.trash }
         moving = 0 to 0
         problem = null
         scope.launch {

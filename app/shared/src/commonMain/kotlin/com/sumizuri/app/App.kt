@@ -1,5 +1,6 @@
 package com.sumizuri.app
 
+import com.sumizuri.app.feature.profile.StartupProfileGate
 import com.sumizuri.app.data.library.UpdatesSeen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.layout.onSizeChanged
@@ -142,6 +143,8 @@ private const val DoubleTapMs = 400L
 @Composable
 fun App(profiles: ProfileHost, requestedTab: Destination? = null, onTabOpened: () -> Unit = {}, windowBar: (@Composable () -> Unit)? = null) {
     val container by profiles.container.collectAsStateWithLifecycle()
+    // Suki: "Who's watching?" at the start when there are two profiles or more, in place of the app.
+    if (StartupProfileGate(profiles, container, windowBar)) return
     // Each profile has its own screens, so a switch starts them again from nothing, with a place of their own to keep their view models in.
     val owner = remember(container) { ProfileStoreOwner() }
     DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
