@@ -148,6 +148,11 @@ private fun LibraryTab(kind: Kind?, tabs: List<Destination>, navigation: Navigat
             }
         },
         onOpenMissing = { navigation.push(Page.SettingsPage(SettingsTarget.MissingSources)) },
+        // Suki: Live in the single bar and its favorite channels, and titles of the row For you.
+        showLive = Destination.Live in tabs,
+        onOpenLive = { navigation.select(Destination.Live) },
+        onPlayLive = { list, channel -> navigation.push(Page.LivePlayer(list, channel)) },
+        onOpenPreview = { source, entry -> navigation.push(Page.Preview(source, entry)) },
         onOpenDownloads = { navigation.push(Page.SettingsPage(SettingsTarget.Downloads)) },
         onSearchSources = { navigation.push(Page.GlobalSearch(it)) },
     )

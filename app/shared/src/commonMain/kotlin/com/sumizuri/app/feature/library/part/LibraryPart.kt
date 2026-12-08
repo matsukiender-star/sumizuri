@@ -41,6 +41,7 @@ import com.sumizuri.app.shared.resources.display_see_all
 import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.kit.card.AppSectionLabel
 import com.sumizuri.app.ui.kit.cover.CoverArt
+import com.sumizuri.app.ui.kit.scroll.ArrowLazyRow
 import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
 import com.sumizuri.app.ui.motion.entrance
 import com.sumizuri.app.ui.motion.feedbackScale
@@ -102,7 +103,8 @@ private fun LibraryPart(
         when (style) {
             ShelfStyle.Row -> {
                 val row = rememberLazyListState()
-                LazyRow(
+                // Suki: arrows at the ends for a mouse.
+                ArrowLazyRow(
                     Modifier.mouseDragScroll(row, horizontal = true),
                     state = row,
                     contentPadding = PaddingValues(0.dp),
@@ -125,7 +127,8 @@ private fun LibraryPart(
 
             ShelfStyle.Pages -> {
                 val row = rememberLazyListState()
-                LazyRow(
+                // Suki: arrows at the ends for a mouse.
+                ArrowLazyRow(
                     Modifier.mouseDragScroll(row, horizontal = true),
                     state = row,
                     contentPadding = PaddingValues(0.dp),
@@ -137,7 +140,8 @@ private fun LibraryPart(
 
             ShelfStyle.Cards -> {
                 val row = rememberLazyListState()
-                LazyRow(
+                // Suki: arrows at the ends for a mouse.
+                ArrowLazyRow(
                     Modifier.mouseDragScroll(row, horizontal = true),
                     state = row,
                     contentPadding = PaddingValues(0.dp),
