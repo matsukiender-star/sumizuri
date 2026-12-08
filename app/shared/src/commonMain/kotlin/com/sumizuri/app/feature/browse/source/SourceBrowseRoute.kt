@@ -13,6 +13,7 @@ import com.sumizuri.app.feature.title.rememberDuplicateGuard
 import com.sumizuri.app.source.model.SourceCatalog
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
+import com.sumizuri.app.source.valueOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -24,6 +25,8 @@ fun SourceBrowseRoute(
     onOpenSaved: (Long) -> Unit,
     onOpenPreview: (InstalledSource, SourceEntry) -> Unit,
     onEditCode: () -> Unit,
+    // Suki: opens the page where a title is edited, for a picked cover whose picture is changed.
+    onEditTitle: (Long) -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val viewModel = viewModel(key = "browse_${source.id}_${feed?.id.orEmpty()}") {
@@ -73,6 +76,7 @@ fun SourceBrowseRoute(
             onClosePreferences = viewModel::onClosePreferences,
             onEditCode = onEditCode,
             onQuickAdd = { entry -> guard(entry.title, source.kind, -1L) { viewModel.onQuickAdd(entry) } },
+            onFetchDetails = viewModel::fetchDetails,
             onImport = viewModel::onImport,
             onStyle = { scope.launch { container.settings.setText(SettingKey.BrowseStyle, it.name) } },
             onRemove = viewModel::onRemove,
@@ -80,5 +84,11 @@ fun SourceBrowseRoute(
             onCancelRemove = viewModel::onCancelRemove,
         )
     }
-    SourceBrowseScreen(state, style, actions)
+    // Suki: covers picked with a long press, to act on them together.
+    val selection = viewModel(key = "pick_${source.id}") {
+        SourceSelectionModel({ viewModel.state.value.source }, container.library, container.categories) {
+            container.manager.open(viewModel.state.value.source).valueOrNull()
+        }
+    }
+    SourceBrowseScreen(state, style, actions, selection, onEditTitle)
 }

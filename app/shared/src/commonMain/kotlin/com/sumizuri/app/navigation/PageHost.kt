@@ -60,6 +60,8 @@ fun PageHost(page: Page, navigation: NavigationViewModel) {
                 onOpenSaved = { navigation.push(Page.Saved(it)) },
                 onOpenPreview = { source, entry -> navigation.push(Page.Preview(source, entry)) },
                 onEditCode = { navigation.push(Page.ExtensionEditor(page.source.id)) },
+                // Suki: a picked cover whose picture is changed opens the page that edits its title.
+                onEditTitle = { navigation.push(Page.EditTitle(it)) },
             )
         }
 

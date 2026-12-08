@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="suki_preview_loading">Cargando detalles…</string>
+    <string name="suki_preview_no_summary">Sin resumen disponible.</string>
+    <string name="suki_pick_add">Agregar</string>
+    <string name="suki_pick_cover">Portada</string>
+</resources>
