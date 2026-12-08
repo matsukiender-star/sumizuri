@@ -52,7 +52,8 @@ internal fun rememberSearchHistory(place: String, text: String): SearchHistoryOf
     val scope = rememberCoroutineScope()
     val recent by remember(store, place) { store.recent(place) }.collectAsState(emptyList())
     LaunchedEffect(text) {
-        if (text.isBlank()) return@LaunchedEffect
+        // Suki: a link pasted to open what it shares is not a search to keep.
+        if (text.isBlank() || "://" in text) return@LaunchedEffect
         delay(SettleMs.milliseconds)
         store.add(place, text)
     }

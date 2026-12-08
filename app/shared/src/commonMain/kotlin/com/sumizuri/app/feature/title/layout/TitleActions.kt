@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Download
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.RemoveDone
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.sumizuri.app.data.model.Title
@@ -49,13 +52,20 @@ import com.sumizuri.app.shared.resources.title_action_background
 import com.sumizuri.app.shared.resources.title_action_edit
 import com.sumizuri.app.shared.resources.title_action_move
 import com.sumizuri.app.shared.resources.title_action_web
+import com.sumizuri.app.shared.resources.title_copy_name
 import com.sumizuri.app.shared.resources.title_menu_group
+import com.sumizuri.app.shared.resources.title_share_link
+import com.sumizuri.app.shared.resources.title_share_send
 import com.sumizuri.app.shared.resources.title_view_chapters
+import com.sumizuri.app.ui.kit.input.rememberCopyText
+import com.sumizuri.app.ui.kit.input.rememberTextSharer
 import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuDivider
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
 import com.sumizuri.app.ui.kit.menu.AppMenuLabel
 import com.sumizuri.app.ui.kit.web.LocalOpenSite
+import com.sumizuri.app.ui.text.displayName
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 // The buttons at the right of the bar of a title page, the same on a phone and a computer: ask the source again, the options of the chapter list, and one menu with the things to do with all the chapters and then with the title itself. Each sits on the same round shade as the back arrow, so it reads over the cover.
@@ -70,6 +80,11 @@ internal fun RowScope.TitleBarActions(
     var options by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
     val openSite = LocalOpenSite.current
+    // Suki: the menu copies the name and a link to share the title.
+    val copy = rememberCopyText()
+    val share = rememberTextSharer()
+    val scope = rememberCoroutineScope()
+    val name = title.displayName()
     if (state.readable) {
         IconButton(calls.onRefresh, enabled = !state.loading, colors = shade) {
             Icon(Icons.Outlined.Refresh, stringResource(Res.string.refresh))
@@ -139,6 +154,24 @@ internal fun RowScope.TitleBarActions(
             if (state.preview) AppMenuLabel(stringResource(Res.string.title_menu_group))
             web?.let { address ->
                 item(stringResource(Res.string.title_action_web), Icons.Outlined.Public) { openSite(address) }
+            }
+            item(stringResource(Res.string.title_copy_name), Icons.Outlined.ContentCopy) { copy(name) }
+            // Suki: the phone sends the link with its share sheet, and a computer copies it. A title with no source to name, such as one read from a file, has no link.
+            if (state.readable) {
+                item(
+                    stringResource(
+                        if (share !=
+                            null
+                        ) {
+                            Res.string.title_share_send
+                        } else {
+                            Res.string.title_share_link
+                        },
+                    ),
+                    Icons.Outlined.Share,
+                ) {
+                    scope.launch { calls.shareLink()?.let(share ?: copy) }
+                }
             }
             item(stringResource(Res.string.list_add_to), Icons.AutoMirrored.Outlined.PlaylistAdd) { lists = true }
             // A title that cannot be reached has a button for moving it of its own.

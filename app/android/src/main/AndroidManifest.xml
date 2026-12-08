@@ -46,6 +46,8 @@
                 <data android:scheme="sumizuri" android:host="pair" />
                 <!-- The code another device shows for nearby sync, which the camera opens here to pair with it. -->
                 <data android:scheme="sumizuri" android:host="nearby" />
+                <!-- Suki: a title someone shared, which opens on its source. -->
+                <data android:scheme="sumizuri" android:host="entry" />
             </intent-filter>
             <!-- A .sumizuri file, such as a shared backup or theme, opened or shared from a file manager or a chat. Android knows no type for the ending, so other apps hand it over as any data. -->
             <intent-filter>

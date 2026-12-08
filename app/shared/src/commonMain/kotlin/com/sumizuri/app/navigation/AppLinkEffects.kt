@@ -17,6 +17,8 @@ internal fun AppLinkEffects(
     container: AppContainer,
     tabs: List<Destination>,
 ) {
+    // Suki: a title shared from another copy of the app.
+    SukiLinkEffects(place, navigation, container)
     // A link that asks to add a repo opens Browse, where the window of adding one shows it and waits for a yes.
     val linkedRepo by AppLinks.addRepo.collectAsStateWithLifecycle()
     LaunchedEffect(linkedRepo, place.restored) {

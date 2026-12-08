@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_copy_name">Copiar nombre</string>
+    <string name="title_share_link">Copiar enlace para compartir</string>
+    <string name="title_share_send">Compartir enlace</string>
+    <string name="title_other_sources">Buscar en otras fuentes</string>
+    <string name="suki_link_install_title">¿Instalar la fuente?</string>
+    <string name="suki_link_install_text">Para abrir %1$s necesitas la fuente %2$s de %3$s.</string>
+    <string name="suki_link_failed_title">No se pudo abrir el enlace</string>
+    <string name="suki_link_install_open">Instalar y abrir</string>
+    <string name="suki_link_this_title">este título</string>
+    <string name="suki_link_no_repo">Este enlace no dice de qué repo es su fuente.</string>
+    <string name="suki_link_no_source">Ese repo ya no tiene esta fuente.</string>
+</resources>

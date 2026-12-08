@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_copy_name">Copy name</string>
+    <string name="title_share_link">Copy link to share</string>
+    <string name="title_share_send">Share link</string>
+    <string name="title_other_sources">Search other sources</string>
+    <string name="suki_link_install_title">Install the source?</string>
+    <string name="suki_link_install_text">To open %1$s you need the source %2$s from %3$s.</string>
+    <string name="suki_link_failed_title">Could not open the link</string>
+    <string name="suki_link_install_open">Install and open</string>
+    <string name="suki_link_this_title">this title</string>
+    <string name="suki_link_no_repo">This link does not say which repo its source comes from.</string>
+    <string name="suki_link_no_source">That repo no longer has this source.</string>
+</resources>
