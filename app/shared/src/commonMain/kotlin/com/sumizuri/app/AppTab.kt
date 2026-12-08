@@ -9,6 +9,7 @@ import com.sumizuri.app.data.model.library.LibrarySection
 import com.sumizuri.app.feature.browse.discover.DiscoverRoute
 import com.sumizuri.app.feature.history.HistoryRoute
 import com.sumizuri.app.feature.library.LibraryRoute
+import com.sumizuri.app.feature.live.LiveRoute
 import com.sumizuri.app.feature.profile.ProfileRoute
 import com.sumizuri.app.feature.settings.SettingsTarget
 import com.sumizuri.app.feature.tv.browse.TvBrowseRoute
@@ -103,6 +104,11 @@ internal fun AppTab(tab: Destination, tabs: List<Destination>, navigation: Navig
                 onOpenTitle = { navigation.push(Page.Saved(it)) },
             )
         }
+
+        // Suki: the channels of IPTV playlists.
+        Destination.Live -> LiveRoute(
+            onPlay = { playlistId, channelId -> navigation.push(Page.LivePlayer(playlistId, channelId)) },
+        )
 
         // A page the person added as a tab is drawn as it is, without the back arrow it has when opened over another page.
         else -> tab.page()?.let { page ->

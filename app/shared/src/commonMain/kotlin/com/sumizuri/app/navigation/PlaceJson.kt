@@ -153,6 +153,10 @@ internal object PlaceJson {
                                     put("title", page.entry.title)
                                     page.entry.coverUrl?.let { put("cover", it) }
                                 }
+
+                                // Live playback is never restored on restart.
+                                // Suki: the player of the Live tab.
+                                is Page.LivePlayer -> put("type", "live_player")
                             }
                         },
                     )

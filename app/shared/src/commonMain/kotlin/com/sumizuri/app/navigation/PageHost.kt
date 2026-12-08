@@ -19,6 +19,7 @@ import com.sumizuri.app.feature.library.shelves.EditShelfRoute
 import com.sumizuri.app.feature.library.shelves.ShelvesRoute
 import com.sumizuri.app.feature.lists.ListRoute
 import com.sumizuri.app.feature.lists.ListsRoute
+import com.sumizuri.app.feature.live.LivePlayerRoute
 import com.sumizuri.app.feature.logs.LogsRoute
 import com.sumizuri.app.feature.migration.MigrationRoute
 import com.sumizuri.app.feature.migration.single.MigrateRoute
@@ -235,6 +236,8 @@ fun PageHost(page: Page, navigation: NavigationViewModel) {
                 onOpenFeed = { source, feed -> navigation.push(Page.Source(source, feed)) },
             )
         }
+
+        is Page.LivePlayer -> LivePlayerRoute(page.playlistId, page.channelId, onBack = navigation::pop)
     }
 }
 

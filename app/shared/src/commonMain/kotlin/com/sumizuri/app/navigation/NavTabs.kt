@@ -72,7 +72,8 @@ data class NavTabs(
         val KindTabs = setOf(Destination.Manga, Destination.Novels, Destination.Video)
 
         // The tabs that may be hidden. A hidden one still opens as a page from its key or from its part of the library.
-        val Hideable = setOf(Destination.Updates, Destination.History) + Extras + KindTabs
+        // Suki: the Live tab can be hidden too.
+        val Hideable = setOf(Destination.Updates, Destination.History, Destination.Live) + Extras + KindTabs
 
         // Reads a kept choice. A tab missing from the saved order, such as one added later, goes at the end, and an added page starts hidden. The tabs of the kinds go right after the library, where they take its place.
         fun of(order: String?, hidden: String?, start: String?, names: String?, icons: String?, split: String?): NavTabs {
@@ -128,6 +129,9 @@ fun Destination.page(): Page? = when (this) {
     Destination.Updates -> Page.Updates
     Destination.History -> Page.History
     Destination.Library, Destination.Manga, Destination.Novels, Destination.Video, Destination.Browse, Destination.Profile -> null
+
+    // Suki: the Live tab has its own screen.
+    Destination.Live -> null
 }
 
 // The library tab, or one of the tabs of its kinds.
