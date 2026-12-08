@@ -78,28 +78,26 @@ internal fun sameRepo(a: String?, b: String?): Boolean = a != null && b != null 
 
 private fun String.repoKey(): String = trimEnd('/').removeSuffix("/versioning.json").trimEnd('/')
 
-// Suki: a shared title opens as a preview of its source, which opens the saved page in its place when it is saved. When the source is not installed, a window offers to install it from the repo of the link.
+// Suki: a shared title opens in a card first, with where it comes from and one button: open it, or install its source from the repo of the link. The preview it opens shows the saved page in its place when the title is saved.
 @Composable
 internal fun SukiLinkEffects(place: NavigationState, navigation: NavigationViewModel, container: AppContainer) {
     val linked by SukiLinks.openEntry.collectAsStateWithLifecycle()
-    var missing by remember { mutableStateOf<EntryLink?>(null) }
+    var shown by remember { mutableStateOf<EntryLink?>(null) }
     LaunchedEffect(linked, place.restored) {
         val link = linked ?: return@LaunchedEffect
         if (!place.restored) return@LaunchedEffect
-        // Taken only once the source is found: taking it changes the key and ends this effect at its next pause, which left a pasted link unopened.
-        val source = sourceFor(container.sources.installed.first(), link)
         SukiLinks.entryTaken()
-        if (source == null) missing = link else navigation.push(Page.Preview(source, SourceEntry(link.url, link.name)))
+        shown = link
     }
-    missing?.let { link ->
-        SukiEntryInstall(
+    shown?.let { link ->
+        SukiEntryCard(
             link,
             container,
             onOpen = { source ->
-                missing = null
+                shown = null
                 navigation.push(Page.Preview(source, SourceEntry(link.url, link.name)))
             },
-            onClose = { missing = null },
+            onClose = { shown = null },
         )
     }
 }
