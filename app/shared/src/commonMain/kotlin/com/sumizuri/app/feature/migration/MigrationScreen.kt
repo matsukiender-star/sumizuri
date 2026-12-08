@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
@@ -39,6 +40,7 @@ import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableColumn
+import com.sumizuri.app.ui.kit.page.keptNavigationBars
 import com.sumizuri.app.ui.kit.step.StepTrack
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.motionMs
@@ -95,7 +97,8 @@ internal fun MigrationScreen(
                 if (showRules) {
                     MigrationRulesTab(state, session)
                 } else {
-                    Column(Modifier.fillMaxSize()) {
+                    // Suki: the bar of the steps stays above the bar of the phone.
+                    Column(Modifier.fillMaxSize().windowInsetsPadding(keptNavigationBars())) {
                         StepTrack(
                             MigrationStep.entries.map { stringResource(it.label) },
                             step.ordinal,

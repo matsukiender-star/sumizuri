@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -64,6 +65,7 @@ import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.PageList
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableWidth
+import com.sumizuri.app.ui.kit.page.keptNavigationBars
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -234,7 +236,8 @@ internal fun ReposScreen(
         }
         AnimatedVisibility(
             picking,
-            Modifier.align(Alignment.BottomCenter),
+            // Suki: the dock stays above the bar of the phone, as on Browse and the library.
+            Modifier.align(Alignment.BottomCenter).windowInsetsPadding(keptNavigationBars()),
             enter = fadeIn() + slideInVertically { it / 2 },
             exit = fadeOut() + slideOutVertically { it / 2 },
         ) {
