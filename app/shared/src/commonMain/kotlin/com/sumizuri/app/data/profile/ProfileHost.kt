@@ -5,6 +5,7 @@ import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.account.SyncAccountStore
 import com.sumizuri.app.data.nearby.NearbyHub
 import com.sumizuri.app.data.nearby.NearbyStore
+import com.sumizuri.app.data.nearby.nearbySupported
 import com.sumizuri.app.data.net.Network
 import com.sumizuri.app.data.storage.DownloadRoot
 import com.sumizuri.app.data.text.nowMillis
@@ -68,7 +69,11 @@ class ProfileHost(val registry: ProfileRegistry, private val open: (Path) -> App
     }
 
     // A container gets the sync account of the app, since one account serves every profile.
-    private fun opened(file: Path): AppContainer = open(file).also { it.librarySync.accounts = syncAccounts }
+    private fun opened(file: Path): AppContainer = open(file).also {
+        it.librarySync.accounts = syncAccounts
+        // Suki: a change also goes to the paired devices nearby, when they sync by themselves.
+        if (nearbySupported) it.syncOnChange.nearby = { if (nearby.book.value.auto) nearby.syncAll() }
+    }
 
     fun switchTo(id: Long) {
         scope.launch {

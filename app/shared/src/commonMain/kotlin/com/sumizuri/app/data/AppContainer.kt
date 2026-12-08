@@ -5,6 +5,7 @@ import androidx.room3.RoomDatabase
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.account.LibrarySyncer
 import com.sumizuri.app.data.account.SyncApply
+import com.sumizuri.app.data.account.SyncOnChange
 import com.sumizuri.app.data.account.TitleFromServer
 import com.sumizuri.app.data.appupdate.AppUpdater
 import com.sumizuri.app.data.backup.AutoBackups
@@ -195,6 +196,12 @@ class AppContainer(
             work,
             backups = autoBackups,
         )
+
+    // Suki: a change here goes to the other devices a few seconds later.
+    val syncOnChange = SyncOnChange(shared, librarySync, settings).also {
+        library.onChanged = it::changed
+        categories.onChanged = it::changed
+    }
 
     // Puts a title the server has into the library of this device, from the pages of the sync.
     val titleFromServer = TitleFromServer(database, restorer, librarySync)
