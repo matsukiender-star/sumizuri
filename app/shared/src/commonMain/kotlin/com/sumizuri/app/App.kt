@@ -353,7 +353,8 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
                                         // An offer to go on with a title that was read further on another device.
                                         val handoff by remember(container) { container.librarySync.handoff }.collectAsStateWithLifecycle()
                                         HandoffNotice(
-                                            handoff,
+                                            // Suki: not over the pages of syncing, where it only repeats what the person just did.
+                                            handoff.takeUnless { (place.top as? Page.SettingsPage)?.target.let { it == SettingsTarget.Nearby || it?.name?.startsWith("Sync") == true } },
                                             onContinue = { id ->
                                                 container.librarySync.handoff.value = null
                                                 scope.launch { navigation.push(continueChapterOf(container.library, id)?.let { Page.Reader(it) } ?: Page.Saved(id)) }

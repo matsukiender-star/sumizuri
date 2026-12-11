@@ -315,6 +315,9 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
     suspend fun nameOf(titleId: Long): String = db.titles().nameOf(titleId).orEmpty()
 
     // The cover of a title, for the notice of its new chapters.
+    // Suki: the kind of a title, so a notice can say watched for a show.
+    suspend fun kindOf(titleId: Long): Kind? = db.titles().get(titleId)?.kind?.let { code -> Kind.entries.firstOrNull { it.code == code } }
+
     suspend fun coverOf(titleId: Long): String? = db.titles().get(titleId)?.coverUrl?.takeIf { it.isNotBlank() }
 
     // The addresses of the entries of one source that are in the library.
