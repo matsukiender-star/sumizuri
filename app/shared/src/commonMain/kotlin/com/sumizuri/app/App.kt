@@ -174,6 +174,14 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
     val loader = remember(container, imageDiskMb, imageMemoryPercent) { coverImageLoader(context, container.manager.images, imageDiskMb, imageMemoryPercent).also { SingletonImageLoader.setUnsafe(it) } }
     // Suki: the covers of the library kept as files, when the setting is on.
     LaunchedEffect(container, loader) { com.sumizuri.app.ui.kit.image.LibraryCovers.keep(container, loader, context) }
+    // Suki: the ad blocker keeps its lists beside the database and follows its switch.
+    LaunchedEffect(container) {
+        com.sumizuri.app.source.browser.adblock.AdBlockSettings.folder =
+            container.databasePath.takeIf { it.isNotBlank() }?.let { okio.Path.Companion.run { it.toPath() }.parent?.toString() }
+        container.settings.flag(com.sumizuri.app.source.browser.adblock.AdBlockSettings.Key, true).collect {
+            com.sumizuri.app.source.browser.adblock.AdBlockSettings.on = it
+        }
+    }
     DisposableEffect(loader) { onDispose { loader.shutdown() } }
     val pageLoader = remember(container, imageDiskMb) { pageImageLoader(context, container.manager.images, imageDiskMb).also { PageImages.set(it) } }
     DisposableEffect(pageLoader) {

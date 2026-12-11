@@ -1,5 +1,7 @@
 package com.sumizuri.app
 
+import com.sumizuri.app.source.browser.adblock.AdBlock
+import com.sumizuri.app.source.browser.adblock.blockedAd
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.ViewGroup
@@ -31,7 +33,18 @@ class ChallengeActivity : ComponentActivity() {
         web.webViewClient = object : WebViewClient() {
             // Only Live may use plain http, so a site asking for it here gets nothing.
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                refusedPlainPage(request)
+                refusedPlainPage(request) ?: blockedAd(request, page)
+
+            // Suki: the page it is on, for the ad blocker, and the ads it hides by their look.
+            @Volatile var page: String? = null
+
+            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                page = url
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                AdBlock.hideScript(url)?.let { view.evaluateJavascript(it, null) }
+            }
         }
         setContentView(web)
         onBackPressedDispatcher.addCallback(

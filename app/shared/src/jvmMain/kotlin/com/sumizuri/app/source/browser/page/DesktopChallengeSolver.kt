@@ -20,12 +20,15 @@ import javax.swing.SwingUtilities
 // A window with the site in it, in the same browser the hidden pages use, so what the person passes there counts for them.
 class DesktopChallengeSolver(private val runtime: DesktopBrowserRuntime) : ChallengeSolver {
     override suspend fun solve(url: String) {
-        val client = runtime.client()
+        val client = runtime.client(ads = true)
         client.addLoadHandler(
             object : CefLoadHandlerAdapter() {
                 override fun onLoadStart(browser: CefBrowser, frame: CefFrame, type: CefRequest.TransitionType?) {
                     frame.guardClipboard()
                 }
+
+                // Suki: the ads the lists hide by their look.
+                override fun onLoadEnd(browser: CefBrowser, frame: CefFrame, httpStatusCode: Int) = frame.hideAds()
             },
         )
         val closed = CompletableDeferred<Unit>()

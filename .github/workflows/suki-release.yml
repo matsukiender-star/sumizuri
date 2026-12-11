@@ -116,6 +116,9 @@ jobs:
             cp "$RUNNER_TEMP/sumizuri-release.jks" "$HOME/.config/.android/debug.keystore"
             echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/sumizuri-release.jks" >> "$GITHUB_ENV"
           fi
+      # Suki: the AVIF reader of Akari and the ad blocker are built from Rust for each kind of processor, with the NDK the machine brings.
+      - name: Set up Rust for Android
+        run: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
       - name: Build Android APKs
         run: ./gradlew :app:android:assembleRelease :app:android:assembleDebug :app:tv:assembleRelease ${{ needs.start.outputs.args }}
         env:
@@ -178,6 +181,9 @@ jobs:
       # The AppImage carries its own libmpv, taken with the libraries it needs from the packages of this machine.
       - name: Set up libmpv and patchelf
         run: sudo apt-get update && sudo apt-get install -y libmpv2 patchelf
+      # Suki: the AVIF reader and the ad blocker are built from Rust.
+      - name: Set up Rust
+        run: rustup toolchain install stable --profile minimal
       - name: Build Linux packages
         run: ./gradlew :app:desktop:packageReleaseDeb :app:desktop:createReleaseDistributable ${{ needs.start.outputs.args }}
       - name: Build AppImage and name the Linux files
@@ -262,6 +268,9 @@ jobs:
           curl -sSLf -o "$RUNNER_TEMP/innosetup.exe" https://github.com/jrsoftware/issrc/releases/download/is-7_1_0/innosetup-7.1.0-x64.exe
           echo "0362a383ed217d4c4239b5933866dd96d3eb2102737da92f80f6057a4b40df2f  $RUNNER_TEMP/innosetup.exe" | sha256sum -c -
           "$RUNNER_TEMP/innosetup.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CURRENTUSER
+      # Suki: the AVIF reader and the ad blocker are built from Rust.
+      - name: Set up Rust
+        run: rustup toolchain install stable --profile minimal
       - name: Build Windows installer
         run: ./gradlew :app:desktop:packageReleaseSetup ${{ needs.start.outputs.args }}
       - name: Name the file after the version

@@ -27,6 +27,8 @@ apply(from = "signatures.gradle.kts")
 apply(from = "natives.gradle.kts")
 apply(from = "webhelper/helper.gradle.kts")
 apply(from = rootProject.file("app/avif/desktop.gradle.kts"))
+// Suki: the ad blocker, built the same way.
+apply(from = rootProject.file("app/adblock/desktop.gradle.kts"))
 apply(from = "debugjava/debug.gradle.kts")
 
 // Where the files that go with the app are put, by system, as the installers want them.

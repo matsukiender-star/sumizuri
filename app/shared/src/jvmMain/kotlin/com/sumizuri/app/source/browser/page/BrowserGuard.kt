@@ -1,5 +1,9 @@
 package com.sumizuri.app.source.browser.page
 
+import org.cef.network.CefRequest
+import org.cef.handler.CefResourceRequestHandler
+import org.cef.handler.CefResourceRequestHandlerAdapter
+import com.sumizuri.app.source.browser.adblock.AdBlock
 import dev.datlag.kcef.KCEFClient
 import org.cef.browser.CefBrowser
 import org.cef.browser.CefFrame
@@ -56,7 +60,7 @@ internal const val ClipboardGuard = """
 """
 
 // Keeps every page of the embedded browser inside it: no popup windows, no links opened in new windows, no downloads and no camera or microphone. An ad on a source page opened a window with a fake bot check before.
-internal fun KCEFClient.guard(): KCEFClient {
+internal fun KCEFClient.guard(ads: Boolean = false): KCEFClient {
     addLifeSpanHandler(
         object : CefLifeSpanHandlerAdapter() {
             override fun onBeforePopup(browser: CefBrowser?, frame: CefFrame?, url: String?, name: String?) = true
@@ -65,6 +69,17 @@ internal fun KCEFClient.guard(): KCEFClient {
     addRequestHandler(
         object : CefRequestHandlerAdapter() {
             override fun onOpenURLFromTab(browser: CefBrowser?, frame: CefFrame?, url: String?, gesture: Boolean) = true
+
+            // Suki: in a browser the person sees, the requests the ad blocker stops are cancelled. CEF takes one request handler, so it goes in this one.
+            override fun getResourceRequestHandler(
+                browser: CefBrowser?,
+                frame: CefFrame?,
+                request: CefRequest?,
+                isNavigation: Boolean,
+                isDownload: Boolean,
+                requestInitiator: String?,
+                disableDefaultHandling: BoolRef?,
+            ): CefResourceRequestHandler? = if (ads) AdBlockRequests else null
         },
     )
     // A download that is never let go on is dropped.
@@ -128,3 +143,29 @@ internal fun KCEFClient.quietDialogs(): KCEFClient {
 
 // Puts the clipboard guard in a frame as it starts, before the scripts of the page run.
 internal fun CefFrame.guardClipboard() = executeJavaScript(ClipboardGuard, url, 0)
+
+// Suki: cancels the requests of ads and trackers before they load.
+private object AdBlockRequests : CefResourceRequestHandlerAdapter() {
+    override fun onBeforeResourceLoad(browser: CefBrowser?, frame: CefFrame?, request: CefRequest?): Boolean {
+        val url = request?.url ?: return false
+        return AdBlock.blocks(url, browser?.url ?: url, typeOf(request.resourceType))
+    }
+}
+
+private fun typeOf(type: CefRequest.ResourceType?): String = when (type) {
+    CefRequest.ResourceType.RT_MAIN_FRAME -> "document"
+    CefRequest.ResourceType.RT_SUB_FRAME -> "sub_frame"
+    CefRequest.ResourceType.RT_SCRIPT -> "script"
+    CefRequest.ResourceType.RT_IMAGE, CefRequest.ResourceType.RT_FAVICON -> "image"
+    CefRequest.ResourceType.RT_STYLESHEET -> "stylesheet"
+    CefRequest.ResourceType.RT_FONT_RESOURCE -> "font"
+    CefRequest.ResourceType.RT_MEDIA -> "media"
+    CefRequest.ResourceType.RT_XHR -> "xmlhttprequest"
+    CefRequest.ResourceType.RT_PING -> "ping"
+    else -> "other"
+}
+
+// Suki: hides the ads of a page that the lists find by their look.
+internal fun CefFrame.hideAds() {
+    if (isMain) AdBlock.hideScript(url)?.let { executeJavaScript(it, url, 0) }
+}

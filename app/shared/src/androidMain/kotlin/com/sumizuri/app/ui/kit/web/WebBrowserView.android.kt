@@ -1,5 +1,7 @@
 package com.sumizuri.app.ui.kit.web
 
+import com.sumizuri.app.source.browser.adblock.AdBlock
+import com.sumizuri.app.source.browser.adblock.blockedAd
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.webkit.CookieManager
@@ -41,13 +43,15 @@ actual fun WebBrowserView(state: WebBrowserState, modifier: Modifier) {
                     override fun shouldInterceptRequest(
                         view: WebView,
                         request: WebResourceRequest,
-                    ): WebResourceResponse? = refusedPlainPage(request)
+                    ): WebResourceResponse? = refusedPlainPage(request) ?: blockedAd(request, state.url)
                     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                         state.loading = true
                         state.url = url
                     }
 
                     override fun onPageFinished(view: WebView, url: String) {
+                        // Suki: the ads the lists hide by their look.
+                        AdBlock.hideScript(url)?.let { view.evaluateJavascript(it, null) }
                         state.loading = false
                         state.url = url
                         state.canGoBack = view.canGoBack()

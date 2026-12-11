@@ -29,12 +29,13 @@ class DesktopBrowserRuntime(
     private val starter = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var starting: Deferred<String?>? = null
 
-    suspend fun client(): KCEFClient {
+    // Suki: ads asks for the ad blocker, for the browsers the person sees.
+    suspend fun client(ads: Boolean = false): KCEFClient {
         requireOpenModules()
         requireNoBuiltInBrowser()
         val start = lock.withLock { starting ?: starter.async { start() }.also { starting = it } }
         start.await()?.let { throw BrowserUnavailableException(it) }
-        return KCEF.newClientOrNull()?.guard()
+        return KCEF.newClientOrNull()?.guard(ads)
             ?: throw BrowserUnavailableException("Could not start the embedded browser.")
     }
 

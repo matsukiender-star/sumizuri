@@ -22,6 +22,7 @@ internal fun isOnShelf(shelf: Long?, entry: LibraryEntry, shelves: List<Category
         else -> shelves.firstOrNull { it.id == shelf }?.holds(entry, context) == true
     }
 
+// Suki: downloaded is the titles with chapters saved, for the filter of downloads.
 internal fun passesFilter(filter: QuickFilter, title: Title, favorites: Boolean, downloaded: Set<Long> = emptySet()): Boolean = when (filter) {
     QuickFilter.Unread -> title.unread > 0
     QuickFilter.CaughtUp -> title.unread == 0

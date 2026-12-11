@@ -8,4 +8,6 @@
     <string name="folder_look_color">Color</string>
     <string name="folder_look_icon">Ícono</string>
     <string name="folder_look_reset">Quitar apariencia</string>
+    <string name="suki_block_ads">Bloquear anuncios</string>
+    <string name="suki_block_ads_hint">En el navegador de la app y en las verificaciones de bots, con las listas de uBlock. Apágalo si algún sitio se rompe.</string>
 </resources>
