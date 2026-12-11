@@ -1,5 +1,14 @@
 package com.sumizuri.app.feature.title.layout
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import com.sumizuri.app.feature.browse.manage.onRightClick
+import com.sumizuri.app.feature.title.CoverMenu
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -35,14 +44,20 @@ internal fun PhoneBesideHeader(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        CoverArt(
-            title,
-            Modifier
-                .width(CoverWidth)
-                .coverFlightTo(title.id)
-                .shadow(10.dp, MaterialTheme.shapes.small)
-                .clickable(onClick = onPreview),
-        )
+        // Suki: a right click or a long press on the cover opens its menu.
+        var coverMenu by remember { mutableStateOf(false) }
+        Box {
+            CoverArt(
+                title,
+                Modifier
+                    .width(CoverWidth)
+                    .coverFlightTo(title.id)
+                    .shadow(10.dp, MaterialTheme.shapes.small)
+                    .onRightClick { coverMenu = true }
+                    .combinedClickable(onLongClick = { coverMenu = true }, onClick = onPreview),
+            )
+            CoverMenu(title, coverMenu, { coverMenu = false })
+        }
         TitleHeading(
             state,
             title,

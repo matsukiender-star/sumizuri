@@ -12,4 +12,6 @@
     <string name="suki_link_open">Abrir</string>
     <string name="suki_link_searching">Buscando su fuente…</string>
     <string name="suki_link_from">De %1$s</string>
+    <string name="suki_cover_change">Cambiar portada</string>
+    <string name="suki_cover_restore">Restaurar la portada original</string>
 </resources>

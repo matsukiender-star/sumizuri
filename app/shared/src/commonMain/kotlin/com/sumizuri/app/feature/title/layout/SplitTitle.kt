@@ -1,5 +1,8 @@
 package com.sumizuri.app.feature.title.layout
 
+import androidx.compose.runtime.mutableStateOf
+import com.sumizuri.app.feature.browse.manage.onRightClick
+import com.sumizuri.app.feature.title.CoverMenu
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -94,6 +97,8 @@ internal fun SplitTitle(
         val art = (maxHeight * aspect).coerceIn(ArtMin, maxOf(ArtMin, maxWidth * ArtMostShare))
         // The words begin where the cover melts, or further left on a narrow window, so the column keeps its least width.
         val textStart = minOf(art * (1f - OverCover), (maxWidth - TextMin).coerceAtLeast(0.dp))
+        var coverMenu by remember { mutableStateOf(false) }
+        CoverMenu(title, coverMenu, { coverMenu = false })
         SplitArt(
             title,
             state.focus,
@@ -104,7 +109,8 @@ internal fun SplitTitle(
                 aspect = it
                 title.coverUrl?.let { url -> KnownAspects[url] = it }
             },
-            Modifier.fillMaxSize().graphicsLayer {
+            // Suki: a right click on the cover opens its menu.
+            Modifier.fillMaxSize().onRightClick { coverMenu = true }.graphicsLayer {
                 // The art settles from a little bigger as the page comes, which fades in by the motion of pages.
                 scaleX = 1f + ArtZoom * (1f - fade.value)
                 scaleY = scaleX

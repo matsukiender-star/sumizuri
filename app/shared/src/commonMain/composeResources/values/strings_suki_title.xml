@@ -12,4 +12,6 @@
     <string name="suki_link_open">Open</string>
     <string name="suki_link_searching">Looking for its source…</string>
     <string name="suki_link_from">From %1$s</string>
+    <string name="suki_cover_change">Change cover</string>
+    <string name="suki_cover_restore">Bring back the original cover</string>
 </resources>
