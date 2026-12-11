@@ -4,4 +4,8 @@
     <string name="suki_preview_no_summary">No summary available.</string>
     <string name="suki_pick_add">Add</string>
     <string name="suki_pick_cover">Cover</string>
+    <string name="folder_look">Look</string>
+    <string name="folder_look_color">Color</string>
+    <string name="folder_look_icon">Icon</string>
+    <string name="folder_look_reset">Remove look</string>
 </resources>

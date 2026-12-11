@@ -151,15 +151,15 @@ internal fun SourceTile(
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
+                // Suki: the whole name in a tip, as a long one is cut.
+                NameTip(source.shownName(), Modifier.weight(1f, fill = false)) { Text(
                     source.shownName(),
-                    Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = if (off) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                )
+                ) }
                 if (pinned) {
                     Icon(Icons.Outlined.PushPin, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
                 }

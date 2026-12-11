@@ -242,13 +242,13 @@ internal fun LazyListScope.folderShelves(
                         val own = (folder.key as? FolderKey.Own)?.let { key ->
                             folders.own.firstOrNull { it.id == key.id }
                         }
-                        own?.let {
-                            OwnFolderMenu(
-                                it,
-                                { name -> folders.onRename(it.id, name) },
-                                { folders.onDelete(it.id) },
-                            )
-                        }
+                        // Suki: every folder has a menu for its color and icon; the person's own can also be renamed and deleted.
+                        OwnFolderMenu(
+                            own,
+                            folder.key,
+                            { name -> own?.let { folders.onRename(it.id, name) } },
+                            { own?.let { folders.onDelete(it.id) } },
+                        )
                     }
                 }
             }
@@ -261,7 +261,8 @@ internal fun LazyListScope.folderShelves(
 private fun FolderHeader(folder: SourceFolder, onBack: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         IconButton(onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(Res.string.folder_back)) }
-        Icon(folderIcon(folder.key), null, tint = MaterialTheme.colorScheme.primary)
+        // Suki: the icon the person chose for it, if any.
+        Icon(folderIconShown(folder.key), null, tint = MaterialTheme.colorScheme.primary)
         Text(
             folderTitle(folder.key, folder.name),
             style = MaterialTheme.typography.titleLarge,
