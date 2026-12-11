@@ -19,6 +19,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +33,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.browse.FolderKey
+import com.sumizuri.app.data.browse.folderKeyOf
 import com.sumizuri.app.data.browse.OwnFolder
 import com.sumizuri.app.data.browse.SourceFolder
 import com.sumizuri.app.data.browse.addBrowseFolder
@@ -92,7 +95,8 @@ internal fun rememberRepoFolders(session: SessionRepository, installed: List<Ins
     // Until the person chooses, folders show only once there are some, as with none every source would sit in No folder. The button is always there, so folders of their own can be started.
     val available = own.isNotEmpty() || installed.any { categoryOf(it) != null }
     val on = read && (byRepo?.not() ?: available)
-    var open by remember { mutableStateOf<FolderKey?>(null) }
+    // Suki: kept by the page stack, so coming back from a source opens the same folder.
+    var open by rememberSaveable(stateSaver = OpenFolderSaver) { mutableStateOf<FolderKey?>(null) }
     // A folder that was deleted or emptied, or folders turned off, leave nothing open, so Back never closes a hidden one.
     val folderKeys = remember(installed, own, moved, repos) {
         foldersOf(installed.filter { it.enabled && !LocalSources.isLocal(it.id) }, own, moved, repos)
@@ -286,3 +290,11 @@ internal fun folderIcon(key: FolderKey): ImageVector = when (key) {
     is FolderKey.Repo -> Icons.Outlined.Inventory2
     FolderKey.None -> Icons.Outlined.FolderOff
 }
+
+// Suki: the open folder as text, with a mark of its own for the folder of sources with no repo, whose text is empty.
+private val OpenFolderSaver = Saver<FolderKey?, String>(
+    save = { key -> if (key == FolderKey.None) NoRepoMark else key?.text() },
+    restore = { text -> if (text == NoRepoMark) FolderKey.None else folderKeyOf(text) },
+)
+
+private const val NoRepoMark = "none:"
