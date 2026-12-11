@@ -17,7 +17,7 @@ internal const val AvatarsFolder = "avatars"
 private const val FirstName = "Profile 1"
 
 // Suki: the folders beside the profiles that keep one folder for each, called after its file.
-private val FoldersByName = listOf("backups", "downloads", "covers", "pages", LiveFolder)
+private val FoldersByName = listOf("backups", "downloads", "covers", "library-covers", "pages", LiveFolder)
 
 @Serializable
 private class Saved(val profiles: List<SavedProfile>, val active: Long)

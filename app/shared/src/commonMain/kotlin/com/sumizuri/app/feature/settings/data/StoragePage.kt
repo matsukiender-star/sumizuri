@@ -1,5 +1,9 @@
 package com.sumizuri.app.feature.settings.data
 
+import com.sumizuri.app.ui.kit.image.LibraryCovers
+import com.sumizuri.app.ui.kit.setting.SwitchSetting
+import com.sumizuri.app.shared.resources.suki_storage_keep_covers
+import com.sumizuri.app.shared.resources.suki_storage_keep_covers_hint
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
@@ -160,6 +164,18 @@ fun StorageRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
         if (places == null || places.isNotEmpty()) {
             SettingsSection {
                 if (places == null) row { DownloadPlaceRow(null) } else padded { DownloadPlaceRow(places) }
+            }
+        }
+        // Suki: the covers of the library kept as files, beside the downloads.
+        val keepCovers by remember(container) { container.settings.flag(LibraryCovers.Key, false) }.collectAsStateWithLifecycle(false)
+        SettingsSection {
+            row {
+                SwitchSetting(
+                    Res.string.suki_storage_keep_covers,
+                    keepCovers,
+                    { on -> scope.launch { container.settings.setFlag(LibraryCovers.Key, on) } },
+                    Res.string.suki_storage_keep_covers_hint,
+                )
             }
         }
         LocationsFold(database, dataFolder, imageFolder)

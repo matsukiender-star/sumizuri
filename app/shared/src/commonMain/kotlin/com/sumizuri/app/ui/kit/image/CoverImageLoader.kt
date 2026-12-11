@@ -25,6 +25,8 @@ fun coverImageLoader(
 ): ImageLoader = ImageLoader
     .Builder(context)
     .components {
+        // Suki: covers of the library the device keeps as files are read from there.
+        add(LibraryCoverMapper())
         // Pictures on the device, such as saved pages and pages inside archives.
         add(LocalPictureFetcher.Factory())
         add(GuardedImageFetcher.Factory(images, KtorNetworkFetcherFactory(httpClient = { pictureClient.value })))

@@ -11,4 +11,6 @@
     <string name="suki_storage_not_empty">Esa carpeta ya tiene descargas de Sumizuri. Escoge otra o vacíala.</string>
     <string name="suki_storage_failed">No se pudieron mover. Todo se quedó donde estaba.</string>
     <string name="suki_busy_moving_downloads">Moviendo descargas</string>
+    <string name="suki_storage_keep_covers">Guardar portadas de la biblioteca</string>
+    <string name="suki_storage_keep_covers_hint">Las portadas se ven sin internet. Se guardan junto a las descargas.</string>
 </resources>

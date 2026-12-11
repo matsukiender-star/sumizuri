@@ -11,4 +11,6 @@
     <string name="suki_storage_not_empty">That folder already has Sumizuri downloads. Pick another one or empty it.</string>
     <string name="suki_storage_failed">They could not be moved. Everything stayed where it was.</string>
     <string name="suki_busy_moving_downloads">Moving downloads</string>
+    <string name="suki_storage_keep_covers">Keep library covers on this device</string>
+    <string name="suki_storage_keep_covers_hint">Covers show without a connection. They go beside the downloads.</string>
 </resources>
