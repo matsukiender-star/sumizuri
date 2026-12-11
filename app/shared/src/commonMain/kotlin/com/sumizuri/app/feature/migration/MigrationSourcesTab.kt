@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,9 +41,11 @@ import com.sumizuri.app.ui.kit.chips.ChipRow
 import com.sumizuri.app.ui.kit.chips.SoftActionChip
 import com.sumizuri.app.ui.kit.cover.SourceMark
 import com.sumizuri.app.ui.kit.cover.shownName
+import com.sumizuri.app.ui.kit.input.AppCheck
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.page.PageList
 import com.sumizuri.app.ui.kit.scroll.DragReorderColumn
+import com.sumizuri.app.ui.kit.scroll.withShownOrder
 import com.sumizuri.app.ui.text.languageName
 import org.jetbrains.compose.resources.stringResource
 
@@ -92,12 +93,7 @@ internal fun MigrationSourcesTab(state: MigrationState, session: MigrationSessio
                     it.source.id
                 }, { ordered ->
                     session.setSourceOrder(
-                        withOrder(
-                            state.sources,
-                            ordered.map {
-                                it.source.id
-                            },
-                        ),
+                        state.sources.map { it.source.id }.withShownOrder(ordered.map { it.source.id }),
                     )
                 }) { choice, lifted, handle, rowModifier ->
                     SourceCard(
@@ -111,13 +107,6 @@ internal fun MigrationSourcesTab(state: MigrationState, session: MigrationSessio
             }
         }
     }
-}
-
-// The order of every source when the ones that are shown are put in the order given, which takes the places the shown ones had and leaves the others where they are.
-private fun withOrder(all: List<SourceChoice>, shown: List<String>): List<String> {
-    val places = shown.toMutableList()
-    val here = shown.toSet()
-    return all.map { if (it.source.id in here) places.removeAt(0) else it.source.id }
 }
 
 // One source with a tick, its mark and name, the language, how the run has gone with it, and a handle to drag it by.
@@ -142,7 +131,7 @@ private fun SourceCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Checkbox(choice.included, null)
+            AppCheck(choice.included, Modifier.padding(horizontal = 8.dp))
             SourceMark(choice.source.iconUrl, size = 32.dp, sourceId = choice.source.id)
             Column(Modifier.weight(1f)) {
                 Text(

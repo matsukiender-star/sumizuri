@@ -23,7 +23,6 @@ dependencies {
     // The widgets of the home screen.
     implementation(libs.androidx.glance.appwidget)
 
-    implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
 }
 
@@ -42,9 +41,17 @@ val keystore: Map<String, String>? = System.getenv("ANDROID_KEYSTORE_PATH")?.let
 
 android {
     namespace = "com.sumizuri.app"
-    compileSdk = libs.versions.android.compileSdk
-        .get()
-        .toInt()
+    compileSdk {
+        version = release(
+            libs.versions.android.compileSdk
+                .get()
+                .toInt(),
+        ) {
+            minorApiLevel = libs.versions.android.compileSdkMinor
+                .get()
+                .toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = "com.sumizuri.app"
@@ -199,3 +206,16 @@ android.sourceSets
     .jniLibs.directories
     .add(wireproxyLibs.get().asFile.path)
 tasks.named("preBuild") { dependsOn(fetchWireproxy) }
+
+// Our own AVIF reader for phones before Android 12, in a script of its own.
+apply(from = rootProject.file("app/avif/android.gradle.kts"))
+android.sourceSets
+    .getByName("main")
+    .jniLibs.directories
+    .add(
+        layout.buildDirectory
+            .dir("avif-libs")
+            .get()
+            .asFile.path,
+    )
+tasks.named("preBuild") { dependsOn("buildAvifAndroid") }

@@ -158,6 +158,7 @@
     <string name="title_up_next">Up next</string>
     <string name="chapter_locked">Locked</string>
     <string name="chapter_locked_left">Locked · %1$s</string>
+    <string name="chapter_locked_paid">Paid</string>
     <string name="title_info_author">Author</string>
     <string name="title_info_source">Source</string>
     <string name="title_info_status">Status</string>
@@ -268,6 +269,8 @@
     <string name="reader_locked">Locked on the source</string>
     <string name="reader_locked_left">It should be free in about %1$s.</string>
     <string name="reader_locked_text">The site holds this chapter back for now. Try again later, or open it on the website.</string>
+    <string name="reader_locked_cost">This chapter costs %1$s on the site. Unlock it there, or sign in to an account that has it in this source's settings, then try again.</string>
+    <string name="reader_locked_paid">This chapter is only for paid accounts on the site. Sign in to one in this source's settings, then try again.</string>
     <string name="reader_open_website">Open website</string>
 
     <!-- Settings and logs -->
@@ -305,11 +308,37 @@
     <string name="logs_crash_hint">The report holds the error and the last lines of the log. Copy it into a bug report.</string>
     <string name="logs_crash_copy">Copy report</string>
     <string name="logs_crash_dismiss">Dismiss</string>
+    <string name="rescue_title">Sumizuri closed on its last starts</string>
+    <string name="rescue_body">It closed %1$d times in a row before it finished opening. Make a copy of your library first, so nothing is lost if it keeps closing.</string>
+    <string name="rescue_error">Last error: %1$s</string>
+    <string name="rescue_copy">Make a copy</string>
+    <string name="rescue_copying">Copying your library</string>
+    <string name="rescue_copied">Your library was copied (%1$s).</string>
+    <string name="rescue_where_files">You can find it in the Files app, under Sumizuri, Backups.</string>
+    <string name="rescue_where_app">It is kept inside the app. Save it as a file too, so you keep it even if you remove the app.</string>
+    <string name="rescue_where_folder">It is in %1$s</string>
+    <string name="rescue_save">Save as a file</string>
+    <string name="rescue_saving">Packing the copy into one file</string>
+    <string name="rescue_saved">The copy was saved.</string>
+    <string name="rescue_save_failed">The copy could not be saved.</string>
+    <string name="rescue_open_files">Open in Files</string>
+    <string name="rescue_report_copied">Report copied</string>
+    <string name="safe_window_title">%1$s, safe mode</string>
+    <string name="rescue_copy_failed">The copy could not be made: %1$s</string>
+    <string name="safe_title">Safe mode</string>
+    <string name="safe_body_asked">Sumizuri opened in safe mode, as you asked. Make a copy of your library first if you want, then choose how to start.</string>
+    <string name="rescue_auto_copy">A copy of your library was already made on its own (%1$s).</string>
+    <string name="rescue_copy_report">Copy report</string>
+    <string name="rescue_safe_start">Start in safe mode</string>
+    <string name="rescue_safe_hint">Safe mode opens on the first tab instead of your last page, and leaves out the checks, sync, backups, links the app was opened with, and the AVIF picture reader. It lasts until the next start.</string>
+    <string name="rescue_normal_start">Start normally</string>
+    <string name="safe_running">Safe mode, until the next start</string>
+    <string name="diagnostics_safe_next">Safe mode on next start</string>
+    <string name="diagnostics_safe_next_hint">The next start opens safe mode, where you can copy your library and start without what the app does on its own as it opens.</string>
+    <string name="diagnostics_crash_test">Test safe mode</string>
+    <string name="diagnostics_crash_test_hint">Closes the app now and on its next 3 starts, so the start after them opens safe mode. Only in builds for testing.</string>
 
     <!-- Browse hub -->
-    <string name="browse_tab_sources">Sources</string>
-    <string name="browse_tab_extensions">Repos</string>
-    <string name="section_count">%1$s, %2$d</string>
     <string name="lang_local">Local</string>
     <string name="lang_multi">Multiple languages</string>
     <string name="lang_en">English</string>
@@ -423,6 +452,8 @@
     <string name="title_continue_all_read">All caught up</string>
     <string name="title_continue_locked_left">Locked · free in about %1$s</string>
     <string name="title_continue_locked">Locked for now</string>
+    <string name="title_continue_locked_cost">Locked · costs %1$s on the site</string>
+    <string name="title_continue_locked_paid">Locked · paid accounts only</string>
     <plurals name="title_continue_left">
         <item quantity="one">1 left</item>
         <item quantity="other">%1$d left</item>
@@ -748,6 +779,9 @@
     </plurals>
     <string name="nav_profile">Profile</string>
     <string name="updates_marked">Marked as read</string>
+    <string name="updates_clear">Clear without reading</string>
+    <string name="updates_clear_all">Clear all updates</string>
+    <string name="updates_cleared">Cleared from updates</string>
     <string name="undo">Undo</string>
     <string name="feed_mark_day_read">Mark day as read</string>
     <string name="feed_row_cards">Cards</string>
@@ -963,7 +997,7 @@
     <string name="settings_no_match">No results for %1$s</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_layout">Layout and language</string>
-    <string name="settings_layout_hint">Language, list density, navigation and motion</string>
+    <string name="settings_layout_hint">Language, tabs, pages, where the app opens and motion</string>
     <string name="settings_compact_lists">Compact list rows</string>
     <string name="settings_compact_lists_hint">Reduce row padding to fit more items on screen.</string>
     <string name="settings_reduce_motion">Reduce motion</string>
@@ -1358,9 +1392,10 @@
     <string name="storage_data_sources">Sources</string>
     <string name="storage_data_logs">Log lines</string>
     <string name="storage_paths_hint">Where the app keeps its files</string>
-    <string name="layout_group_lists">Lists</string>
     <string name="layout_group_navigation">Navigation</string>
     <string name="layout_group_motion">Motion</string>
+    <string name="layout_group_title">Pages and lists</string>
+    <string name="layout_group_start">Start and links</string>
     <string name="update_group_schedule">Schedule</string>
     <string name="update_group_exclusions">Exclusions</string>
     <string name="chapter_group_sorting">Sorting</string>
@@ -1368,6 +1403,7 @@
     <string name="reading_group_screen">Screen and brightness</string>
     <string name="reading_group_scroll">Controls</string>
     <string name="reading_group_speed">Reading speed</string>
+    <string name="reading_group_turning">Turning pages</string>
     <string name="manga_group_mode">Reading mode</string>
     <string name="manga_group_pages">Pages</string>
     <string name="manga_group_appearance">Appearance</string>
@@ -1710,9 +1746,10 @@
     <string name="player_solve">Pass the bot check</string>
     <string name="settings_player">Player</string>
     <string name="settings_player_hint">Speed, seeking, subtitles and what happens after an episode</string>
-    <string name="player_group_playback">Playback</string>
+    <string name="player_group_playback">Starting an episode</string>
+    <string name="player_group_end">End of an episode</string>
     <string name="player_group_controls">Controls</string>
-    <string name="player_group_picture">Picture and subtitles</string>
+    <string name="player_group_picture">Picture</string>
     <string name="player_set_speed">Default speed</string>
     <string name="player_set_quality">Default quality</string>
     <string name="player_quality_remember">Last used</string>
@@ -1978,9 +2015,9 @@
     <string name="blocks_layouts">Layouts</string>
     <string name="blocks_most_read">Most read</string>
     <string name="preset_classic">Classic</string>
-    <string name="preset_classic_about">The page as it came: key figures, a year of reading, continue reading and statistics.</string>
-    <string name="preset_overview">Overview</string>
-    <string name="preset_overview_about">Streak, today, this week and pace up top, then what to read next, your reading days and genres.</string>
+    <string name="preset_classic_about">The page from before blocks: key figures, a year of reading, continue reading and statistics.</string>
+    <string name="preset_standard">Standard</string>
+    <string name="preset_standard_about">The page as it comes: streak, chapters read, half a year of reading, continue reading, finished titles, pace and top genres.</string>
     <string name="preset_reader">Reader</string>
     <string name="preset_reader_about">Made for reading: what comes next, recent covers, your most read and your reading days.</string>
     <string name="preset_minimal">Minimal</string>
@@ -2011,8 +2048,11 @@
     <string name="settings_experimental_hint">Features still being tried out. They may be slow, look rough or change.</string>
     <string name="experimental_show">Show the experimental page</string>
     <string name="experimental_show_hint">Adds a page to the settings with features still being tried out.</string>
-    <string name="experimental_profile_banner">Cover banner on the profile</string>
-    <string name="experimental_profile_banner_hint">A soft band of your recent covers behind your picture.</string>
+    <string name="experimental_empty">Nothing is being tried out right now.</string>
+    <string name="profile_top">Top of the page</string>
+    <string name="profile_top_card">Card</string>
+    <string name="profile_top_plain">Plain</string>
+    <string name="profile_top_banner">Banner</string>
     <string name="preset_preview">Preview with your reading</string>
     <string name="preset_use">Use layout</string>
     <string name="guide_chart_options">Chart options: color for the chart, colors for each point in turn, values and labels to show or hide, height in dp, max for the top of the scale, and smooth for a curved line.</string>
@@ -3391,12 +3431,11 @@
     <string name="reader_translate_off">Show the original text</string>
     <string name="lists_title">Lists</string>
     <string name="lists_hint">Lists hold titles by name, to keep or to share. Opening a title finds it in your library or your sources.</string>
-    <string name="lists_row_hint">Make lists of titles to keep or share</string>
     <string name="lists_new">New list</string>
     <string name="lists_empty">No lists yet. Make one above.</string>
-    <plurals name="lists_count">
-        <item quantity="one">%1$d list</item>
-        <item quantity="other">%1$d lists</item>
+    <plurals name="profiles_count">
+        <item quantity="one">%1$d profile</item>
+        <item quantity="other">%1$d profiles</item>
     </plurals>
     <string name="list_empty">This list is empty. Add titles here, from a title page or from the library.</string>
     <string name="list_edit">Edit list</string>
@@ -3524,7 +3563,6 @@
     <string name="browse_open_source">Open %1$s</string>
     <string name="browse_all">All sources</string>
     <string name="browse_feed_end">That is all for now.</string>
-    <string name="browse_top">Top 20</string>
     <string name="browse_more">More to explore</string>
     <string name="browse_popular_on">Popular on %1$s</string>
     <string name="browse_edit">Edit Browse</string>
@@ -3774,7 +3812,6 @@
     <string name="mouse_wheel_down">Wheel down</string>
     <string name="nearby_title">Nearby devices</string>
     <string name="nearby_hint">Sync with your other devices on the same network, with no server.</string>
-    <string name="nearby_tile_hint">Sync with a phone or computer on your network</string>
     <string name="nearby_unsupported">Not on this device yet</string>
     <string name="nearby_no_network">No home network</string>
     <string name="nearby_looking">Looking for devices</string>
@@ -3841,10 +3878,6 @@
     <string name="nearby_forget_message">This device stops syncing with %1$s. To sync again, pair them again.</string>
     <string name="nearby_from_sync">Sync with a nearby device</string>
     <string name="nearby_from_sync_hint">No server needed, for devices on the same network</string>
-    <plurals name="nearby_paired_count">
-        <item quantity="one">%1$d device paired</item>
-        <item quantity="other">%1$d devices paired</item>
-    </plurals>
     <plurals name="nearby_with_here">
         <item quantity="one">%1$d paired device here</item>
         <item quantity="other">%1$d paired devices here</item>

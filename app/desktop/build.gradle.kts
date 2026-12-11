@@ -21,13 +21,12 @@ dependencies {
     implementation(libs.kotlinx.coroutinesSwing)
     // Lets the window bar move the window with calls of Windows, which follow a fast mouse where moves done once per frame lagged.
     implementation(libs.jna)
-
-    implementation(libs.compose.uiToolingPreview)
 }
 
 apply(from = "signatures.gradle.kts")
 apply(from = "natives.gradle.kts")
 apply(from = "webhelper/helper.gradle.kts")
+apply(from = rootProject.file("app/avif/desktop.gradle.kts"))
 apply(from = "debugjava/debug.gradle.kts")
 
 // Where the files that go with the app are put, by system, as the installers want them.

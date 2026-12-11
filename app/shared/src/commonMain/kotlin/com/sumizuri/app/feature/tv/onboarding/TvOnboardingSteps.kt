@@ -95,6 +95,7 @@ import com.sumizuri.app.ui.text.languageName
 import com.sumizuri.app.ui.tv.TvButton
 import com.sumizuri.app.ui.tv.TvChoiceRow
 import com.sumizuri.app.ui.tv.TvRow
+import com.sumizuri.app.ui.tv.takeFocusSoon
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -110,10 +111,7 @@ internal fun firstFocus(): FocusRequester {
     val first = remember { FocusRequester() }
     // It is asked until it takes it, for up to three seconds, since the step may still be coming in on a slow TV.
     LaunchedEffect(Unit) {
-        repeat(20) {
-            delay(150.milliseconds)
-            if (runCatching { first.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
-        }
+        first.takeFocusSoon(tries = 20, pause = 150.milliseconds)
     }
     return first
 }

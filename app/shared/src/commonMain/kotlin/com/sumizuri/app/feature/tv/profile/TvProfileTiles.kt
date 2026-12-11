@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.model.player.PlayerPrefs
 import com.sumizuri.app.data.profile.LocalProfiles
@@ -160,7 +161,7 @@ internal fun ProfileTiles(
         if (opened == null) return@LaunchedEffect
         repeat(4) {
             delay(100.milliseconds)
-            runCatching { opener.requestFocus() }
+            quietly { opener.requestFocus() }
         }
     }
     LazyRow(contentPadding = PaddingValues(horizontal = 48.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {

@@ -51,6 +51,11 @@ fun Modifier.readerInput(
     val controls by rememberUpdatedState(LocalReaderControls.current)
     val binds by rememberUpdatedState(LocalKeyBinds.current)
     val act by rememberUpdatedState(onAction)
+
+    // Runs an action where it does not matter whether the reader did it.
+    fun perform(action: ReaderAction, tap: Boolean) {
+        val _ = act(action, tap, null)
+    }
     LaunchedEffect(LocalReaderRefocus.current) { focus.requestFocus() }
     // Suki: whether the last press was a mouse, whose click only shows or hides the controls unless mouse taps are on.
     var mouse by remember { mutableStateOf(false) }
@@ -70,7 +75,7 @@ fun Modifier.readerInput(
             if (controls.volumeKeys && (event.key == Key.VolumeDown || event.key == Key.VolumeUp)) {
                 if (event.type == KeyEventType.KeyDown) {
                     val forward = (event.key == Key.VolumeDown) != controls.volumeInverted
-                    act(if (forward) ReaderAction.NextPage else ReaderAction.PreviousPage, false, null)
+                    perform(if (forward) ReaderAction.NextPage else ReaderAction.PreviousPage, false)
                 }
                 return@onPreviewKeyEvent true
             }
@@ -83,7 +88,7 @@ fun Modifier.readerInput(
                 var pending: Job? = null
                 detectTapGestures(
                     onPress = { pending?.cancel() },
-                    onLongPress = { if (controls.longTapMenu) act(ReaderAction.PageMenu, true, null) },
+                    onLongPress = { if (controls.longTapMenu) perform(ReaderAction.PageMenu, true) },
                     onTap = { at ->
                         // Suki: a click on the page gives it the keys back, whatever had them.
                         focus.requestFocus()
@@ -95,10 +100,10 @@ fun Modifier.readerInput(
                         if (action == ReaderAction.ToggleControls) {
                             pending = launch {
                                 delay(viewConfiguration.doubleTapTimeoutMillis.milliseconds)
-                                act(action, true, null)
+                                perform(action, true)
                             }
                         } else if (action != null) {
-                            act(action, true, null)
+                            perform(action, true)
                         }
                     },
                 )

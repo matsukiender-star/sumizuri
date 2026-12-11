@@ -4,22 +4,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.outlined.AutoAwesomeMosaic
-import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.DashboardCustomize
 import androidx.compose.material.icons.outlined.LinkOff
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -32,9 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sumizuri.app.data.LocalAppContainer
-import com.sumizuri.app.data.account.LibrarySyncer
-import com.sumizuri.app.data.account.SyncRun
-import com.sumizuri.app.data.profile.LocalProfiles
+import com.sumizuri.app.data.blocks.ProfileTop
 import com.sumizuri.app.data.profile.Profile
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.feature.profile.blocks.BlockEnv
@@ -43,30 +34,15 @@ import com.sumizuri.app.feature.settings.PageRow
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.blocks_edit
 import com.sumizuri.app.shared.resources.blocks_layouts
-import com.sumizuri.app.shared.resources.lists_count
-import com.sumizuri.app.shared.resources.lists_row_hint
-import com.sumizuri.app.shared.resources.lists_title
 import com.sumizuri.app.shared.resources.nav_settings
 import com.sumizuri.app.shared.resources.profile_title
 import com.sumizuri.app.shared.resources.settings_missing_sources
-import com.sumizuri.app.shared.resources.sync_hint
-import com.sumizuri.app.shared.resources.sync_last_at
-import com.sumizuri.app.shared.resources.sync_state_failed
-import com.sumizuri.app.shared.resources.sync_state_never
-import com.sumizuri.app.shared.resources.sync_state_ok
-import com.sumizuri.app.shared.resources.sync_state_running
-import com.sumizuri.app.shared.resources.sync_state_unlinked
-import com.sumizuri.app.shared.resources.sync_title
 import com.sumizuri.app.shared.resources.titles_count
-import com.sumizuri.app.shared.resources.trackers_hint
-import com.sumizuri.app.shared.resources.trackers_title
-import com.sumizuri.app.ui.kit.card.PageTile
 import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.pageScroll
 import com.sumizuri.app.ui.kit.setting.SettingsSection
-import com.sumizuri.app.ui.text.agoText
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -80,18 +56,21 @@ private sealed interface Window {
     data class Form(val profile: Profile?) : Window
 }
 
-// The profile page: the reader's picture and name, a word when titles have lost their source, and under them the blocks the reader laid out, each made by a short script of JSON and formulas. At the top right are the layouts to start from, the page where the blocks are put in order, sized, added and removed, and the settings.
+// The profile page: a card with the reader's picture and name, a word when titles have lost their source, then the blocks the reader laid out, each made by a short script of JSON and formulas. Under the blocks are the ways to sync. At the top right are the layouts to start from, the page where the blocks are put in order, sized, added and removed, and the settings.
 @Composable
 internal fun ProfileScreen(state: ProfileState, calls: ProfileCalls) {
     var window by remember { mutableStateOf<Window>(Window.None) }
-    // The banner of covers is still being tried out, so it shows only when turned on in the experimental settings.
+    // Whether the banner was turned on while it was being tried out, for a layout saved before the page had tops.
     val settings = LocalAppContainer.current.settings
     val banner by remember(
         settings,
     ) { settings.flag(SettingKey.ProfileBanner, false) }.collectAsStateWithLifecycle(false)
     val active = state.active
+    val top = shownTop(state.top, banner)
+    val barOnBanner = top == ProfileTop.Banner && active != null
+    // On the banner the bar keeps only its buttons, since the name of the profile shows right under it.
     val bar: @Composable () -> Unit = {
-        PageTopBar(stringResource(Res.string.profile_title)) {
+        PageTopBar(if (barOnBanner) "" else stringResource(Res.string.profile_title)) {
             IconButton(
                 calls.onLayouts,
             ) { Icon(Icons.Outlined.AutoAwesomeMosaic, stringResource(Res.string.blocks_layouts)) }
@@ -104,7 +83,6 @@ internal fun ProfileScreen(state: ProfileState, calls: ProfileCalls) {
         }
     }
     // With the banner on, the bar sits on its top and scrolls with it. Without it, the bar lies over the content and slides away as it scrolls.
-    val barOnBanner = banner && active != null
     HidingBarFrame(top = {
         if (!barOnBanner) {
             // Centered with the content on a wide window.
@@ -125,19 +103,23 @@ internal fun ProfileScreen(state: ProfileState, calls: ProfileCalls) {
                             .padding(top = if (barOnBanner) 0.dp else 4.dp, bottom = 32.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
-                        ProfileHeader(active, state.stats, state.recent, banner = banner, onSwitch = {
-                            window = Window.Switch
-                        }, onEdit = {
-                            window =
-                                Window.Form(active)
-                        }, bar = bar.takeIf { barOnBanner })
-                        SyncEntry(calls, wide)
+                        ProfileHeader(
+                            active,
+                            state.profiles.size,
+                            state.covers,
+                            top,
+                            onSwitch = { window = Window.Switch },
+                            onEdit = { window = Window.Form(active) },
+                            bar = bar.takeIf { barOnBanner },
+                        )
                         if (state.unreachable > 0) Missing(state.unreachable, calls.onOpenMissing)
                         BlockGrid(
                             state.blocks,
                             BlockEnv(state.stats, state.recent, wide, calls.onOpenTitle),
                             onAdd = calls.onArrange,
+                            alwaysAdd = true,
                         )
+                        SyncEntry(calls)
                     }
                 }
             }

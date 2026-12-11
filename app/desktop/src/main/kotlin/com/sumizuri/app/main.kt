@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.window.WindowDraggableArea
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +28,8 @@ import com.sumizuri.app.core.AppBuild
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.core.log.CrashReport
 import com.sumizuri.app.core.log.FileLogSink
+import com.sumizuri.app.core.log.StartGuard
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.db.databaseBuilder
 import com.sumizuri.app.data.homeserver.HomePairing
@@ -36,6 +39,8 @@ import com.sumizuri.app.data.profile.ProfileRegistry
 import com.sumizuri.app.data.share.Incoming
 import com.sumizuri.app.data.sync.DesktopFront
 import com.sumizuri.app.data.sync.LinuxNoticeHost
+import com.sumizuri.app.feature.rescue.StartGate
+import com.sumizuri.app.feature.rescue.windowTitle
 import com.sumizuri.app.navigation.AppLinks
 import com.sumizuri.app.playback.LocalFullscreen
 import com.sumizuri.app.playback.LocalMiniPlayer
@@ -55,7 +60,6 @@ import com.sumizuri.app.source.browser.page.edgeHelperFor
 import com.sumizuri.app.ui.kit.web.DesktopWeb
 import com.sumizuri.app.ui.kit.window.WindowBar
 import com.sumizuri.app.ui.kit.window.appIcon
-import com.sumizuri.app.ui.text.appName
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import okio.Path.Companion.toPath
@@ -109,6 +113,9 @@ fun main(args: Array<String>) {
     val folder = InstallSettings.dataFolder()
     // A sumizuri link the app was opened with, such as from an Open in Sumizuri button, or a file of the app, such as one double clicked. When a copy already runs on this library, it gets the link or the full path of the file and comes forward, and this start ends. A run from the build always opens its own window.
     val link = args.firstOrNull { it.startsWith("${AppLinks.Scheme}:", ignoreCase = true) } ?: openedFileOf(args)
+    // A start with --safe opens safe mode. When a copy already runs, its library is open, so the next start is asked for it instead.
+    val askedSafe = "--safe" in args
+    if (askedSafe) StartGuard.askNextStart(true, folder.absolutePath.toPath())
     if (AppBuild.isDebug) {
         // A run of the build that a link started, while another run of the build is open, gives it the link and ends.
         if (link != null && SingleInstance.handOver(folder, link, SingleInstance.BuildFile)) exitProcess(0)
@@ -119,6 +126,7 @@ fun main(args: Array<String>) {
     val sink = FileLogSink(File(folder, "logs/sumizuri.log"))
     AppLog.sink = sink
     CrashReport.install(folder.absolutePath.toPath())
+    StartGuard.begin(folder.absolutePath.toPath())
     AppLog.info("app", "desktop start, log file ${sink.file.absolutePath}")
     // A Mac does not pass a link in the arguments. It hands the link to the running app, which comes forward for it.
     if (isMac && Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_OPEN_URI)) {
@@ -158,20 +166,23 @@ fun main(args: Array<String>) {
     }
     // The app does not end the process itself, so the browser can be shut down first, away from the window thread it needs.
     application(exitProcessOnExit = false) {
+        // Opened on first use, so the rescue page can show before the library opens.
         val profiles = remember {
-            // On Windows the sources use the WebView2 of the system through a helper that ends when idle, and the app's own browser only where that cannot run.
-            val edge = edgeHelperFor(folder)
-            val pages =
-                edge?.let { EdgeRenderPageFactory(it, DesktopRenderPageFactory(runtime)) }
-                    ?: DesktopRenderPageFactory(runtime)
-            val solver =
-                edge?.let { EdgeChallengeSolver(it, DesktopChallengeSolver(runtime)) }
-                    ?: DesktopChallengeSolver(runtime)
-            val registry =
-                ProfileRegistry(folder.absolutePath.toPath(), File(folder, "sumizuri.db").absolutePath.toPath())
-            ProfileHost(
-                registry,
-            ) { file -> AppContainer(databaseBuilder(file.toString()), pages, solver, file.toString()) }
+            lazy {
+                // On Windows the sources use the WebView2 of the system through a helper that ends when idle, and the app's own browser only where that cannot run.
+                val edge = edgeHelperFor(folder)
+                val pages =
+                    edge?.let { EdgeRenderPageFactory(it, DesktopRenderPageFactory(runtime)) }
+                        ?: DesktopRenderPageFactory(runtime)
+                val solver =
+                    edge?.let { EdgeChallengeSolver(it, DesktopChallengeSolver(runtime)) }
+                        ?: DesktopChallengeSolver(runtime)
+                val registry =
+                    ProfileRegistry(folder.absolutePath.toPath(), File(folder, "sumizuri.db").absolutePath.toPath())
+                ProfileHost(
+                    registry,
+                ) { file -> AppContainer(databaseBuilder(file.toString()), pages, solver, file.toString()) }
+            }
         }
         val icon = appIcon()
         if (isMac) DockIcon(icon)
@@ -179,7 +190,7 @@ fun main(args: Array<String>) {
         // Suki: every system uses its native frame, so Windows keeps Snap Layouts, Win+Z and the snap to the edges of the screen.
         Window(
             onCloseRequest = ::exitApplication,
-            title = appName(),
+            title = windowTitle(),
             icon = icon,
             state = state,
             undecorated = AppDrawnBar,
@@ -193,11 +204,6 @@ fun main(args: Array<String>) {
             LaunchedEffect(forward) { if (forward > 0) toFront(window, state) }
             LaunchedEffect(window) { DesktopFront.bring = { toFront(window, state) } }
             LaunchedEffect(Unit) { StartColor.keep(folder) }
-            // Suki: a computer that phones are linked with at home is their server again as soon as the app opens.
-            LaunchedEffect(profiles) {
-                val home = folder.absolutePath.toPath()
-                homeHostOf(home)?.let { HomePairing(home, profiles.syncAccounts, it).resume() }
-            }
             // A window put away, or left in the back for a while, gives back the memory it can.
             TrimWhenAway(window, state)
             val maximized = state.placement == WindowPlacement.Maximized
@@ -229,7 +235,7 @@ fun main(args: Array<String>) {
                 LocalMiniPlayer provides mini,
             ) {
                 Box(Modifier.fillMaxSize()) {
-                    App(profiles) {
+                    val windowBar: @Composable () -> Unit = {
                         if (!fullscreen && !mini.active && AppDrawnBar) {
                             WindowBar(
                                 maximized = maximized,
@@ -238,17 +244,22 @@ fun main(args: Array<String>) {
                                 onClose = ::exitApplication,
                                 drag = { content ->
                                     if (nativeDragAvailable) {
-                                        NativeDragArea(
-                                            window,
-                                            enabled = !maximized,
-                                            content,
-                                        )
+                                        NativeDragArea(window, enabled = !maximized, content)
                                     } else {
                                         WindowDraggableArea(Modifier.fillMaxSize(), content)
                                     }
                                 },
                             )
                         }
+                    }
+                    // The library opens only once safe mode, shown after starts that kept closing, lets it. Safe mode keeps the bar of the window too.
+                    StartGate(windowBar) {
+                        // Suki: a computer that phones are linked with at home is their server again as soon as the library opens.
+                        LaunchedEffect(Unit) {
+                            val home = folder.absolutePath.toPath()
+                            homeHostOf(home)?.let { HomePairing(home, profiles.value.syncAccounts, it).resume() }
+                        }
+                        App(profiles.value, windowBar = windowBar)
                     }
                     if (!maximized && !fullscreen && AppDrawnBar) ResizeHandles(window)
                     // Suki: a notice of the system on Linux, or the same words in the window when it has no notify-send.
@@ -263,6 +274,8 @@ fun main(args: Array<String>) {
             }
         }
     }
+    // Closing the window on purpose shows the start went well.
+    StartGuard.settled()
     quit(runtime)
 }
 
@@ -308,7 +321,7 @@ private fun quit(runtime: DesktopBrowserRuntime) {
         Runtime.getRuntime().halt(0)
     }
     val closer =
-        thread(isDaemon = true, name = "browser-shutdown") { runBlocking { runCatching { runtime.dispose() } } }
+        thread(isDaemon = true, name = "browser-shutdown") { runBlocking { quietly { runtime.dispose() } } }
     closer.join(3_000)
     exitProcess(0)
 }

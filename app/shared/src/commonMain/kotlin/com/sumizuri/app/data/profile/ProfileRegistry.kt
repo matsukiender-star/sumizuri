@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.profile
 
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.storage.DownloadRoot
 import com.sumizuri.app.data.text.nowMillis
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,8 +12,8 @@ import okio.Path
 import okio.Path.Companion.toPath
 
 private const val RegistryName = "profiles.json"
-private const val ProfilesFolder = "profiles"
-private const val AvatarsFolder = "avatars"
+internal const val ProfilesFolder = "profiles"
+internal const val AvatarsFolder = "avatars"
 private const val FirstName = "Profile 1"
 
 // Suki: the folders beside the profiles that keep one folder for each, called after its file.
@@ -218,6 +219,6 @@ class ProfileRegistry(
     fun deleteAvatar(path: String?) {
         if (path == null) return
         val target = path.toPath()
-        if (target.parent == avatarsFolder) runCatching { system.delete(target) }
+        if (target.parent == avatarsFolder) quietly { system.delete(target) }
     }
 }

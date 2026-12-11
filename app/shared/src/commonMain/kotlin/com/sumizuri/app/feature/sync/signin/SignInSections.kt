@@ -7,7 +7,6 @@ import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.SwitchAccount
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.feature.sync.Field
 import com.sumizuri.app.feature.sync.Form
 import com.sumizuri.app.feature.sync.FormError
@@ -70,6 +70,7 @@ import com.sumizuri.app.shared.resources.sync_two_step_off_by_recovery
 import com.sumizuri.app.shared.resources.sync_username
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.art.InkOutlinedButton
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.input.CheckRow
 import com.sumizuri.app.ui.kit.input.rememberCopyText
 import com.sumizuri.app.ui.kit.input.rememberFileSaver
@@ -123,7 +124,7 @@ internal fun ServerSection(address: String, info: ServerInfo, busy: Boolean, onC
                     stringResource(Res.string.sync_admin_signup, stringResource(signupWord(info.signupMode))),
                 leading = { SettingIcon(Icons.Outlined.Dns) },
                 trailing = {
-                    TextButton(
+                    InkTextButton(
                         onChange,
                         enabled = !busy,
                     ) { Text(stringResource(Res.string.sync_change_server)) }
@@ -296,7 +297,7 @@ internal fun RecoverySection(step: SyncStep.SaveRecovery, onSaved: () -> Unit) {
     val temporary = remember { FileSystem.SYSTEM_TEMPORARY_DIRECTORY / RecoveryFileName }
     // The file the saver copied from holds the key, so it is removed as soon as the copy is done.
     val save = rememberFileSaver { done ->
-        runCatching { FileSystem.SYSTEM.delete(temporary, mustExist = false) }
+        quietly { FileSystem.SYSTEM.delete(temporary, mustExist = false) }
         note = if (done) Res.string.sync_recovery_file_saved else Res.string.sync_recovery_file_failed
         if (done) saved = true
     }

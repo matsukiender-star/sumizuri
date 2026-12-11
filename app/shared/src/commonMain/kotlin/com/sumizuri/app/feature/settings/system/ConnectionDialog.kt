@@ -15,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,8 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.net.Connection
 import com.sumizuri.app.data.net.FieldKind
@@ -45,6 +42,7 @@ import com.sumizuri.app.shared.resources.network_qr_name
 import com.sumizuri.app.shared.resources.network_state_failed
 import com.sumizuri.app.shared.resources.save
 import com.sumizuri.app.ui.kit.art.InkButton
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.dialog.AppDialog
 import com.sumizuri.app.ui.kit.input.AppTextField
 import com.sumizuri.app.ui.kit.input.rememberFilePicker
@@ -115,11 +113,11 @@ internal fun ConnectionDialog(
         dismissButton = {
             Row {
                 if (!isNew) {
-                    TextButton(onDelete) {
+                    InkTextButton(onDelete) {
                         Text(stringResource(Res.string.network_delete), color = MaterialTheme.colorScheme.error)
                     }
                 }
-                TextButton(onDismiss) { Text(stringResource(Res.string.cancel)) }
+                InkTextButton(onDismiss) { Text(stringResource(Res.string.cancel)) }
             }
         },
     )
@@ -160,7 +158,7 @@ private fun Field(field: FieldSpec, connection: Connection, onChange: (String, S
                 )
             }
             if (value.isNotEmpty()) {
-                TextButton({
+                InkTextButton({
                     onChange(field.key, "")
                 }) { Text(stringResource(Res.string.network_hostkey_forget)) }
             }
@@ -208,9 +206,9 @@ private fun FileField(field: FieldSpec, connection: Connection, hint: String?, o
                     }
                 }
             }
-            TextButton(pickQr) { Text(stringResource(Res.string.network_qr)) }
+            InkTextButton(pickQr) { Text(stringResource(Res.string.network_qr)) }
         }
-        TextButton(pick) { Text(stringResource(Res.string.network_file_choose)) }
+        InkTextButton(pick) { Text(stringResource(Res.string.network_file_choose)) }
     }
 }
 
@@ -234,7 +232,8 @@ private fun LineField(
         supportingText = hint?.let { { Text(it) } },
         isError = value.isNotEmpty() && !ready,
         singleLine = true,
-        visualTransformation = if (secret && !shown) PasswordVisualTransformation() else VisualTransformation.None,
+        secret = secret,
+        shown = shown,
         keyboardOptions = KeyboardOptions(keyboardType = if (secret) KeyboardType.Password else keyboard),
         trailingIcon = if (secret) {
             {

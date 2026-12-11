@@ -12,7 +12,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +24,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.tracker.SignIn
 import com.sumizuri.app.data.tracker.SignInWay
@@ -49,6 +49,7 @@ import com.sumizuri.app.shared.resources.tracker_sign_in_token_hint
 import com.sumizuri.app.shared.resources.tracker_waiting
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.text.agoText
 import kotlinx.coroutines.launch
@@ -85,7 +86,7 @@ internal fun rememberConnect(tracker: TrackerId): () -> Unit {
         if (trackers.way(tracker) != SignInWay.Browser) {
             asking = true
         } else {
-            scope.launch { trackers.begin(tracker)?.let { runCatching { uri.openUri(it) } } }
+            scope.launch { trackers.begin(tracker)?.let { quietly { uri.openUri(it) } } }
         }
     }
 }
@@ -131,13 +132,13 @@ internal fun TrackerCard(
                     if (runs[tracker] == TrackerRun.Running) {
                         InkCircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
                     } else {
-                        IconButton({ scope.launch { runCatching { sync.sync(tracker, whole = true) } } }) {
+                        IconButton({ scope.launch { quietly { sync.sync(tracker, whole = true) } } }) {
                             Icon(Icons.Outlined.Sync, stringResource(Res.string.sync_now), tint = colors.primary)
                         }
                     }
                 } else {
                     when (state) {
-                        SignIn.Waiting -> TextButton(
+                        SignIn.Waiting -> InkTextButton(
                             { scope.launch { trackers.cancel(tracker) } },
                         ) { Text(stringResource(Res.string.cancel)) }
 

@@ -51,6 +51,8 @@ class ProfileViewModel(
             shown,
             // Suki: the trash of profiles, kept 15 days.
             registry.trash,
+            layout.top,
+            bannerCovers(history),
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), ProfileState())
 

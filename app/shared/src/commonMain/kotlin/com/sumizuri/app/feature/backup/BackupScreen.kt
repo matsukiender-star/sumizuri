@@ -10,7 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.shared.resources.Res
@@ -52,6 +50,7 @@ import com.sumizuri.app.shared.resources.settings_backup
 import com.sumizuri.app.shared.resources.settings_backup_hint
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
+import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.dialog.AppDialog
 import com.sumizuri.app.ui.kit.dialog.CancelButton
 import com.sumizuri.app.ui.kit.input.AppTextField
@@ -116,7 +115,7 @@ internal fun BackupDialogs(state: BackupState, calls: BackupCalls) {
                             password = it
                         }, Modifier.fillMaxWidth(), singleLine = true, label = {
                             Text(stringResource(Res.string.backup_password_label))
-                        }, visualTransformation = PasswordVisualTransformation())
+                        }, secret = true)
                         if (state.wrong) {
                             Text(
                                 stringResource(Res.string.backup_problem_password),
@@ -190,7 +189,7 @@ internal fun BackupDialogs(state: BackupState, calls: BackupCalls) {
                     progressTimeText(state.done, state.total)?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                     }
-                    TextButton(calls.onCancel, enabled = !state.cancelling) {
+                    InkTextButton(calls.onCancel, enabled = !state.cancelling) {
                         Text(stringResource(if (state.cancelling) Res.string.backup_cancelling else Res.string.cancel))
                     }
                 }
@@ -227,9 +226,9 @@ internal fun BackupDialogs(state: BackupState, calls: BackupCalls) {
             },
             confirmButton = {
                 if (state.waiting.isEmpty()) {
-                    TextButton(calls.onDismiss) { Text(stringResource(Res.string.ok)) }
+                    InkTextButton(calls.onDismiss) { Text(stringResource(Res.string.ok)) }
                 } else {
-                    TextButton({
+                    InkTextButton({
                         calls.onDismiss()
                         calls.onMigrate(state.waiting)
                     }) { Text(stringResource(Res.string.backup_migrate_now)) }
@@ -240,7 +239,7 @@ internal fun BackupDialogs(state: BackupState, calls: BackupCalls) {
             } else {
                 (
                     {
-                        TextButton(calls.onDismiss) { Text(stringResource(Res.string.backup_migrate_later)) }
+                        InkTextButton(calls.onDismiss) { Text(stringResource(Res.string.backup_migrate_later)) }
                     }
                     )
             },

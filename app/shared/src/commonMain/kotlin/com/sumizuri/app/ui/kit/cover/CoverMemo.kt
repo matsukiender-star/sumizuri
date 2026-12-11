@@ -1,6 +1,8 @@
 package com.sumizuri.app.ui.kit.cover
 
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.ui.kit.cover.focus.keepFocus
+import com.sumizuri.app.ui.kit.cover.focus.keepFrame
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,6 +34,7 @@ object CoverMemo {
                 key.startsWith("palette:") -> keepPalette(key.removePrefix("palette:"), saved)
                 key.startsWith("color:") -> keepColor(key.removePrefix("color:"), saved)
                 key.startsWith("focus:") -> keepFocus(key.removePrefix("focus:"), saved)
+                key.startsWith("frame:") -> keepFrame(key.removePrefix("frame:"), saved)
             }
         }
     }
@@ -48,7 +51,7 @@ object CoverMemo {
     private suspend fun flushSoon() {
         delay(FlushAfterMs.milliseconds)
         val batch = lock.withLock { HashMap(waiting).also { waiting.clear() } }
-        if (batch.isNotEmpty()) runCatching { write(batch) }
+        if (batch.isNotEmpty()) quietly { write(batch) }
     }
 
     private const val FlushAfterMs = 3_000L
