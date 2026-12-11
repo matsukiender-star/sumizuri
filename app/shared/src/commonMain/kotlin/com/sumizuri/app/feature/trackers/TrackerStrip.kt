@@ -71,7 +71,10 @@ internal fun RowScope.TrackersAction(title: Title, ink: Color) {
     ) {
         Box {
             shown.take(LogosShown).forEachIndexed { index, tracker ->
-                Box(Modifier.padding(start = LogoStep * index)) { TrackerLogo(tracker, 15.dp) }
+                Box(Modifier.padding(start = LogoStep * index)) {
+                    // Suki: grey when the title is not on this tracker, with a check when it is.
+                    TrackerLogo(tracker, 15.dp, linked = links.any { it.tracker == tracker.id && !it.gone })
+                }
             }
         }
     }
@@ -98,7 +101,8 @@ private fun TrackerRow(tracker: TrackerId, link: TrackerLinkEntity?, account: Tr
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            TrackerLogo(tracker, 28.dp)
+            // Suki: grey when the title is not on this tracker, with a check when it is.
+            TrackerLogo(tracker, 28.dp, linked = link != null && !link.gone)
             Column(Modifier.weight(1f)) {
                 Text(tracker.label, style = MaterialTheme.typography.labelLarge)
                 Text(
