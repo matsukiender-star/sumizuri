@@ -22,11 +22,12 @@ internal fun isOnShelf(shelf: Long?, entry: LibraryEntry, shelves: List<Category
         else -> shelves.firstOrNull { it.id == shelf }?.holds(entry, context) == true
     }
 
-internal fun passesFilter(filter: QuickFilter, title: Title, favorites: Boolean): Boolean = when (filter) {
+internal fun passesFilter(filter: QuickFilter, title: Title, favorites: Boolean, downloaded: Set<Long> = emptySet()): Boolean = when (filter) {
     QuickFilter.Unread -> title.unread > 0
     QuickFilter.CaughtUp -> title.unread == 0
     QuickFilter.Completed -> title.status == Status.Completed
     QuickFilter.Favorite -> !favorites || title.favorite
+    QuickFilter.Downloaded -> title.id in downloaded
 }
 
 internal fun searchTargetOf(entry: LibraryEntry, shelfNames: Map<Long, String>, sourceNames: Map<String, String>) =

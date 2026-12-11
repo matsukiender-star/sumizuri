@@ -70,6 +70,10 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
     // What the person changed by hand, which the sources leave as it is.
     val edits = TitleEdits(db)
 
+    // Suki: the titles that have chapters saved on this device, for the filter of downloads.
+    val downloaded: Flow<Set<Long>> =
+        db.downloads().observeSavedByTitle().map { saved -> saved.mapTo(HashSet()) { it.titleId } }.distinctUntilChanged()
+
     // Titles load alone and the unread counts join in later, so the grid never waits for the counts. With repeated chapters hidden, each chapter number counts once, so the numbers on the covers match the list on the title page.
     @OptIn(ExperimentalCoroutinesApi::class)
     private val unread: Flow<Map<Long, UnreadCount>> =

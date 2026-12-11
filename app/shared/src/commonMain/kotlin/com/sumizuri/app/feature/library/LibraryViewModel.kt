@@ -57,6 +57,8 @@ internal class Around(
     val updates: List<FeedItem>,
     // How many titles the last check left unchecked because the connection was lost.
     val unchecked: Int,
+    // Suki: the titles with chapters saved on this device.
+    val downloaded: Set<Long> = emptySet(),
 )
 
 // The choices and the shelves as they are now, with the titles of the library.
@@ -123,8 +125,8 @@ class LibraryViewModel(
             sync.progress,
             combine(sync.failures, sync.unchecked, ::Pair),
             library.history,
-            library.updates,
-        ) { installed, progress, (failures, unchecked), history, updates ->
+            combine(library.updates, library.downloaded, ::Pair),
+        ) { installed, progress, (failures, unchecked), history, (updates, downloaded) ->
             Around(
                 installed.associate { it.id to SourceBrief(it.name, it.lang) },
                 progress,
@@ -132,6 +134,7 @@ class LibraryViewModel(
                 history,
                 updates,
                 unchecked,
+                downloaded,
             )
         }
 

@@ -25,6 +25,8 @@ internal class Listing(
     val unreachable: Int,
     val hasUncategorized: Boolean,
     val kinds: Set<Kind>,
+    // Suki: the titles with chapters saved, which the filter of downloads looked at.
+    val downloaded: Set<Long> = emptySet(),
 )
 
 // Works out which titles the library shows and in what order. Picking titles or a step of the check for new chapters changes the state but not the list, so the last list is kept and not filtered and ordered again.
@@ -58,7 +60,8 @@ internal class LibraryLister(private val seed: Long) {
             if (last.shown === now && last.sources == besides.sources && last.query == typed.query &&
                 last.kind == typed.kind &&
                 last.onlyUnreachable == typed.onlyUnreachable &&
-                last.prefs == prefs
+                last.prefs == prefs &&
+                last.downloaded == besides.downloaded
             ) {
                 return last
             }
@@ -80,7 +83,7 @@ internal class LibraryLister(private val seed: Long) {
             inPlace &&
                 (!typed.onlyUnreachable || title.sourceState != SourceState.Ready) &&
                 (only == null || title.status == only) &&
-                prefs.filters.all { passesFilter(it, title, prefs.favoritesEnabled) } &&
+                prefs.filters.all { passesFilter(it, title, prefs.favoritesEnabled, besides.downloaded) } &&
                 (
                     search.isEmpty ||
                         search.matches(searchTargets(now, besides.sources, shelfNames, sourceNames).getValue(title.id))
@@ -100,6 +103,7 @@ internal class LibraryLister(private val seed: Long) {
             hasUncategorized =
             categories.isNotEmpty() && entries.any { entry -> categories.none { it.holds(entry, context) } },
             kinds = entries.mapTo(HashSet()) { it.title.kind },
+            downloaded = besides.downloaded,
         ).also { last = it }
     }
 }
