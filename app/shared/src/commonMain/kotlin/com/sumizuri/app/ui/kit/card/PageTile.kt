@@ -58,7 +58,8 @@ fun PageTile(
                     summary,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
-                    maxLines = 2,
+                    // Suki: room for the whole summary, so a hint is not cut with dots on a wide window or a phone.
+                    maxLines = 4,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

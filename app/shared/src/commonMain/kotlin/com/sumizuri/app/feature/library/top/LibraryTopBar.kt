@@ -28,6 +28,7 @@ import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.feature.library.LibraryCalls
 import com.sumizuri.app.feature.library.LibraryState
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.cancel
 import com.sumizuri.app.shared.resources.display_shelves
 import com.sumizuri.app.shared.resources.download_title
 import com.sumizuri.app.shared.resources.library_cancel_update
@@ -39,6 +40,7 @@ import com.sumizuri.app.shared.resources.library_update
 import com.sumizuri.app.shared.resources.library_update_shelf
 import com.sumizuri.app.shared.resources.library_updating
 import com.sumizuri.app.shared.resources.more
+import com.sumizuri.app.shared.resources.nav_search
 import com.sumizuri.app.shared.resources.suki_pair_from_library
 import com.sumizuri.app.shared.resources.sync_title
 import com.sumizuri.app.shared.resources.titles_count
@@ -82,6 +84,7 @@ internal fun LibraryTopBar(
                 calls.onCancelUpdate,
                 Icons.Outlined.Close,
                 stringResource(Res.string.library_cancel_update),
+                shortLabel = stringResource(Res.string.cancel),
             )
         }
         // While chapters are being saved to the device, a button with how many are left leads to them.
@@ -92,6 +95,7 @@ internal fun LibraryTopBar(
                 calls.onOpenDownloads,
                 Icons.Outlined.Download,
                 stringResource(Res.string.download_title),
+                shortLabel = stringResource(Res.string.download_title),
                 badge = { Badge { Text(downloading.toString()) } },
             )
         }
@@ -100,6 +104,7 @@ internal fun LibraryTopBar(
                 onSearch,
                 if (searchOpen) Icons.Outlined.SearchOff else Icons.Outlined.Search,
                 stringResource(Res.string.library_search),
+                shortLabel = stringResource(Res.string.nav_search),
             )
         }
         // Suki: syncs with another device, opening the QR code of the home computer.
@@ -124,7 +129,12 @@ private fun MoreMenu(shelfOpen: Boolean, canUpdate: Boolean, calls: LibraryCalls
     var open by remember { mutableStateOf(false) }
     // The menu opens under the button, so the two are together in one box.
     Box {
-        TopBarButton({ open = true }, Icons.Outlined.MoreVert, stringResource(Res.string.more))
+        TopBarButton(
+            { open = true },
+            Icons.Outlined.MoreVert,
+            stringResource(Res.string.more),
+            shortLabel = stringResource(Res.string.more),
+        )
         AppMenu(open, { open = false }) {
             AppMenuItem(
                 text = {

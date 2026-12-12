@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.ui.kit.card.softFill
+import com.sumizuri.app.ui.kit.focusRing
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.feedbackScale
 import com.sumizuri.app.ui.motion.motionMs
@@ -44,6 +46,7 @@ fun SoftChip(
     val colors = MaterialTheme.colorScheme
     val press = remember { MutableInteractionSource() }
     val hovered by press.collectIsHoveredAsState()
+    val focused by press.collectIsFocusedAsState()
     val ms = motionMs(AppMotion.Fast)
     val fill by animateColorAsState(
         when {
@@ -62,6 +65,7 @@ fun SoftChip(
             .feedbackScale(press, hover = false)
             .clip(CircleShape)
             .background(fill)
+            .focusRing(focused && enabled)
             .clickable(press, indication = null, enabled = enabled, onClick = onClick)
             .padding(
                 start = if (leadingIcon !=

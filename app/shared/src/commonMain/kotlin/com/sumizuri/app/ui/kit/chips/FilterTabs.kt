@@ -5,6 +5,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.ui.kit.art.StretchDot
+import com.sumizuri.app.ui.kit.focusRing
 import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.motionMs
@@ -50,6 +53,8 @@ fun <T> FilterTabs(
     ) {
         for ((value, label) in items) {
             val chosen = value == selected
+            val source = remember { MutableInteractionSource() }
+            val focused by source.collectIsFocusedAsState()
             val requester = remember { BringIntoViewRequester() }
             // The chosen tab scrolls into view, since a long row of tabs does not fit.
             LaunchedEffect(chosen) { if (chosen) requester.bringIntoView() }
@@ -57,9 +62,12 @@ fun <T> FilterTabs(
                 Modifier
                     .bringIntoViewRequester(requester)
                     .clip(CircleShape)
+                    .focusRing(focused && enabled)
                     .then(
                         if (enabled) {
                             Modifier.combinedClickable(
+                                interactionSource = source,
+                                indication = null,
                                 onLongClick = onLongPress?.let { press ->
                                     {
                                         press(value)
@@ -74,7 +82,7 @@ fun <T> FilterTabs(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val textColor by animateColorAsState(
-                    if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    if (chosen || focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     tween(motionMs(AppMotion.Fast)),
                     label = "tab text",
                 )

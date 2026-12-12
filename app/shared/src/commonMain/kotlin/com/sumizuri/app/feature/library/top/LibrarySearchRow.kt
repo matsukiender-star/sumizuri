@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.TravelExplore
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +29,7 @@ import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.kit.card.ListChevron
 import com.sumizuri.app.ui.kit.dialog.AppDialog
 import com.sumizuri.app.ui.kit.input.AppSearchBar
+import com.sumizuri.app.ui.kit.page.TopBarButton
 import com.sumizuri.app.ui.kit.setting.SettingIcon
 import org.jetbrains.compose.resources.stringResource
 
@@ -47,9 +46,13 @@ internal fun LibrarySearchRow(query: String, onQuery: (String) -> Unit) {
             pauseMs = 150,
             historyPlace = "library",
         )
-        IconButton({
-            help = true
-        }) { Icon(Icons.AutoMirrored.Outlined.HelpOutline, stringResource(Res.string.library_search_help)) }
+        // Suki: named beside its sign on a wide window, with its name on hover everywhere.
+        TopBarButton(
+            { help = true },
+            Icons.AutoMirrored.Outlined.HelpOutline,
+            stringResource(Res.string.library_search_help),
+            shortLabel = stringResource(Res.string.library_search_help),
+        )
     }
     if (help) {
         AppDialog(

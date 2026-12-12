@@ -3,17 +3,12 @@ package com.sumizuri.app.feature.library.top
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.library.Category
 import com.sumizuri.app.data.model.library.LibraryPrefs
@@ -25,6 +20,7 @@ import com.sumizuri.app.shared.resources.shelf_none
 import com.sumizuri.app.shared.resources.shelves_title
 import com.sumizuri.app.shared.resources.suki_live_tab
 import com.sumizuri.app.ui.kit.chips.FilterTabs
+import com.sumizuri.app.ui.kit.page.TopBarButton
 import kotlin.math.abs
 import org.jetbrains.compose.resources.stringResource
 
@@ -137,13 +133,12 @@ internal fun SukiShelfTabs(
             modifier = Modifier.weight(1f),
             onLongPress = { onEdit() },
         )
-        IconButton(onClick = onEdit, modifier = Modifier.size(40.dp)) {
-            Icon(
-                Icons.Outlined.Edit,
-                contentDescription = stringResource(Res.string.shelves_title),
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        // Suki: the pencil says Shelves beside it on a wide window, and on hover everywhere.
+        TopBarButton(
+            onEdit,
+            Icons.Outlined.Edit,
+            stringResource(Res.string.shelves_title),
+            shortLabel = stringResource(Res.string.shelves_title),
+        )
     }
 }

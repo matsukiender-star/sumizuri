@@ -2,33 +2,17 @@ package com.sumizuri.app.feature.settings.system
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explicit
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.Text
-import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.hide_age_rated
 import com.sumizuri.app.shared.resources.hide_age_rated_hint
+import com.sumizuri.app.ui.kit.page.TopBarButton
 import com.sumizuri.app.ui.kit.setting.SwitchSetting
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -49,8 +33,7 @@ fun AgeLimitChoice() {
 // The age titles for adults are rated for.
 private const val AdultAge = 18
 
-// The same setting as a button in the bar of Browse: the sign of adult content, lit while titles for adults are hidden, with its name shown when the pointer rests on it.
-@OptIn(ExperimentalMaterial3Api::class)
+// The same setting as a button in the bar of Browse: the sign of adult content, lit while titles for adults are hidden, with its name shown when the pointer rests on it and "+18" beside it on a wide window, so the sign alone is never the only word.
 @Composable
 fun AgeLimitButton() {
     val container = LocalAppContainer.current
@@ -59,22 +42,12 @@ fun AgeLimitButton() {
         container.settings.number(SettingKey.HideFromAge, 0)
     }.collectAsStateWithLifecycle(0)
     val hiding = chosen > 0
-    val name = stringResource(Res.string.hide_age_rated)
-    val colors = MaterialTheme.colorScheme
-    TooltipBox(
-        TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
-        { PlainTooltip { Text(name) } },
-        rememberTooltipState(),
-    ) {
-        IconButton(
-            { scope.launch { container.settings.setNumber(SettingKey.HideFromAge, if (hiding) 0 else AdultAge) } },
-            Modifier.semantics { toggleableState = ToggleableState(hiding) },
-            colors = IconButtonDefaults.iconButtonColors(
-                containerColor = if (hiding) colors.primaryContainer else Color.Transparent,
-                contentColor = if (hiding) colors.onPrimaryContainer else LocalContentColor.current,
-            ),
-        ) {
-            Icon(Icons.Outlined.Explicit, name)
-        }
-    }
+    TopBarButton(
+        { scope.launch { container.settings.setNumber(SettingKey.HideFromAge, if (hiding) 0 else AdultAge) } },
+        Icons.Outlined.Explicit,
+        stringResource(Res.string.hide_age_rated),
+        shortLabel = "+18",
+        selected = hiding,
+        toggle = true,
+    )
 }

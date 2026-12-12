@@ -11,12 +11,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -26,6 +28,7 @@ import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -44,6 +47,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.browse.text
 import com.sumizuri.app.data.model.Kind
@@ -62,7 +68,7 @@ import com.sumizuri.app.ui.kit.page.EdgeRow
 import com.sumizuri.app.ui.theme.LocalReduceMotion
 import org.jetbrains.compose.resources.stringResource
 
-// The sources of the kind as round icons, all of them mixed first and the pinned ones next with a pin on them. When the sources sit in two or more folders, each folder follows as a circle that opens its sources in place. The ones sent to Hidden wait behind a circle at the end that opens them the same way, and one circle is open at a time. The one chosen is ringed in ink with a stroke of the brush under it, and the rest step back. It scrolls sideways to the edges of the page.
+// The sources of the kind as round icons with their names under them, all of them mixed first and the pinned ones next with a pin on them. When the sources sit in two or more folders, each folder follows as a circle that opens its sources in place. The ones sent to Hidden wait behind a circle at the end that opens them the same way, and one circle is open at a time. The one chosen is ringed in ink with a stroke of the brush under it, and the rest step back. It scrolls sideways to the edges of the page.
 @Composable
 internal fun SourceStrip(state: DiscoverState, calls: DiscoverCalls, memory: StripMemory) {
     val list = memory.list
@@ -187,14 +193,15 @@ private fun StripItem(
     var open by remember { mutableStateOf(false) }
     val ink = MaterialTheme.colorScheme.primary
     val still = LocalReduceMotion.current
-    val ring by animateColorAsState(if (chosen) ink else Color.Transparent, label = "strip ring")
-    val shown by animateFloatAsState(if (chosen) 1f else 0.55f, label = "strip shown")
+    val touch = remember { MutableInteractionSource() }
+    val focused by touch.collectIsFocusedAsState()
+    val ring by animateColorAsState(if (chosen || focused) ink else Color.Transparent, label = "strip ring")
+    val shown by animateFloatAsState(if (chosen || focused) 1f else 0.55f, label = "strip shown")
     val stroke by animateDpAsState(
         if (chosen) 22.dp else 0.dp,
         if (still) snap() else spring(0.6f, 400f),
         label = "strip stroke",
     )
-    val touch = remember { MutableInteractionSource() }
     Column(
         Modifier
             .combinedClickable(
@@ -208,7 +215,7 @@ private fun StripItem(
             .padding(horizontal = 2.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Suki: the whole name on a hover or a long press, as the strip shows only pictures.
+        // Suki: the whole name on a hover or a long press, and a short name under the circle, so a new person knows what each source is without guessing.
         NameTip(name) { Box {
             Box(
                 Modifier
@@ -226,6 +233,16 @@ private fun StripItem(
             if (pinned) PinBadge(Modifier.align(Alignment.TopEnd))
             menu?.invoke(open) { open = false }
         } }
+        Text(
+            name,
+            Modifier.widthIn(max = 76.dp).padding(top = 4.dp),
+            color = if (chosen || focused) ink else MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
         // A short stroke of the brush, thicker at its start, as ink leaves it.
         Box(
             Modifier

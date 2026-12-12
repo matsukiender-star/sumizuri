@@ -6,6 +6,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.ui.kit.focusRing
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.feedbackScale
 import com.sumizuri.app.ui.motion.motionMs
@@ -54,8 +56,10 @@ fun Modifier.softCard(
 fun Modifier.softPress(onClick: () -> Unit, onLongClick: (() -> Unit)? = null): Modifier {
     val press = remember { MutableInteractionSource() }
     val hovered by press.collectIsHoveredAsState()
+    val focused by press.collectIsFocusedAsState()
     return feedbackScale(press, hover = false)
         .softCard(lit = hovered)
+        .focusRing(focused, MaterialTheme.shapes.small)
         .combinedClickable(press, indication = null, onLongClick = onLongClick, onClick = onClick)
 }
 
@@ -71,9 +75,12 @@ fun CardButton(
 ) {
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
+    val focused by source.collectIsFocusedAsState()
     Surface(
         onClick,
-        modifier.softCard(lit = hovered && enabled, strong = on && hovered, shape = shape),
+        modifier
+            .softCard(lit = hovered && enabled, strong = on && hovered, shape = shape)
+            .focusRing(focused && enabled, shape),
         enabled = enabled,
         shape = shape,
         color = Color.Transparent,

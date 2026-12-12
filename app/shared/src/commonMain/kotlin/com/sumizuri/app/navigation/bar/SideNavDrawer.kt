@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ import com.sumizuri.app.navigation.Destination
 import com.sumizuri.app.navigation.DrawerWidth
 import com.sumizuri.app.navigation.title
 import com.sumizuri.app.ui.kit.card.softFill
+import com.sumizuri.app.ui.kit.focusRing
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.feedbackScale
 import com.sumizuri.app.ui.motion.motionMs
@@ -87,9 +89,11 @@ private fun DrawerRow(
     val shape = CircleShape
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
+    val focused by source.collectIsFocusedAsState()
     val ms = motionMs(AppMotion.Fast)
     val back by animateColorAsState(
         when {
+            focused -> colors.primary.copy(alpha = 0.22f)
             selected -> Color.Transparent
             hovered -> colors.onSurface.copy(alpha = 0.06f)
             else -> Color.Transparent
@@ -111,6 +115,7 @@ private fun DrawerRow(
             .fillMaxWidth()
             .feedbackScale(source)
             .background(back, shape)
+            .focusRing(focused, shape)
             .clickable(interactionSource = source, indication = null, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
