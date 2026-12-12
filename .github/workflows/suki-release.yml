@@ -2,6 +2,12 @@ name: Suki Release
 
 on:
   workflow_dispatch:
+    inputs:
+      # A run by hand only builds into a draft unless asked, so a test build never reaches the updater of the friends.
+      publish:
+        description: Publish the release when the build ends
+        type: boolean
+        default: false
   push:
     branches: [suki]
     tags: ["*-suki*"]
@@ -295,7 +301,7 @@ jobs:
   publish:
     name: Publish Suki release
     needs: [start, android, linux, windows]
-    if: ${{ always() && needs.start.result == 'success' && needs.android.result == 'success' && needs.linux.result == 'success' && needs.windows.result == 'success' }}
+    if: ${{ always() && (github.event_name != 'workflow_dispatch' || inputs.publish) && needs.start.result == 'success' && needs.android.result == 'success' && needs.linux.result == 'success' && needs.windows.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
