@@ -178,7 +178,7 @@ private fun EditMenu(state: DiscoverState, page: DiscoverCalls, onShare: () -> U
     }
 }
 
-private fun open(calls: DiscoverCalls): (Shown) -> Unit = { shown ->
+internal fun open(calls: DiscoverCalls): (Shown) -> Unit = { shown ->
     when (shown) {
         is Pick -> calls.onOpenEntry(shown.source, shown.entry)
         is Held -> calls.onOpenSaved(shown.title.id)
