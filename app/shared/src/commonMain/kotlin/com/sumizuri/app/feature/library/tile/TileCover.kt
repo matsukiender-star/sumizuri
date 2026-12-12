@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.library.tile
 
+import com.sumizuri.app.feature.trackers.TrackerMarks
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,6 +60,17 @@ internal fun TileCover(
                 )
             }
             if (marks) CoverMarks(title, context, pick.picking)
+            // Suki: the trackers the title is on, in a corner the other marks leave free.
+            val trackerCorner = if (marks && !pick.picking) freeTrackerCorner(title, context, nameOver) else null
+            if (trackerCorner != null) {
+                TrackerMarks(
+                    title.id,
+                    Modifier
+                        .align(trackerCorner)
+                        .padding(6.dp)
+                        .padding(bottom = if (progress != null) 3.dp else 0.dp),
+                )
+            }
             if (pick.picking) PickBadge(pick.picked, Modifier.align(Alignment.TopStart).padding(6.dp))
             if (progress != null) ReadProgress(progress, Modifier.align(Alignment.BottomCenter))
         }

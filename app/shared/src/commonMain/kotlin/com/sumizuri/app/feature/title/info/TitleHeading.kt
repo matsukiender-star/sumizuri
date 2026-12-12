@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.title.info
 
+import com.sumizuri.app.feature.trackers.TrackerMarks
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -111,6 +112,8 @@ internal fun TitleHeading(
                 IconButton(it) { Icon(Icons.Outlined.TravelExplore, stringResource(Res.string.title_other_sources)) }
             }
         }
+        // Suki: the trackers the title is kept on, the same small logos as on its cover in the library.
+        TrackerMarks(title.id)
         if (copied) {
             Text(
                 stringResource(Res.string.copied),
