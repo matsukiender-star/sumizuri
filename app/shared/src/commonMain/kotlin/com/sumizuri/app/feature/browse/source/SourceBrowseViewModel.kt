@@ -219,6 +219,9 @@ class SourceBrowseViewModel(
 
     fun onRetry() = reload()
 
+    // Suki: the summary and genres of one entry, asked for when its cover is under the mouse.
+    suspend fun fetchDetails(entry: SourceEntry): SourceEntry? = opened()?.details(entry)?.valueOrNull()
+
     // Adds an entry to the library from its cover, with its details and chapters when the source gives them, without opening it. One that is saved or being added already is left alone.
     fun onQuickAdd(entry: SourceEntry) {
         val now = mutableState.value

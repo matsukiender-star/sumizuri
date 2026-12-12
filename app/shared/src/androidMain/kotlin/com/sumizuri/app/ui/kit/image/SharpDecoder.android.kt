@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import coil3.ComponentRegistry
 import coil3.Image
+import coil3.asImage
 import coil3.toBitmap
 import com.sumizuri.app.source.model.Descramble
 import kotlin.math.min
@@ -16,6 +17,21 @@ import kotlin.math.min
 // Android cuts pictures down well by itself, so only the AVIF reader for older phones is added.
 actual fun ComponentRegistry.Builder.addSharpDecoder() {
     add(AvifDecoder.Factory())
+}
+
+// Suki: pictures in JPEG XL, which some sources serve.
+actual fun ComponentRegistry.Builder.addJxlDecoder() {
+    add(
+        JxlDecoder.Factory { width, height, argb ->
+            Bitmap
+                .createBitmap(
+                    argb,
+                    width,
+                    height,
+                    Bitmap.Config.ARGB_8888,
+                ).asImage()
+        },
+    )
 }
 
 // Hardware bitmaps came with Android 8.

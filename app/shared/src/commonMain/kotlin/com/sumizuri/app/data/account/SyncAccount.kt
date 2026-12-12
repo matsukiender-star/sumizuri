@@ -24,6 +24,8 @@ data class SyncAccount(
     val deviceId: Long,
     val token: String,
     val accountKey: String,
+    // Suki: the certificate of a home computer paired by its QR code. An account signed in by address has none.
+    val fingerprint: String? = null,
 )
 
 // The field of a sealed account file.

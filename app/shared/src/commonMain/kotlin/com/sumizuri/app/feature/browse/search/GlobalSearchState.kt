@@ -23,4 +23,6 @@ data class SourceResults(
     val saved: Set<String> = emptySet(),
     val loading: Boolean = true,
     val error: String? = null,
+    // Suki: one source tried again, or its bot check passed, without clearing the others.
+    val challengeUrl: String? = null,
 )

@@ -67,6 +67,14 @@ class TrackerSync(
         db.trackerLinks().observeAll(tracker.id).shareIn(scope, SharingStarted.WhileSubscribed(KeepMs.milliseconds), replay = 1)
     }
 
+    // Suki: the trackers each title is on, from the same shared links, for the small marks on the covers of the library.
+    val linkedByTitle: Flow<Map<Long, List<TrackerId>>> =
+        kotlinx.coroutines.flow.combine(linkFlows.map { (tracker, flow) -> flow.map { links -> tracker to links } }) { all ->
+            buildMap<Long, MutableList<TrackerId>> {
+                for ((tracker, links) in all) for (link in links) if (!link.gone) getOrPut(link.titleId) { mutableListOf() } += tracker
+            }
+        }.shareIn(scope, SharingStarted.WhileSubscribed(KeepMs.milliseconds), replay = 1)
+
     fun links(tracker: TrackerId): Flow<List<TrackerLinkEntity>> = linkFlows.getValue(tracker)
 
     fun linksOf(titleId: Long): Flow<List<TrackerLinkEntity>> = db.trackerLinks().observeOf(titleId)

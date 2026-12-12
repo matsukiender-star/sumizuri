@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="suki_preview_loading">Cargando detalles…</string>
+    <string name="suki_preview_no_summary">Sin resumen disponible.</string>
+    <string name="suki_pick_add">Agregar</string>
+    <string name="suki_pick_cover">Portada</string>
+    <string name="folder_look">Apariencia</string>
+    <string name="folder_look_color">Color</string>
+    <string name="folder_look_icon">Ícono</string>
+    <string name="folder_look_reset">Quitar apariencia</string>
+    <string name="suki_block_ads">Bloquear anuncios</string>
+    <string name="suki_block_ads_hint">En el navegador de la app y en las verificaciones de bots, con las listas de uBlock. Apágalo si algún sitio se rompe.</string>
+</resources>

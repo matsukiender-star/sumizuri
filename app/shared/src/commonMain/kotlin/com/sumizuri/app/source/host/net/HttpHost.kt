@@ -1,5 +1,6 @@
 package com.sumizuri.app.source.host.net
 
+import com.sumizuri.app.data.net.RefusePlainHttp
 import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.prepareGet
@@ -98,6 +99,8 @@ class HttpHost(
             followRedirects = false
             expectSuccess = false
             install(HttpCookies) { storage = cookies }
+            // Suki: plain http is refused unless it is for the Live tab.
+            install(RefusePlainHttp)
             install(HttpTimeout) {
                 requestTimeoutMillis = timeoutMs
                 connectTimeoutMillis = timeoutMs

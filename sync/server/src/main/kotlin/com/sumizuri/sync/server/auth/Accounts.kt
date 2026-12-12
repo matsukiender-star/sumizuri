@@ -355,5 +355,9 @@ class Accounts(val db: Database, private val setup: Setup) {
         return SignedIn(token, userId, username, role, deviceId, keyByPassword)
     }
 
+    // Suki: a device let in by one that is signed in already, by a code of pairing at home. The caller opens the transaction.
+    internal fun signInPaired(row: ResultRow, device: DeviceInfo): SignedIn =
+        signIn(row[Users.id], row[Users.username], roleOf(row), row[Users.keyByPassword], device)
+
     private fun findIn(key: String): ResultRow? = Users.selectAll().where { Users.usernameKey eq key }.singleOrNull()
 }

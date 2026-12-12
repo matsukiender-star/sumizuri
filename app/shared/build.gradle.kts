@@ -77,7 +77,10 @@ kotlin {
     sourceSets {
         getByName("jvmSharedMain").dependencies {
             implementation(libs.jsch)
+            // Suki: the client pinned to the certificate of a home computer, paired by its QR code.
+            implementation(libs.ktor.client.okhttp)
             implementation(libs.zxing)
+            implementation(libs.jxlatte)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
@@ -119,6 +122,10 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
+        }
+        // Suki: tests of the plain logic, run on the desktop Java with :app:shared:jvmTest.
+        jvmTest.dependencies {
+            implementation(kotlin("test"))
         }
         jvmMain.dependencies {
             implementation(libs.ktor.client.okhttp)

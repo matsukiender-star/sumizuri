@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="suki_notice_open">Open</string>
+    <string name="suki_handoff_title_watched">You watched further on another device</string>
+</resources>

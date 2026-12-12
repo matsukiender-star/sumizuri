@@ -103,7 +103,8 @@ class SyncHomeModel(
         viewModelScope.launch {
             val status = try {
                 client
-                    .info(account.server)
+                    // Suki: a home computer paired by its code is checked by its certificate.
+                    .info(account.server, account.fingerprint)
                     .also { info ->
                         mutable.update {
                             it.copy(info = info)

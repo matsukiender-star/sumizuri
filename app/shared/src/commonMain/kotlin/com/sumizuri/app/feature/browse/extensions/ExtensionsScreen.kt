@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Refresh
@@ -60,6 +63,7 @@ import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.PageList
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableWidth
+import com.sumizuri.app.ui.kit.page.keptNavigationBars
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -174,6 +178,20 @@ internal fun ReposScreen(
                     )
                 }
             }
+            // Suki: by folder, the repos keep a panel of their own, with the way to get more sources from each.
+            if (folders.on && words.isEmpty() && !picking && shelves.any { it.repo != null }) {
+                item(key = "repos") {
+                    Panel(Modifier.animateItem()) {
+                        for (shelf in shelves) {
+                            if (shelf.repo !=
+                                null
+                            ) {
+                                ShelfHead(shelf, state.repos.size > 1, calls, pick)
+                            }
+                        }
+                    }
+                }
+            }
             if (folders.on) folderShelves(inFolders, words.isNotEmpty(), pinned, folders, calls, pick)
             for (shelf in shelves) {
                 // By folder, only the sources of the device keep their shelf, as they are in no folder.
@@ -216,7 +234,8 @@ internal fun ReposScreen(
         }
         AnimatedVisibility(
             picking,
-            Modifier.align(Alignment.BottomCenter),
+            // Suki: the dock stays above the bar of the phone, as on Browse and the library.
+            Modifier.align(Alignment.BottomCenter).windowInsetsPadding(keptNavigationBars()),
             enter = fadeIn() + slideInVertically { it / 2 },
             exit = fadeOut() + slideOutVertically { it / 2 },
         ) {

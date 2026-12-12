@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Rational
+import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -44,9 +45,24 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // The splash screen stays until the first page has drawn in the colors of the person, or a few seconds at most.
         val opened = SystemClock.uptimeMillis()
-        installSplashScreen().setKeepOnScreenCondition {
+        val splash = installSplashScreen()
+        splash.setKeepOnScreenCondition {
             !AppStart.drawn.value &&
                 SystemClock.uptimeMillis() - opened < SplashMostMs
+        }
+        // Suki: short fade-out once the first frame is ready so startup is never delayed. A TV leaves it out: the fade would draw the square splash over its wide one.
+        if (!AndroidApp.tvApp) {
+            splash.setOnExitAnimationListener { provider ->
+                provider.view
+                    .animate()
+                    .alpha(0f)
+                    .scaleX(1.04f)
+                    .scaleY(1.04f)
+                    .setDuration(SplashExitMs)
+                    .setInterpolator(AccelerateDecelerateInterpolator())
+                    .withEndAction { provider.remove() }
+                    .start()
+            }
         }
         StartLook.load(this)
         enableEdgeToEdge()
@@ -174,3 +190,4 @@ private fun asksSafe(intent: Intent): Boolean = intent.getStringExtra("safe") ==
 
 // The longest the splash screen waits for the first page, so a slow start still opens.
 private const val SplashMostMs = 3000L
+private const val SplashExitMs = 200L

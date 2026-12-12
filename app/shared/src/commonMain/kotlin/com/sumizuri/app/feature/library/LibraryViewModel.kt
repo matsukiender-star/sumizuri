@@ -23,7 +23,9 @@ import com.sumizuri.app.data.sources.SourceRepository
 import com.sumizuri.app.data.sync.TitleSync
 import com.sumizuri.app.data.sync.UpdateFailure
 import com.sumizuri.app.data.sync.UpdateProgress
+import com.sumizuri.app.feature.library.top.effectiveLibraryKind
 import com.sumizuri.app.feature.library.top.settled
+import com.sumizuri.app.feature.library.top.sukiSettled
 import com.sumizuri.app.source.model.AgeLimit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -55,6 +57,8 @@ internal class Around(
     val updates: List<FeedItem>,
     // How many titles the last check left unchecked because the connection was lost.
     val unchecked: Int,
+    // Suki: the titles with chapters saved on this device.
+    val downloaded: Set<Long> = emptySet(),
 )
 
 // The choices and the shelves as they are now, with the titles of the library.
@@ -121,8 +125,8 @@ class LibraryViewModel(
             sync.progress,
             combine(sync.failures, sync.unchecked, ::Pair),
             library.history,
-            library.updates,
-        ) { installed, progress, (failures, unchecked), history, updates ->
+            combine(library.updates, library.downloaded, ::Pair),
+        ) { installed, progress, (failures, unchecked), history, (updates, downloaded) ->
             Around(
                 installed.associate { it.id to SourceBrief(it.name, it.lang) },
                 progress,
@@ -130,6 +134,7 @@ class LibraryViewModel(
                 history,
                 updates,
                 unchecked,
+                downloaded,
             )
         }
 
@@ -153,12 +158,20 @@ class LibraryViewModel(
     private val lister = LibraryLister(seed)
 
     private fun build(now: Shown, besides: Around, typed: Look): LibraryState {
-        // Only the shelves made for the open kind show, with the ones for every kind.
-        val categories = now.categories.forKind(typed.kind)
-        val prefs = (if (only == null) now.prefs else now.prefs.copy(category = typed.shelf)).settled(categories)
+        // Only the shelves made for the open kind show, with the ones for every kind. Suki: the library as one tab shows every shelf beside the kinds in a single bar, and falls on the first kind when All is hidden.
+        val categories = if (only == null) now.categories else now.categories.forKind(typed.kind)
+        val prefs = if (only ==
+            null
+        ) {
+            now.prefs.sukiSettled(categories)
+        } else {
+            now.prefs.copy(category = typed.shelf).settled(categories)
+        }
+        val kind = if (only == null) effectiveLibraryKind(prefs, typed.kind) else typed.kind
+        val looked = if (kind == typed.kind) typed else typed.copy(kind = kind)
         val entries = now.entries
-        val rule = effectiveRule(prefs, typed.kind, categories.firstOrNull { it.id == prefs.category })
-        val list = lister.listingFor(now, besides, typed, categories, prefs, rule)
+        val rule = effectiveRule(prefs, kind, categories.firstOrNull { it.id == prefs.category })
+        val list = lister.listingFor(now, besides, looked, categories, prefs, rule)
         val here = list.here
         val picked = if (typed.selected.isEmpty()) emptyList() else entries.filter { it.title.id in typed.selected }
         // The shelves the picked titles can all go on: the ones for their kind, or for every kind when they are of several kinds.
@@ -167,7 +180,7 @@ class LibraryViewModel(
         return LibraryState(
             loaded = true,
             query = typed.query,
-            kind = typed.kind,
+            kind = kind,
             titles = list.titles,
             rule = rule,
             total = entries.size,
@@ -218,9 +231,18 @@ class LibraryViewModel(
         look.update { it.copy(kind = value) }
         viewModelScope.launch {
             session.setLibraryKind(value?.code)
-            // A shelf of another kind that was open falls back to one this kind has.
-            val visible = shelves.categories.first().forKind(value)
-            prefsRepository.update { it.settled(visible) }
+            // Suki: a kind picked in the single bar shows all its titles, with no shelf open.
+            prefsRepository.update { it.copy(category = null) }
+        }
+    }
+
+    // Suki: a shelf picked in the single bar shows every kind on it. A tab of one kind keeps its shelf as Akari's bar does.
+    fun onSelectShelf(id: Long?) {
+        if (only != null) return onPrefs { it.copy(category = id) }
+        look.update { it.copy(kind = null) }
+        viewModelScope.launch {
+            session.setLibraryKind(null)
+            prefsRepository.update { it.copy(category = id) }
         }
     }
 

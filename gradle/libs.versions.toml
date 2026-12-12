@@ -28,6 +28,8 @@ ktor = "3.6.2"
 kcef = "2025.03.23"
 jsch = "2.28.9"
 zxing = "3.5.4"
+# Suki: commit 724163904b of Traneptora/jxlatte (MIT), the JPEG XL decoder for sources that serve their pages only as JXL.
+jxlatte = "724163904b"
 logback = "1.6.8"
 exposed = "1.6.1"
 cryptography = "0.6.0"
@@ -95,6 +97,7 @@ media3-ui = { module = "androidx.media3:media3-ui", version.ref = "media3" }
 kcef = { module = "dev.datlag:kcef", version.ref = "kcef" }
 jsch = { module = "com.github.mwiede:jsch", version.ref = "jsch" }
 zxing = { module = "com.google.zxing:core", version.ref = "zxing" }
+jxlatte = { module = "com.github.Traneptora:jxlatte", version.ref = "jxlatte" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

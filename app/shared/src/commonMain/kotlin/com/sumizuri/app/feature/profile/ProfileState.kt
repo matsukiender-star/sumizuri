@@ -21,6 +21,9 @@ data class ProfileState(
     // How many titles of the library have a source that is missing or off, so the profile can point to where that is mended.
     val unreachable: Int = 0,
     val blocks: List<ShownBlock> = emptyList(),
+    // The deleted ones that can still be brought back.
+    // Suki: the trash of profiles, kept 15 days.
+    val trash: List<Profile> = emptyList(),
     // The name of the top the layout chose, if it chose one.
     val top: String? = null,
     // The titles read lately that have a cover, for the banner to pick from.
@@ -44,6 +47,8 @@ class ProfileCalls(
     val onSave: (id: Long, name: String, picture: ByteArray?, removePicture: Boolean) -> Unit,
     // Deletes a profile that is not open, and gives false when it could not be.
     val onDelete: suspend (Long) -> Boolean,
+    val onRestore: (Long) -> Unit,
+    val onDeleteNow: (Long) -> Unit,
     // Opens the layouts to start from.
     val onLayouts: () -> Unit,
     val onArrange: () -> Unit,

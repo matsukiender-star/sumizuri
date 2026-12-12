@@ -3,6 +3,7 @@ package com.sumizuri.app.feature.sync
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -10,12 +11,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.nearby.nearbySupported
+import com.sumizuri.app.data.net.leadsHome
+import com.sumizuri.app.data.net.rememberLocalNetworkAccess
 import com.sumizuri.app.data.profile.LocalProfiles
 import com.sumizuri.app.feature.settings.PageRow
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.feature.settings.SettingsTarget
 import com.sumizuri.app.feature.sync.home.SyncHomeView
 import com.sumizuri.app.feature.sync.home.SyncPageWidth
+import com.sumizuri.app.feature.sync.pair.PairJoinDialog
+import com.sumizuri.app.feature.sync.pair.PairModel
+import com.sumizuri.app.feature.sync.pair.PairPhoneSection
 import com.sumizuri.app.feature.sync.signin.AccountChoice
 import com.sumizuri.app.feature.sync.signin.AddressSection
 import com.sumizuri.app.feature.sync.signin.ChooseProfileSection
@@ -32,6 +38,7 @@ import com.sumizuri.app.feature.sync.signin.SyncStep
 import com.sumizuri.app.feature.sync.signin.SyncViewModel
 import com.sumizuri.app.feature.sync.signin.WelcomeCard
 import com.sumizuri.app.feature.sync.signin.setupStep
+import com.sumizuri.app.navigation.AppLinks
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.nearby_from_sync
 import com.sumizuri.app.shared.resources.nearby_from_sync_hint
@@ -51,6 +58,13 @@ fun SyncRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
     val ui by model.ui.collectAsStateWithLifecycle()
     // Signed in, the page uses more of a wide window for its tiles.
     val connected = ui.step as? SyncStep.Connected
+    // Suki: Android 17 asks before the app reaches a server at home. An account kept from before is asked for when the page opens.
+    val askHomeNetwork = rememberLocalNetworkAccess()
+    val homeServer = connected?.account?.server?.takeIf(::leadsHome)
+    LaunchedEffect(homeServer) { if (homeServer != null) askHomeNetwork {} }
+    // Suki: linking a phone with a computer at home by a QR code, kept apart from Akari's nearby sync, which needs no server.
+    val pair = viewModel { PairModel(profiles, container.settings, container.librarySync) }
+    PairJoinDialog(pair)
     SettingsPageFrame(
         Res.string.sync_title,
         onBack,
@@ -62,8 +76,13 @@ fun SyncRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
             if (now == SetupStep.Server) WelcomeCard()
             StepBar(now)
         }
+        // Suki: the QR code of the home computer, or how to show it, before a server is typed and once sync is going. A sumizuri link pasted as the address opens as a link, such as the homepair one.
+        if (ui.step == SyncStep.Address || connected != null) PairPhoneSection(pair)
         when (val step = ui.step) {
-            SyncStep.Address -> AddressSection(ui.busy, model::connect)
+            SyncStep.Address -> AddressSection(ui.busy) { typed ->
+                if (AppLinks.open(typed)) return@AddressSection
+                if (leadsHome(typed)) askHomeNetwork { model.connect(typed) } else model.connect(typed)
+            }
 
             is SyncStep.Server -> {
                 ServerSection(step.address, step.info, ui.busy, model::back)

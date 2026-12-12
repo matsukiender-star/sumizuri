@@ -14,6 +14,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DriveFileRenameOutline
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Palette
+import com.sumizuri.app.shared.resources.folder_look
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -83,7 +85,8 @@ internal fun MoveToFolderDialog(
                         ) {
                             RadioButton(picked == key, null)
                             Icon(
-                                folderIcon(key),
+                                // Suki: the icon the person chose for it, if any.
+                                folderIconShown(key),
                                 null,
                                 Modifier.size(20.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -136,8 +139,10 @@ internal fun FolderNameDialog(start: String, onSave: (String) -> Unit, onDismiss
 
 // The menu of a folder of the person: rename it or delete it, which first asks.
 @Composable
-internal fun OwnFolderMenu(folder: OwnFolder, onRename: (String) -> Unit, onDelete: () -> Unit) {
+internal fun OwnFolderMenu(folder: OwnFolder?, key: FolderKey, onRename: (String) -> Unit, onDelete: () -> Unit) {
     var open by remember { mutableStateOf(false) }
+    // Suki: the color and icon of the folder.
+    var styling by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     Box {
@@ -146,6 +151,14 @@ internal fun OwnFolderMenu(folder: OwnFolder, onRename: (String) -> Unit, onDele
         }) { Icon(Icons.Outlined.MoreVert, stringResource(Res.string.more), tint = MaterialTheme.colorScheme.outline) }
         AppMenu(open, { open = false }) {
             AppMenuItem(
+                text = { Text(stringResource(Res.string.folder_look)) },
+                leadingIcon = { Icon(Icons.Outlined.Palette, null, Modifier.size(20.dp)) },
+                onClick = {
+                    open = false
+                    styling = true
+                },
+            )
+            if (folder != null) AppMenuItem(
                 text = { Text(stringResource(Res.string.folder_rename)) },
                 leadingIcon = { Icon(Icons.Outlined.DriveFileRenameOutline, null, Modifier.size(20.dp)) },
                 onClick = {
@@ -153,7 +166,7 @@ internal fun OwnFolderMenu(folder: OwnFolder, onRename: (String) -> Unit, onDele
                     renaming = true
                 },
             )
-            AppMenuItem(
+            if (folder != null) AppMenuItem(
                 text = { Text(stringResource(Res.string.folder_delete), color = MaterialTheme.colorScheme.error) },
                 leadingIcon = {
                     Icon(
@@ -170,6 +183,8 @@ internal fun OwnFolderMenu(folder: OwnFolder, onRename: (String) -> Unit, onDele
             )
         }
     }
+    if (styling) FolderLookDialog(key) { styling = false }
+    if (folder == null) return
     if (renaming) {
         FolderNameDialog(folder.name, {
             renaming = false

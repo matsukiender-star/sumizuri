@@ -28,6 +28,8 @@ data class MigrateState(
     // The name of the source it comes from, as far as that is known.
     val from: String = "",
     val query: String = "",
+    // Suki: the other names of the title on AniList, to search with one of them.
+    val names: List<String> = emptyList(),
     // The installed sources of the same kind that can be searched, and the ones that are ticked.
     val candidates: List<InstalledSource> = emptyList(),
     val chosen: Set<String> = emptySet(),

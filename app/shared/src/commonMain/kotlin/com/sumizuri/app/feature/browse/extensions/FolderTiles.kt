@@ -62,9 +62,13 @@ internal fun FolderFace(
 ) {
     val colors = MaterialTheme.colorScheme
     val shown = sources.take(FaceSources)
-    Box(Modifier.size(size).clip(shape).background(colors.secondaryContainer), contentAlignment = Alignment.Center) {
+    // Suki: the color and the icon the person gave the folder.
+    val look = rememberFolderLook(key)
+    val ground = look?.shownColor() ?: colors.secondaryContainer
+    val chosenIcon = look?.shownIcon()
+    Box(Modifier.size(size).clip(shape).background(ground), contentAlignment = Alignment.Center) {
         when (shown.size) {
-            0 -> Icon(folderIcon(key), null, Modifier.size(size * 0.45f), tint = colors.onSecondaryContainer)
+            0 -> Icon(chosenIcon ?: folderIcon(key), null, Modifier.size(size * 0.45f), tint = colors.onSecondaryContainer)
 
             1 -> SourceMark(shown[0].iconUrl, size = size * 0.62f, sourceId = shown[0].id)
 
@@ -82,6 +86,15 @@ internal fun FolderFace(
                 }
             }
         }
+        // Suki: with sources on the face, the chosen icon sits small in its corner.
+        if (chosenIcon != null && shown.isNotEmpty()) {
+            Icon(
+                chosenIcon,
+                null,
+                Modifier.align(Alignment.BottomEnd).size(size * 0.3f).background(colors.surface, CircleShape).padding(size * 0.03f),
+                tint = colors.primary,
+            )
+        }
     }
 }
 
@@ -98,13 +111,17 @@ internal fun FolderTile(folder: SourceFolder, onOpen: () -> Unit, modifier: Modi
             menu()
         }
         Column(Modifier.padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-            Text(
-                folderTitle(folder.key, folder.name),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            // Suki: the whole name in a tip, as a long one is cut.
+            val title = folderTitle(folder.key, folder.name)
+            NameTip(title) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Text(
                 pluralStringResource(Res.plurals.sources_count, folder.sources.size, folder.sources.size),
                 style = MaterialTheme.typography.bodySmall,

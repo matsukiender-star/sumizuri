@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.db
 
+import com.sumizuri.app.data.library.SukiUpdatesDao
 import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
@@ -73,6 +74,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun chapters(): ChapterDao
     abstract fun progress(): ProgressDao
     abstract fun settings(): SettingDao
+
+    // Suki: the count of updates not seen yet.
+    abstract fun sukiUpdates(): SukiUpdatesDao
     abstract fun sources(): SourceDao
     abstract fun values(): SourceValueDao
     abstract fun cookies(): CookieDao

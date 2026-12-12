@@ -1,5 +1,9 @@
 package com.sumizuri.app.feature.library.tile
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import com.sumizuri.app.feature.browse.manage.onRightClick
+import com.sumizuri.app.feature.title.CoverMenu
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -35,7 +39,10 @@ internal fun LibraryTile(
 ) {
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
-    val tap = modifier
+    // Suki: a right click on a cover opens its menu; the long press stays what the person set it to.
+    var coverMenu by remember { mutableStateOf(false) }
+    val tap = Modifier
+        .onRightClick { coverMenu = true }
         .entrance()
         .feedbackScale(
             source,
@@ -46,34 +53,37 @@ internal fun LibraryTile(
             onLongClick = calls.onLongClick,
             onDoubleClick = calls.onDoubleClick,
         )
-    when (style) {
-        LibraryDisplayStyle.ComfortableGrid -> Column(tap) {
-            HoverCover(title, hovered, calls.onContinue) { TileCover(title, context, pick, nameOver = false) }
-            Text(
-                title.displayName(),
-                Modifier.padding(top = 6.dp),
-                style = MaterialTheme.typography.bodySmall.scaled(context.nameScale),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        LibraryDisplayStyle.CompactGrid -> Box(tap) {
-            HoverCover(title, hovered, calls.onContinue) { TileCover(title, context, pick, nameOver = true) }
-        }
-
-        LibraryDisplayStyle.CoverGrid -> Box(tap) {
-            HoverCover(title, hovered, calls.onContinue) { TileCover(title, context, pick, nameOver = false) }
-        }
-
-        LibraryDisplayStyle.PanoramaGrid -> Box(tap) {
-            HoverCover(title, hovered, calls.onContinue) {
-                TileCover(title, context, pick, nameOver = true, aspect = context.panoramaAspect)
+    Box(modifier) {
+        when (style) {
+            LibraryDisplayStyle.ComfortableGrid -> Column(tap) {
+                HoverCover(title, hovered, calls.onContinue) { TileCover(title, context, pick, nameOver = false) }
+                Text(
+                    title.displayName(),
+                    Modifier.padding(top = 6.dp),
+                    style = MaterialTheme.typography.bodySmall.scaled(context.nameScale),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
+
+            LibraryDisplayStyle.CompactGrid -> Box(tap) {
+                HoverCover(title, hovered, calls.onContinue) { TileCover(title, context, pick, nameOver = true) }
+            }
+
+            LibraryDisplayStyle.CoverGrid -> Box(tap) {
+                HoverCover(title, hovered, calls.onContinue) { TileCover(title, context, pick, nameOver = false) }
+            }
+
+            LibraryDisplayStyle.PanoramaGrid -> Box(tap) {
+                HoverCover(title, hovered, calls.onContinue) {
+                    TileCover(title, context, pick, nameOver = true, aspect = context.panoramaAspect)
+                }
+            }
+
+            LibraryDisplayStyle.List -> ListRow(title, context, pick, tap, hovered, compact = false)
+
+            LibraryDisplayStyle.CompactList -> ListRow(title, context, pick, tap, hovered, compact = true)
         }
-
-        LibraryDisplayStyle.List -> ListRow(title, context, pick, tap, hovered, compact = false)
-
-        LibraryDisplayStyle.CompactList -> ListRow(title, context, pick, tap, hovered, compact = true)
+        CoverMenu(title, coverMenu, { coverMenu = false })
     }
 }

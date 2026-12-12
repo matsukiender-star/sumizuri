@@ -219,3 +219,16 @@ android.sourceSets
             .asFile.path,
     )
 tasks.named("preBuild") { dependsOn("buildAvifAndroid") }
+
+// Suki: the ad blocker, built the same way as the AVIF reader.
+apply(from = rootProject.file("app/adblock/android.gradle.kts"))
+android.sourceSets
+    .getByName("main")
+    .jniLibs.directories
+    .add(
+        layout.buildDirectory
+            .dir("adblock-libs")
+            .get()
+            .asFile.path,
+    )
+tasks.named("preBuild") { dependsOn("buildAdblockAndroid") }

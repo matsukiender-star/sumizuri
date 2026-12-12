@@ -64,6 +64,16 @@ fun runSetup(mode: SetupMode, splash: Long? = null, later: File? = null): Nothin
     val sink = FileLogSink(log)
     AppLog.sink = sink
     AppLog.info("setup", "the setup of ${BuildInfo.Version} started to ${mode.name.lowercase()}")
+    // Suki: on some Windows graphics, such as an Intel HD 4600, a see-through window drawn by the graphics card never shows. The setup window is small, so it is drawn by the processor there. A choice made by the person still wins.
+    val onWindows = System
+        .getProperty("os.name")
+        .orEmpty()
+        .lowercase()
+        .startsWith("win")
+    if (onWindows && System.getProperty("skiko.renderApi") == null && System.getenv("SKIKO_RENDER_API") == null) {
+        System.setProperty("skiko.renderApi", "SOFTWARE")
+        AppLog.info("setup", "the setup window is drawn by the processor")
+    }
     var after: (() -> Unit)? = null
     application(exitProcessOnExit = false) {
         val scope = rememberCoroutineScope()

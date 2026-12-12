@@ -1,5 +1,6 @@
 package com.sumizuri.app.ui.kit.web
 
+import com.sumizuri.app.source.browser.page.hideAds
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -59,7 +60,7 @@ actual fun WebBrowserView(state: WebBrowserState, modifier: Modifier) {
             return@LaunchedEffect
         }
         try {
-            site = open(runtime.client(), state)
+            site = open(runtime.client(ads = true), state)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Throwable) {
@@ -115,6 +116,9 @@ private fun open(client: KCEFClient, state: WebBrowserState): OpenSite {
             override fun onLoadStart(browser: CefBrowser, frame: CefFrame, transitionType: CefRequest.TransitionType?) {
                 frame.guardClipboard()
             }
+
+            // Suki: the ads the lists hide by their look.
+            override fun onLoadEnd(browser: CefBrowser, frame: CefFrame, httpStatusCode: Int) = frame.hideAds()
 
             override fun onLoadingStateChange(
                 browser: CefBrowser,

@@ -1,5 +1,10 @@
 package com.sumizuri.app.feature.title.layout
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.runtime.mutableStateOf
+import com.sumizuri.app.feature.browse.manage.onRightClick
+import com.sumizuri.app.feature.title.CoverMenu
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -105,30 +110,46 @@ internal fun PhoneTitle(
             contentPadding = titleListPadding(),
         ) {
             if (beside) {
-                item(key = "cover-side") { PhoneBesideHeader(state, title, onPreview) }
+                // Suki: the button beside the name that looks in other sources.
+                item(key = "cover-side") { PhoneBesideHeader(state, title, onPreview, calls.onMigrate) }
             } else {
                 // The cover is the background of the page, so a tap on the room where it shows opens it in full.
                 item(key = "cover-room") {
-                    Spacer(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(
-                                (reach * StartAt - bar).coerceAtLeast(0.dp),
-                            ).clickable(
-                                interactionSource = remember {
-                                    MutableInteractionSource()
-                                },
-                                indication = null,
-                                onClick = onPreview,
-                            ),
-                    )
+                    // Suki: a right click or a long press on the cover opens its menu.
+                    var coverMenu by remember { mutableStateOf(false) }
+                    Box {
+                        Spacer(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(
+                                    (reach * StartAt - bar).coerceAtLeast(0.dp),
+                                ).onRightClick { coverMenu = true }
+                                .combinedClickable(
+                                    interactionSource = remember {
+                                        MutableInteractionSource()
+                                    },
+                                    indication = null,
+                                    onLongClick = { coverMenu = true },
+                                    onClick = onPreview,
+                                ),
+                        )
+                        CoverMenu(title, coverMenu, { coverMenu = false })
+                    }
                 }
             }
             item(key = "banner") {
                 // The top falls into groups with room between them: the name, the story, then the continue card with the actions close under it.
                 Column(Modifier.padding(bottom = GroupGap), verticalArrangement = Arrangement.spacedBy(GroupGap)) {
                     // The name sits over the cover, so a tap on it opens the cover in full.
-                    if (!beside) TitleHeading(state, title, wide = false, onClick = onPreview)
+                    if (!beside) {
+                        TitleHeading(
+                            state,
+                            title,
+                            wide = false,
+                            onClick = onPreview,
+                            onOtherSources = calls.onMigrate,
+                        )
+                    }
                     // The story, two lines until More shows all of it.
                     if (title.summary.isNotBlank()) TitleSummary(title.summary, lines = 2, overCover = true)
                     if (state.cast.isNotEmpty()) CastRow(state.cast, title.sourceId, calls.onOpenPerson, edge = true)

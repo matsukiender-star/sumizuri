@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Search
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Search
@@ -52,6 +54,7 @@ import com.sumizuri.app.shared.resources.nav_sync
 import com.sumizuri.app.shared.resources.nav_trackers
 import com.sumizuri.app.shared.resources.nav_updates
 import com.sumizuri.app.shared.resources.nav_video
+import com.sumizuri.app.shared.resources.suki_live_tab
 import org.jetbrains.compose.resources.StringResource
 
 // The tabs of the app. The library is one tab, or one tab for each kind while the person splits it. Then come the usual ones, and the rest are pages a person may add as tabs of their own.
@@ -63,6 +66,9 @@ enum class Destination(val label: StringResource, val icon: ImageVector, val sel
     Updates(Res.string.nav_updates, Icons.Outlined.NewReleases, Icons.Filled.NewReleases),
     History(Res.string.nav_history, Icons.Outlined.History, Icons.Filled.History),
     Browse(Res.string.nav_browse, Icons.Outlined.Explore, Icons.Filled.Explore),
+
+    // Suki: IPTV, the channels of M3U playlists.
+    Live(Res.string.suki_live_tab, Icons.Outlined.LiveTv, Icons.Filled.LiveTv),
     Profile(Res.string.nav_profile, Icons.Outlined.AccountCircle, Icons.Filled.AccountCircle),
     Search(Res.string.nav_search, Icons.Outlined.Search, Icons.Filled.Search),
     Lists(

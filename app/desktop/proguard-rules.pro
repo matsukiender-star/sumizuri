@@ -45,3 +45,6 @@
 
 # The texts of the app are read from their place in one file, which only stays quick when that file is not packed.
 -dontcompress **.cvr
+
+# Suki: jxlatte, the JPEG XL decoder, reaches some of its parts by name and loads its tables as files, so it is kept whole. It is small.
+-keep class com.traneptora.jxlatte.** { *; }

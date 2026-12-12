@@ -116,6 +116,9 @@ private fun halved(image: org.jetbrains.skia.Image): org.jetbrains.skia.Image? {
 // Metal sends a picture to the card as it is drawn, so there is nothing to move.
 actual fun List<ImageBitmap>.onGraphicsMemory(): List<ImageBitmap> = this
 
+// Suki: an iPhone reads JPEG XL by itself.
+actual fun ComponentRegistry.Builder.addJxlDecoder() = Unit
+
 actual fun ComponentRegistry.Builder.addSharpDecoder() {
     add(SharpDecoder.Factory())
 }

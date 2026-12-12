@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ import com.sumizuri.app.data.nearby.hideCode
 import com.sumizuri.app.data.nearby.pairWith
 import com.sumizuri.app.data.nearby.showCode
 import com.sumizuri.app.data.nearby.useCode
+import com.sumizuri.app.data.net.rememberLocalNetworkAccess
 import com.sumizuri.app.data.profile.LocalProfiles
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.feature.settings.SettingsTarget
@@ -74,6 +76,9 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun NearbyRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
     val hub = LocalProfiles.current.nearby
+    // Suki: Android 17 keeps the app off the home network, where nearby devices are found, until the person allows it.
+    val askHomeNetwork = rememberLocalNetworkAccess()
+    LaunchedEffect(Unit) { askHomeNetwork {} }
     DisposableEffect(hub) {
         val close = hub.pageOpened()
         onDispose {

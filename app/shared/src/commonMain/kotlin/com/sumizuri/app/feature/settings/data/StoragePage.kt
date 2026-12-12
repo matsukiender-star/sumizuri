@@ -1,5 +1,9 @@
 package com.sumizuri.app.feature.settings.data
 
+import com.sumizuri.app.ui.kit.image.LibraryCovers
+import com.sumizuri.app.ui.kit.setting.SwitchSetting
+import com.sumizuri.app.shared.resources.suki_storage_keep_covers
+import com.sumizuri.app.shared.resources.suki_storage_keep_covers_hint
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
@@ -22,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import com.sumizuri.app.data.LocalAppContainer
+import com.sumizuri.app.data.storage.removablePlaces
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.feature.settings.SettingsTarget
 import com.sumizuri.app.feature.settings.SettingsViewModel
@@ -58,6 +63,7 @@ fun StorageRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
     val diskMb by settings.imageDiskMb.collectAsStateWithLifecycle()
     val pageMb by settings.pageMemoryMb.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    val places = remember { removablePlaces() }
     // Counted again after each clear.
     var round by remember { mutableIntStateOf(0) }
     val (images, data, saved, downloads, pages, free) = rememberStorageCounts(round, diskMb)
@@ -151,6 +157,24 @@ fun StorageRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
                         PageCache.clear()
                         round++
                     },
+                )
+            }
+        }
+        // Suki: where downloads go, which a computer picks and a phone with a card chooses between. A device with one place has nothing to choose.
+        if (places == null || places.isNotEmpty()) {
+            SettingsSection {
+                if (places == null) row { DownloadPlaceRow(null) } else padded { DownloadPlaceRow(places) }
+            }
+        }
+        // Suki: the covers of the library kept as files, beside the downloads.
+        val keepCovers by remember(container) { container.settings.flag(LibraryCovers.Key, false) }.collectAsStateWithLifecycle(false)
+        SettingsSection {
+            row {
+                SwitchSetting(
+                    Res.string.suki_storage_keep_covers,
+                    keepCovers,
+                    { on -> scope.launch { container.settings.setFlag(LibraryCovers.Key, on) } },
+                    Res.string.suki_storage_keep_covers_hint,
                 )
             }
         }

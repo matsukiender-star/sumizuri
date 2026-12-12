@@ -10,10 +10,12 @@ import com.sumizuri.app.feature.library.top.ConnectionLostNotice
 import com.sumizuri.app.feature.library.top.FailuresNotice
 import com.sumizuri.app.feature.library.top.LibraryControls
 import com.sumizuri.app.feature.library.top.LibrarySearchRow
+import com.sumizuri.app.feature.library.top.LibraryTab
 import com.sumizuri.app.feature.library.top.MissingSourcesNotice
 import com.sumizuri.app.feature.library.top.NoticeAction
 import com.sumizuri.app.feature.library.top.SearchSourcesRow
 import com.sumizuri.app.feature.library.top.ShelfTabs
+import com.sumizuri.app.feature.library.top.SukiShelfTabs
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.library_show_all
 import com.sumizuri.app.shared.resources.library_show_them
@@ -28,6 +30,12 @@ internal fun LibraryHeader(
     state: LibraryState,
     calls: LibraryCalls,
     showSearch: Boolean,
+    // Suki: the single bar of kinds, shelves and Live on the library as one tab.
+    unified: Boolean,
+    showLive: Boolean,
+    // Whether the live tab is open, which shows the favorite channels in place of the covers, with nothing to sort or filter.
+    liveOpen: Boolean,
+    onTab: (LibraryTab) -> Unit,
     onSort: () -> Unit,
     onFailures: () -> Unit,
 ) {
@@ -68,7 +76,17 @@ internal fun LibraryHeader(
         Unfold(showSearch && state.query.isNotBlank() && !state.selecting) {
             SearchSourcesRow(state.query) { calls.onSearchSources(state.query.trim()) }
         }
-        ShelfTabs(state, calls::onShelf, calls.onOpenShelves)
-        LibraryControls(state, calls, onSort)
+        if (unified) {
+            SukiShelfTabs(
+                state,
+                showLive,
+                liveOpen,
+                onTab,
+                calls.onOpenShelves,
+            )
+        } else {
+            ShelfTabs(state, calls::onShelf, calls.onOpenShelves)
+        }
+        if (!liveOpen) LibraryControls(state, calls, onSort)
     }
 }

@@ -1,9 +1,13 @@
 package com.sumizuri.app.ui.kit.web
 
+import com.sumizuri.app.source.browser.adblock.AdBlock
+import com.sumizuri.app.source.browser.adblock.blockedAd
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.runtime.Composable
@@ -11,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.sumizuri.app.data.net.refusedPlainPage
 
 // The system WebView. Its cookies are the ones the hidden pages of the sources use, since Android keeps one cookie store for every WebView of the app.
 @SuppressLint("SetJavaScriptEnabled")
@@ -34,12 +39,19 @@ actual fun WebBrowserView(state: WebBrowserState, modifier: Modifier) {
                     setAcceptThirdPartyCookies(web, true)
                 }
                 webViewClient = object : WebViewClient() {
+                    // Suki: plain http is refused unless it is for the Live tab.
+                    override fun shouldInterceptRequest(
+                        view: WebView,
+                        request: WebResourceRequest,
+                    ): WebResourceResponse? = refusedPlainPage(request) ?: blockedAd(request, state.url)
                     override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                         state.loading = true
                         state.url = url
                     }
 
                     override fun onPageFinished(view: WebView, url: String) {
+                        // Suki: the ads the lists hide by their look.
+                        AdBlock.hideScript(url)?.let { view.evaluateJavascript(it, null) }
                         state.loading = false
                         state.url = url
                         state.canGoBack = view.canGoBack()

@@ -1,5 +1,7 @@
 package com.sumizuri.app
 
+import com.sumizuri.app.feature.profile.StartupProfileGate
+import com.sumizuri.app.data.library.UpdatesSeen
 import com.sumizuri.app.core.quietly
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.layout.onSizeChanged
@@ -143,6 +145,8 @@ private const val DoubleTapMs = 400L
 @Composable
 fun App(profiles: ProfileHost, requestedTab: Destination? = null, onTabOpened: () -> Unit = {}, windowBar: (@Composable () -> Unit)? = null) {
     val container by profiles.container.collectAsStateWithLifecycle()
+    // Suki: "Who's watching?" at the start when there are two profiles or more, in place of the app.
+    if (StartupProfileGate(profiles, container, windowBar)) return
     // Each profile has its own screens, so a switch starts them again from nothing, with a place of their own to keep their view models in.
     val owner = remember(container) { ProfileStoreOwner() }
     DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
@@ -168,6 +172,16 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
     val booksKept by settings.booksKept.collectAsStateWithLifecycle()
     // The loader is made again when a size of the cache changes, and the one it replaces is shut down so it lets go of its files and memory.
     val loader = remember(container, imageDiskMb, imageMemoryPercent) { coverImageLoader(context, container.manager.images, imageDiskMb, imageMemoryPercent).also { SingletonImageLoader.setUnsafe(it) } }
+    // Suki: the covers of the library kept as files, when the setting is on.
+    LaunchedEffect(container, loader) { com.sumizuri.app.ui.kit.image.LibraryCovers.keep(container, loader, context) }
+    // Suki: the ad blocker keeps its lists beside the database and follows its switch.
+    LaunchedEffect(container) {
+        com.sumizuri.app.source.browser.adblock.AdBlockSettings.folder =
+            container.databasePath.takeIf { it.isNotBlank() }?.let { okio.Path.Companion.run { it.toPath() }.parent?.toString() }
+        container.settings.flag(com.sumizuri.app.source.browser.adblock.AdBlockSettings.Key, true).collect {
+            com.sumizuri.app.source.browser.adblock.AdBlockSettings.on = it
+        }
+    }
     DisposableEffect(loader) { onDispose { loader.shutdown() } }
     val pageLoader = remember(container, imageDiskMb) { pageImageLoader(context, container.manager.images, imageDiskMb).also { PageImages.set(it) } }
     DisposableEffect(pageLoader) {
@@ -205,7 +219,8 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
     val profileState by LocalProfiles.current.state.collectAsStateWithLifecycle()
     val navAvatar = profileState.active.let { NavAvatar(it.name, it.avatar) }
     // The count of new chapters that are not read, on the tab of the updates.
-    val unreadCount by remember(container) { if (isTvDevice()) container.library.unreadVideoUpdateCount else container.library.unreadUpdateCount }.collectAsStateWithLifecycle(0)
+    // Suki: the badge counts only the updates out since the person marked them seen.
+    val unreadCount by remember(container) { UpdatesSeen(container.database).count(if (isTvDevice()) Kind.Anime else null) }.collectAsStateWithLifecycle(0)
     val badges = mapOf(Destination.Updates to unreadCount)
     val language by settings.language.collectAsStateWithLifecycle()
     // The words are read again from the language the person chose, so the screens below are built again when it changes.
@@ -348,7 +363,8 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
                                         // An offer to go on with a title that was read further on another device.
                                         val handoff by remember(container) { container.librarySync.handoff }.collectAsStateWithLifecycle()
                                         HandoffNotice(
-                                            handoff,
+                                            // Suki: not over the pages of syncing, where it only repeats what the person just did.
+                                            handoff.takeUnless { (place.top as? Page.SettingsPage)?.target.let { it == SettingsTarget.Nearby || it?.name?.startsWith("Sync") == true } },
                                             onContinue = { id ->
                                                 container.librarySync.handoff.value = null
                                                 scope.launch { navigation.push(continueChapterOf(container.library, id)?.let { Page.Reader(it) } ?: Page.Saved(id)) }

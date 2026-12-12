@@ -27,6 +27,8 @@ apply(from = "signatures.gradle.kts")
 apply(from = "natives.gradle.kts")
 apply(from = "webhelper/helper.gradle.kts")
 apply(from = rootProject.file("app/avif/desktop.gradle.kts"))
+// Suki: the ad blocker, built the same way.
+apply(from = rootProject.file("app/adblock/desktop.gradle.kts"))
 apply(from = "debugjava/debug.gradle.kts")
 
 // Where the files that go with the app are put, by system, as the installers want them.
@@ -144,7 +146,16 @@ val copySplash = tasks.register<Copy>("copySplash") {
 }
 
 // The installers take the files of the app once libmpv, wireproxy, the browser helper and the picture are there.
-tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(fetchLibmpv, fetchWireproxy, copySplash, "copyWebHelper") }
+// Suki: the sync server goes with the app as jars of its own, for the process the app starts to pair a phone at home. Postgres and HTTP/3 are for a server that runs on its own.
+val copySyncServer = tasks.register<Sync>("copySyncServer") {
+    dependsOn(":sync:server:installDist")
+    from(rootProject.layout.projectDirectory.dir("sync/server/build/install/server/lib")) {
+        exclude("postgresql-*.jar", "netty-codec-native-quic-*.jar")
+    }
+    into(mpvRoot.map { it.dir("common/sync-server") })
+}
+
+tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(fetchLibmpv, fetchWireproxy, copySplash, copySyncServer, "copyWebHelper") }
 
 compose.desktop {
     application {
@@ -230,6 +241,9 @@ compose.desktop {
                 shortcut = true
                 menuGroup = "Sumizuri"
                 appCategory = "Graphics"
+                // Suki: a suki build shares the number of the release it comes from, so the deb keeps its suffix for Discover to tell them apart.
+                val version = providers.gradleProperty("app.version").get()
+                version.substringAfter('-', "").takeIf { it.startsWith("suki.") }?.let { debPackageVersion = version.substringBefore('-').replace(Regex("^0\\."), "1.") + "+" + it }
             }
             // The installers refuse a version that starts with 0 and take only numbers, so 0.1.0 is packaged as 1.1.0 and a suffix such as beta is left out.
             packageVersion = providers.gradleProperty("app.version").get().substringBefore('-').replace(Regex("^0\\."), "1.")
@@ -373,7 +387,7 @@ tasks.withType<JavaExec>().configureEach {
         jvmArgs("--add-opens", "java.desktop/sun.lwawt=ALL-UNNAMED", "--add-opens", "java.desktop/sun.lwawt.macosx=ALL-UNNAMED")
     }
     // A run is not an installed app, so it finds libmpv, wireproxy and the browser helper in the folder the build puts them in.
-    dependsOn(fetchLibmpv, fetchWireproxy, "copyWebHelper")
+    dependsOn(fetchLibmpv, fetchWireproxy, copySyncServer, "copyWebHelper")
     systemProperty("sumizuri.mpv.dir", mpvRoot.get().dir("windows").asFile.absolutePath)
     // Marks the run as the debug build, so its window shows Debug and a red icon.
     systemProperty("sumizuri.debug", "true")

@@ -29,12 +29,13 @@ class DesktopBrowserRuntime(
     private val starter = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var starting: Deferred<String?>? = null
 
-    suspend fun client(): KCEFClient {
+    // Suki: ads asks for the ad blocker, for the browsers the person sees.
+    suspend fun client(ads: Boolean = false): KCEFClient {
         requireOpenModules()
         requireNoBuiltInBrowser()
         val start = lock.withLock { starting ?: starter.async { start() }.also { starting = it } }
         start.await()?.let { throw BrowserUnavailableException(it) }
-        return KCEF.newClientOrNull()?.guard()
+        return KCEF.newClientOrNull()?.guard(ads)
             ?: throw BrowserUnavailableException("Could not start the embedded browser.")
     }
 
@@ -92,10 +93,9 @@ class DesktopBrowserRuntime(
                         if (!isMac) {
                             localesDirPath = File(installDir, "locales").absolutePath
                             resourcesDirPath = installDir.absolutePath
-                            listOf("jcef_helper.exe", "jcef_helper")
-                                .map { File(installDir, it) }
-                                .firstOrNull { it.exists() }
-                                ?.let { browserSubProcessPath = it.absolutePath }
+                            // Suki: these settings are read before the browser is downloaded, so the helper is named without looking for it. Left unnamed, the first start looked for it inside Java and took the app down.
+                            browserSubProcessPath =
+                                File(installDir, if (isWindows) "jcef_helper.exe" else "jcef_helper").absolutePath
                         }
                         // Kept on disk, so a bot check that was passed once stays passed.
                         cachePath = cacheDir.absolutePath
@@ -184,5 +184,6 @@ class DesktopBrowserRuntime(
     private companion object {
         const val TAG = "desktop-browser"
         val isMac = System.getProperty("os.name").orEmpty().startsWith("Mac")
+        val isWindows = System.getProperty("os.name").orEmpty().startsWith("Windows")
     }
 }

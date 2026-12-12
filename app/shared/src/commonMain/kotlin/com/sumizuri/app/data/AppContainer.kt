@@ -5,6 +5,7 @@ import androidx.room3.RoomDatabase
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.account.LibrarySyncer
 import com.sumizuri.app.data.account.SyncApply
+import com.sumizuri.app.data.account.SyncOnChange
 import com.sumizuri.app.data.account.TitleFromServer
 import com.sumizuri.app.data.appupdate.AppUpdater
 import com.sumizuri.app.data.backup.AutoBackups
@@ -29,6 +30,7 @@ import com.sumizuri.app.data.library.SeasonCovers
 import com.sumizuri.app.data.library.StatisticsRepository
 import com.sumizuri.app.data.library.coverFolder
 import com.sumizuri.app.data.lists.ListRepository
+import com.sumizuri.app.data.live.LiveRepository
 import com.sumizuri.app.data.local.localFolder
 import com.sumizuri.app.data.migration.MigrationPrefsRepository
 import com.sumizuri.app.data.migration.MigrationSession
@@ -132,7 +134,8 @@ class AppContainer(
             sources,
             manager,
             settings,
-            DownloadFiles(downloadFolder(databasePath)),
+            // Suki: the folders are read on each use, for the place the person can choose.
+            DownloadFiles({ downloadFolder(databasePath) }),
             work,
             PlayerPrefsRepository(database),
         )
@@ -163,6 +166,9 @@ class AppContainer(
     val migrations = MigrationSession(library, sources, manager, migration, migrationPrefs)
     val controls = ControlsRepository(database)
     val libraryPrefs = LibraryPrefsRepository(database)
+
+    // Suki: the playlists and channels of the Live tab.
+    val live = LiveRepository(settings, databasePath, shared)
     val statistics = StatisticsRepository(database, library)
     val blocks = ProfileBlocksRepository(settings)
     val browseLayouts = BrowseLayouts(settings)
@@ -178,7 +184,7 @@ class AppContainer(
     val matcher = SourceMatcher(database, library, sources, manager, carry)
 
     // The backups the app makes by itself, in a folder beside the library.
-    val autoBackups = AutoBackups(backupWriter, settings, backupFolder(databasePath))
+    val autoBackups = AutoBackups(backupWriter, settings) { backupFolder(databasePath) }
 
     // Writes what a sync settled into this profile, for the sync with a server and with nearby devices.
     val syncApply = SyncApply(database, categories, carry, restorer)
@@ -194,6 +200,12 @@ class AppContainer(
             work,
             backups = autoBackups,
         )
+
+    // Suki: a change here goes to the other devices a few seconds later.
+    val syncOnChange = SyncOnChange(shared, librarySync, settings).also {
+        library.onChanged = it::changed
+        categories.onChanged = it::changed
+    }
 
     // Puts a title the server has into the library of this device, from the pages of the sync.
     val titleFromServer = TitleFromServer(database, restorer, librarySync)

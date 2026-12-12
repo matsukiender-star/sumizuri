@@ -87,10 +87,12 @@ internal fun LazyGridScope.feedHeading(
     group: List<UpdateItem>,
     readable: Boolean,
     onMarkAllRead: (() -> Unit)?,
+    // Suki: the heading of the newest day can mark the updates seen.
+    seen: Boolean = false,
 ) {
     item(key = "day_${heading.kind}_${heading.stamp}", span = { GridItemSpan(maxLineSpan) }) {
         Readable(readable, Modifier.animateItem().entrance()) {
-            FeedDayHeading(heading, group.first().at, group.size, onMarkAllRead)
+            FeedDayHeading(heading, group.first().at, group.size, onMarkAllRead, seen = seen)
         }
     }
 }

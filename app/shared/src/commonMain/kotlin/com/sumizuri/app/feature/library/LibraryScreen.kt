@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,11 +45,15 @@ import com.sumizuri.app.feature.library.tile.TileCalls
 import com.sumizuri.app.feature.library.tile.TileContext
 import com.sumizuri.app.feature.library.tile.coverDrag
 import com.sumizuri.app.feature.library.top.LibraryPickBottom
+import com.sumizuri.app.feature.library.top.LibraryTab
 import com.sumizuri.app.feature.library.top.LibraryTopBar
 import com.sumizuri.app.feature.library.top.ShelvesDialog
 import com.sumizuri.app.feature.library.top.UpdateFailuresSheet
+import com.sumizuri.app.feature.library.top.activeTab
 import com.sumizuri.app.feature.library.top.shelfOrder
+import com.sumizuri.app.feature.library.top.swipeOrder
 import com.sumizuri.app.feature.library.top.swipeShelves
+import com.sumizuri.app.feature.library.top.swipeTabs
 import com.sumizuri.app.feature.lists.AddToListDialog
 import com.sumizuri.app.navigation.LocalTabShown
 import com.sumizuri.app.shared.resources.Res
@@ -93,7 +98,13 @@ private enum class Window { None, Sort, Display, Failures, Shelves, Lists, Remov
 // The library. A bar on top, which becomes the bar of the picked titles. Under it the notes about titles that cannot be reached, the search, the shelves as tabs, a row of chips for the order, the kinds and the filters, the titles read last, and the covers. Pulling the page down checks the library for new chapters, and a swipe sideways changes the shelf.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun LibraryScreen(state: LibraryState, calls: LibraryCalls) {
+internal fun LibraryScreen(
+    state: LibraryState,
+    calls: LibraryCalls,
+    // Suki: whether the library is one tab, with the single bar, and whether Live has a tab.
+    unified: Boolean = false,
+    showLive: Boolean = false,
+) {
     val gestures = LocalAppGestures.current
     var window by remember { mutableStateOf(Window.None) }
     val prefs = state.prefs
@@ -102,6 +113,14 @@ internal fun LibraryScreen(state: LibraryState, calls: LibraryCalls) {
     // The grid of covers, whose place the covers past the screen are loaded from.
     val gridState = rememberLazyGridState()
     val flight = LocalCoverFlight.current
+    // The live tab shows the favorite channels here in place of the covers.
+    var liveOpen by rememberSaveable { mutableStateOf(false) }
+    // Suki: hiding the Live tab closes its favorites here too.
+    LaunchedEffect(showLive) { if (!showLive) liveOpen = false }
+    val onTab: (LibraryTab) -> Unit = { tab ->
+        liveOpen = tab == LibraryTab.Live
+        if (!liveOpen) calls.onTab(tab)
+    }
     // With the search tucked into the bar, whether its field is showing under it.
     var searchOpen by remember { mutableStateOf(false) }
     val showSearch = !prefs.collapsibleSearch || searchOpen || state.query.isNotEmpty()
@@ -187,15 +206,25 @@ internal fun LibraryScreen(state: LibraryState, calls: LibraryCalls) {
         // The bar shows how far the check has got, so the pull has no spinner of its own.
         PullRefresh(state.progress != null, { if (!state.selecting) calls.onUpdate() }, Modifier.fillMaxSize()) {
             Box(
-                Modifier.fillMaxSize().swipeShelves(
-                    state.shelfOrder(),
-                    prefs.category,
-                    !state.selecting,
-                    calls::onShelf,
-                ),
+                if (unified) {
+                    Modifier.fillMaxSize().swipeTabs(
+                        state.swipeOrder(),
+                        state.activeTab(),
+                        !state.selecting && !liveOpen,
+                        onTab,
+                    )
+                } else {
+                    Modifier.fillMaxSize().swipeShelves(
+                        state.shelfOrder(),
+                        prefs.category,
+                        !state.selecting,
+                        calls::onShelf,
+                    )
+                },
             ) {
                 PreloadCovers(gridState, state.titles)
                 val rows = !prefs.style.isGrid
+                val favorites = if (liveOpen) rememberLiveFavorites() else null
                 PageGrid(
                     Modifier.fillMaxSize(),
                     maxCell = if (rows) RowWidth else prefs.cellWidth.dp,
@@ -203,15 +232,20 @@ internal fun LibraryScreen(state: LibraryState, calls: LibraryCalls) {
                     gap = if (rows) RowGap else prefs.gridGap.dp,
                 ) {
                     fullSpan {
-                        LibraryHeader(state, calls, showSearch, onSort = { window = Window.Sort }, onFailures = {
+                        LibraryHeader(state, calls, showSearch, unified, showLive, liveOpen, onTab, onSort = {
+                            window = Window.Sort
+                        }, onFailures = {
                             window =
                                 Window.Failures
                         })
                     }
+                    if (liveOpen) {
+                        liveFavorites(favorites, calls.onPlayLive, calls.onOpenLive)
+                        return@PageGrid
+                    }
                     // The heading over the covers is only needed when other parts stand above them.
                     val partsAbove = prefs.sectionOrder.takeWhile { it != LibrarySection.Library }.any {
-                        partItems(state, it) !=
-                            null
+                        partItems(state, it) != null
                     }
                     // The covers are a part like the others, so they stand where the person put them.
                     for (section in prefs.sectionOrder) {

@@ -45,8 +45,11 @@ private const val DoubleTapReach = 48
 private const val DoubleTapScale = 2.5f
 
 // Two fingers zoom and move what is under them, and with the control key the mouse wheel zooms. While zoomed one finger moves it too. Fingers are taken before the content under them, and only while zoomed or with two fingers down.
+// Suki: widen is asked first on each notch of the wheel, so the content grows sharp before it is magnified, and is undone after the zoom on the way back. Centered, the wheel zooms to the middle of the window instead of the pointer.
 @Composable
-fun Modifier.pinchZoom(maxScale: Float = 5f): Modifier {
+fun Modifier.pinchZoom(maxScale: Float = 5f, widen: ((grow: Boolean) -> Boolean)? = null, centered: Boolean = false): Modifier {
+    val latestWiden by rememberUpdatedState(widen)
+    val latestCentered by rememberUpdatedState(centered)
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     val scope = rememberCoroutineScope()
@@ -130,7 +133,12 @@ fun Modifier.pinchZoom(maxScale: Float = 5f): Modifier {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     if (event.type == PointerEventType.Scroll && event.keyboardModifiers.isCtrlPressed) {
                         val change = event.changes.first()
-                        zoomAt(change.position, size, exp(-change.scrollDelta.y * WheelStep), Offset.Zero)
+                        val grow = change.scrollDelta.y < 0f
+                        val widened = change.scrollDelta.y != 0f && (grow || scale <= 1f) && latestWiden?.invoke(grow) == true
+                        if (!widened) {
+                            val focus = if (latestCentered) Offset(size.width / 2f, size.height / 2f) else change.position
+                            zoomAt(focus, size, exp(-change.scrollDelta.y * WheelStep), Offset.Zero)
+                        }
                         change.consume()
                     }
                 }

@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.browse.text
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.feature.browse.extensions.FolderFace
+import com.sumizuri.app.feature.browse.extensions.NameTip
 import com.sumizuri.app.feature.browse.extensions.folderTitle
 import com.sumizuri.app.feature.browse.manage.PinBadge
 import com.sumizuri.app.feature.browse.manage.SourceMenu
@@ -207,7 +208,8 @@ private fun StripItem(
             .padding(horizontal = 2.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box {
+        // Suki: the whole name on a hover or a long press, as the strip shows only pictures.
+        NameTip(name) { Box {
             Box(
                 Modifier
                     .size(StripPicture + 10.dp)
@@ -223,7 +225,7 @@ private fun StripItem(
             ) { picture() }
             if (pinned) PinBadge(Modifier.align(Alignment.TopEnd))
             menu?.invoke(open) { open = false }
-        }
+        } }
         // A short stroke of the brush, thicker at its start, as ink leaves it.
         Box(
             Modifier

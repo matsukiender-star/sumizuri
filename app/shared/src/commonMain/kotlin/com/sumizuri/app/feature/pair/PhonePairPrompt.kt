@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sumizuri.app.data.LocalAppContainer
+import com.sumizuri.app.data.homeserver.withHomeCode
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.pair.PairLink
 import com.sumizuri.app.data.pair.PairPackage
@@ -90,11 +91,13 @@ private fun PhonePairDialog(link: PairLink, onClose: () -> Unit) {
     val home = isHomeAddress(link.address)
     val chosen = repos.map { it.url }.filter { it !in left }
     val videos = installed.filter { it.kind == Kind.Anime && it.repoUrl in chosen }
+    // Suki: a phone paired with its home computer by a code sends the TV a code of that computer in place of a sign in.
+    val atHome = account?.fingerprint != null
     val send: () -> Unit = {
         stage = Sending.Busy
         val sync = account
             ?.takeIf {
-                withSync
+                withSync && !atHome
             }?.let { PairSync(it.server, it.username, password, code, libraryId?.toLongOrNull()) }
         val pack = PairPackage(
             repos = chosen,
@@ -110,7 +113,13 @@ private fun PhonePairDialog(link: PairLink, onClose: () -> Unit) {
             sync = sync,
             trackers = if (withTrackers) trackers.mapKeys { it.key.id } else emptyMap(),
         )
-        scope.launch { stage = if (sendPair(link, pack.sealFor(link))) Sending.Sent else Sending.Failed }
+        scope.launch {
+            // Suki: with the code of the home computer, when the phone syncs with one.
+            val sealed = runCatching {
+                pack.withHomeCode(account?.takeIf { withSync }, libraryId?.toLongOrNull())
+            }.getOrNull()?.sealFor(link)
+            stage = if (sealed != null && sendPair(link, sealed)) Sending.Sent else Sending.Failed
+        }
     }
     AppDialog(
         onDismissRequest = onClose,
@@ -157,7 +166,7 @@ private fun PhonePairDialog(link: PairLink, onClose: () -> Unit) {
                 }
                 account?.let { signedIn ->
                     CheckRow(stringResource(Res.string.pair_sync, signedIn.username), withSync, { withSync = it })
-                    if (withSync) {
+                    if (withSync && !atHome) {
                         AppTextField(
                             password,
                             { password = it },
@@ -204,7 +213,7 @@ private fun PhonePairDialog(link: PairLink, onClose: () -> Unit) {
                 val ready =
                     home && stage != Sending.Busy &&
                         (chosen.isNotEmpty() || withSync || (withTrackers && trackers.isNotEmpty())) &&
-                        (!withSync || account == null || password.isNotBlank())
+                        (!withSync || account == null || atHome || password.isNotBlank())
                 InkButton(send, enabled = ready) { Text(stringResource(Res.string.pair_send)) }
             }
         },

@@ -1,5 +1,8 @@
 package com.sumizuri.app.feature.settings.system
 
+import com.sumizuri.app.source.browser.adblock.AdBlockSettings
+import com.sumizuri.app.shared.resources.suki_block_ads
+import com.sumizuri.app.shared.resources.suki_block_ads_hint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
@@ -98,7 +101,19 @@ fun SecurityRoute(onBack: () -> Unit) {
         lock.unlock()
         scope.launch { lock.setOn(true) }
     }
+    // Suki: the ad blocker of the browsers the person sees.
+    val blockAds by remember(container) { container.settings.flag(AdBlockSettings.Key, true) }.collectAsStateWithLifecycle(true)
     SettingsPageFrame(Res.string.settings_security, onBack, subtitle = Res.string.settings_security_hint) {
+        SettingsSection {
+            row {
+                SwitchSetting(
+                    Res.string.suki_block_ads,
+                    blockAds,
+                    { on -> scope.launch { container.settings.setFlag(AdBlockSettings.Key, on) } },
+                    Res.string.suki_block_ads_hint,
+                )
+            }
+        }
         SettingsSection(
             Res.string.security_group_lock,
             hint = if (DeviceUnlock.usesSystem) null else Res.string.lock_pin_forgot,

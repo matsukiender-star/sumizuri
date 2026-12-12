@@ -13,6 +13,7 @@ import com.sumizuri.app.source.SourceResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okio.Path
@@ -54,12 +55,19 @@ class ExtensionsViewModel(
         state.copy(adding = state.adding?.copy(address = text, problem = null))
     }
 
-    fun onAddConfirm() {
+    // Suki: once added, the repo is handed on so its catalog opens, as a new repo has no source in any folder yet.
+    fun onAddConfirm(onAdded: (Repo) -> Unit = {}) {
         val dialog = mutableState.value.adding ?: return
         if (dialog.busy || dialog.address.isBlank()) return
         mutableState.update { it.copy(adding = dialog.copy(busy = true, problem = null)) }
         viewModelScope.launch {
             val problem = repos.add(dialog.address)
+            if (problem == null) {
+                repos.repos
+                    .first()
+                    .firstOrNull { it.url == dialog.address.trim() }
+                    ?.let(onAdded)
+            }
             mutableState.update { state ->
                 state.copy(adding = if (problem == null) null else dialog.copy(busy = false, problem = problem))
             }

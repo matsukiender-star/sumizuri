@@ -26,7 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.background
 import com.sumizuri.app.data.LocalAppContainer
+import com.sumizuri.app.data.model.Kind
+import com.sumizuri.app.shared.resources.suki_handoff_title_watched
+import com.sumizuri.app.ui.kit.card.CardShape
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.handoff_continue
 import com.sumizuri.app.shared.resources.handoff_title
@@ -47,6 +51,8 @@ fun HandoffNotice(titleId: Long?, onContinue: (Long) -> Unit, onDismiss: () -> U
         value =
             titleId?.let { library.nameOf(it) }?.takeIf { it.isNotBlank() }
     }
+    // Suki: a show was watched further, not read.
+    val video by produceState(false, titleId) { value = titleId?.let { library.kindOf(it) } == Kind.Anime }
     LaunchedEffect(titleId) {
         if (titleId == null) return@LaunchedEffect
         delay(ShownMs.milliseconds)
@@ -59,7 +65,8 @@ fun HandoffNotice(titleId: Long?, onContinue: (Long) -> Unit, onDismiss: () -> U
         exit =
         slideOutVertically { -it } + fadeOut(),
     ) {
-        AppCard(Modifier.widthIn(max = 520.dp)) {
+        // Suki: on a solid ground, since the card alone lets the page behind show through its words.
+        AppCard(Modifier.widthIn(max = 520.dp).background(MaterialTheme.colorScheme.surface, CardShape)) {
             Row(
                 Modifier.padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -68,7 +75,7 @@ fun HandoffNotice(titleId: Long?, onContinue: (Long) -> Unit, onDismiss: () -> U
                 Icon(Icons.Outlined.Devices, null, tint = MaterialTheme.colorScheme.primary)
                 Column(Modifier.weight(1f)) {
                     Text(
-                        stringResource(Res.string.handoff_title),
+                        stringResource(if (video) Res.string.suki_handoff_title_watched else Res.string.handoff_title),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.outline,
                     )

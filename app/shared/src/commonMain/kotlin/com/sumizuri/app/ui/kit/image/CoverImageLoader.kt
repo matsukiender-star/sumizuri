@@ -25,9 +25,13 @@ fun coverImageLoader(
 ): ImageLoader = ImageLoader
     .Builder(context)
     .components {
+        // Suki: covers of the library the device keeps as files are read from there.
+        add(LibraryCoverMapper())
         // Pictures on the device, such as saved pages and pages inside archives.
         add(LocalPictureFetcher.Factory())
         add(GuardedImageFetcher.Factory(images, KtorNetworkFetcherFactory(httpClient = { pictureClient.value })))
+        // Suki: pictures in JPEG XL, which some sources serve.
+        addJxlDecoder()
         addSharpDecoder()
     }
     // The share of the memory the person chose, but never more than a fixed amount, since a share of a large heap would hold gigabytes of covers.
@@ -51,6 +55,7 @@ fun pageImageLoader(context: PlatformContext, images: ImageHost, diskMegabytes: 
     .components {
         add(LocalPictureFetcher.Factory())
         add(GuardedImageFetcher.Factory(images, KtorNetworkFetcherFactory(httpClient = { pictureClient.value })))
+        addJxlDecoder()
         addSharpDecoder()
     }.memoryCache(null)
     .diskCache {

@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.title.info
 
+import com.sumizuri.app.feature.trackers.TrackerMarks
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -15,7 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +41,7 @@ import com.sumizuri.app.feature.title.TitleState
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.copied
 import com.sumizuri.app.shared.resources.title_from_source
+import com.sumizuri.app.shared.resources.title_other_sources
 import com.sumizuri.app.ui.kit.cover.sourceName
 import com.sumizuri.app.ui.kit.input.rememberCopyText
 import com.sumizuri.app.ui.text.displayName
@@ -59,6 +63,8 @@ internal fun TitleHeading(
     wide: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
+    // Suki: searches other sources for the title, next to its name. It shows on a saved title that can be moved, as Move in the menu.
+    onOtherSources: (() -> Unit)? = null,
     beside: Boolean = false,
 ) {
     // The author and the source show on the wide page and beside a small cover.
@@ -77,30 +83,37 @@ internal fun TitleHeading(
     val glow = if (full) null else Shadow(colors.background, blurRadius = 32f)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         // A tap does what the page does with it, and a press and hold copies the name.
-        Text(
-            title.displayName(),
-            Modifier.combinedClickable(
-                interactionSource = remember {
-                    MutableInteractionSource()
-                },
-                indication = null,
-                onClick = onClick,
-                onLongClick = {
-                    copy(name)
-                    copied = true
-                },
-            ),
-            style = when {
-                wide -> MaterialTheme.typography.headlineMedium
-                beside -> MaterialTheme.typography.titleLarge
-                else -> MaterialTheme.typography.headlineSmall
-            }.copy(
-                shadow = glow,
-            ),
-            fontWeight = FontWeight.Bold,
-            maxLines = 4,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                title.displayName(),
+                Modifier.weight(1f, fill = false).combinedClickable(
+                    interactionSource = remember {
+                        MutableInteractionSource()
+                    },
+                    indication = null,
+                    onClick = onClick,
+                    onLongClick = {
+                        copy(name)
+                        copied = true
+                    },
+                ),
+                style = when {
+                    wide -> MaterialTheme.typography.headlineMedium
+                    beside -> MaterialTheme.typography.titleLarge
+                    else -> MaterialTheme.typography.headlineSmall
+                }.copy(
+                    shadow = glow,
+                ),
+                fontWeight = FontWeight.Bold,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+            )
+            onOtherSources?.takeIf { !state.preview && state.readable }?.let {
+                IconButton(it) { Icon(Icons.Outlined.TravelExplore, stringResource(Res.string.title_other_sources)) }
+            }
+        }
+        // Suki: the trackers the title is kept on, the same small logos as on its cover in the library.
+        TrackerMarks(title.id)
         if (copied) {
             Text(
                 stringResource(Res.string.copied),
