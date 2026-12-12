@@ -1,7 +1,6 @@
 package com.sumizuri.app.feature.library.tile
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,8 +39,6 @@ internal fun ListRow(
     tap: Modifier,
     hovered: Boolean,
     compact: Boolean,
-    // Suki: the menu button of the tile, in a place kept for it at the end of the row so it never sits on the marks there.
-    menu: @Composable () -> Unit,
 ) {
     Row(
         tap
@@ -88,6 +85,5 @@ internal fun ListRow(
                 UnreadBadge(title.unread)
             }
         }
-        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { menu() }
     }
 }

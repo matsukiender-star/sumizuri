@@ -73,10 +73,6 @@ private fun CoverCorner.alignment(): Alignment = when (this) {
     CoverCorner.Off -> Alignment.TopStart
 }
 
-// Suki: whether any mark the person placed at the top end shows on this cover, so the menu button of the tile can step below them instead of sitting on them.
-internal fun hasTopEndMarks(title: Title, context: TileContext): Boolean =
-    context.badges.at(CoverCorner.TopEnd).any { shows(it, title, context) }
-
 private fun shows(kind: CoverBadgeKind, title: Title, context: TileContext): Boolean = when (kind) {
     CoverBadgeKind.Unread -> title.unread > 0
     CoverBadgeKind.Status -> title.status != com.sumizuri.app.data.model.Status.Unknown
