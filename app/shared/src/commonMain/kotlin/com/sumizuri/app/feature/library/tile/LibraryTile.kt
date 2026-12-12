@@ -1,30 +1,45 @@
 package com.sumizuri.app.feature.library.tile
 
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import com.sumizuri.app.feature.browse.manage.onRightClick
-import com.sumizuri.app.feature.title.CoverMenu
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.data.model.library.LibraryDisplayStyle
+import com.sumizuri.app.feature.browse.manage.onRightClick
+import com.sumizuri.app.feature.title.CoverMenu
+import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.more
 import com.sumizuri.app.ui.kit.cover.CoverPick
 import com.sumizuri.app.ui.motion.entrance
 import com.sumizuri.app.ui.motion.feedbackScale
 import com.sumizuri.app.ui.text.displayName
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.stringResource
 
 // One title of the library in the layout the person chose.
 @OptIn(ExperimentalFoundationApi::class)
@@ -39,6 +54,7 @@ internal fun LibraryTile(
 ) {
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
+    val focused by source.collectIsFocusedAsState()
     // Suki: a right click on a cover opens its menu; the long press stays what the person set it to.
     var coverMenu by remember { mutableStateOf(false) }
     val tap = Modifier
@@ -83,6 +99,16 @@ internal fun LibraryTile(
             LibraryDisplayStyle.List -> ListRow(title, context, pick, tap, hovered, compact = false)
 
             LibraryDisplayStyle.CompactList -> ListRow(title, context, pick, tap, hovered, compact = true)
+        }
+        // Suki: the cover menu also opens from a button that shows while the pointer rests on the cover or it has the keyboard focus, so the right click is not the only way in.
+        if (hovered || focused) {
+            IconButton(
+                { coverMenu = true },
+                Modifier.align(Alignment.TopEnd).padding(4.dp).size(40.dp).clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.55f)),
+            ) {
+                Icon(Icons.Outlined.MoreVert, stringResource(Res.string.more), tint = Color.White)
+            }
         }
         CoverMenu(title, coverMenu, { coverMenu = false })
     }

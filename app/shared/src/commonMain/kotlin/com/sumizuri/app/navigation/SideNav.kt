@@ -32,12 +32,13 @@ private val DrawerMinWindow = 720.dp
 // How much room the tabs down the side take at the left of the window, which the tabs and the pages keep their content clear of. Nothing when the tabs are at the bottom.
 val LocalSideNavWidth = compositionLocalOf { 0.dp }
 
-// The style the tabs show in at this width. Adaptive keeps them in a bar along the bottom of a phone and in a rail down the side of a wide window.
+// The style the tabs show in at this width. Adaptive keeps them in a bar along the bottom of a phone, in a rail down the side of a window with little room, and in the wide panel with names beside the icons when the window can hold it, so the tabs say what they are without guessing.
 internal fun shownNavStyle(style: NavStyle, width: Dp): NavStyle = when {
     style == NavStyle.Drawer && width < DrawerMinWindow -> NavStyle.Rail
     style != NavStyle.Auto -> style
     width < CompactWidth -> NavStyle.Bar
-    else -> NavStyle.Rail
+    width < DrawerMinWindow -> NavStyle.Rail
+    else -> NavStyle.Drawer
 }
 
 // The room the tabs take at the side in this style.

@@ -125,7 +125,7 @@ internal fun SectionBar(
 
 @Composable
 private fun BarButton(icon: ImageVector, label: StringResource, onClick: (() -> Unit)?) {
-    IconButton({ onClick?.invoke() }, Modifier.size(36.dp), enabled = onClick != null) {
+    IconButton({ onClick?.invoke() }, Modifier.size(40.dp), enabled = onClick != null) {
         Icon(icon, stringResource(label), Modifier.size(20.dp))
     }
 }

@@ -48,7 +48,8 @@ enum class ProfilePreset(
     val label: StringResource,
     val about: StringResource,
     val parts: List<PresetPart>,
-    val top: ProfileTop = ProfileTop.Card,
+    // Suki: the plain top with words is the one a preset comes with; the card and the banner are picked in the layouts.
+    val top: ProfileTop = ProfileTop.Plain,
 ) {
     Standard(Res.string.preset_standard, Res.string.preset_standard_about, emptyList()),
 

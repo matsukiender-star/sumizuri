@@ -211,6 +211,7 @@ private fun Preview(state: LayoutsState, chosen: ProfilePreset, top: ProfileTop)
                         ProfileHeader(
                             active,
                             state.profileCount,
+                            state.stats,
                             state.covers,
                             shownTop,
                             onSwitch = {},

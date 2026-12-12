@@ -14,9 +14,7 @@ import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,11 +38,14 @@ import com.sumizuri.app.shared.resources.library_title
 import com.sumizuri.app.shared.resources.library_update
 import com.sumizuri.app.shared.resources.library_update_shelf
 import com.sumizuri.app.shared.resources.library_updating
+import com.sumizuri.app.shared.resources.more
 import com.sumizuri.app.shared.resources.suki_pair_from_library
+import com.sumizuri.app.shared.resources.sync_title
 import com.sumizuri.app.shared.resources.titles_count
 import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
 import com.sumizuri.app.ui.kit.page.PageTopBar
+import com.sumizuri.app.ui.kit.page.TopBarButton
 import com.sumizuri.app.ui.text.progressTimeText
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -77,31 +78,43 @@ internal fun LibraryTopBar(
         if (progress !=
             null
         ) {
-            IconButton(
+            TopBarButton(
                 calls.onCancelUpdate,
-            ) { Icon(Icons.Outlined.Close, stringResource(Res.string.library_cancel_update)) }
+                Icons.Outlined.Close,
+                stringResource(Res.string.library_cancel_update),
+            )
         }
         // While chapters are being saved to the device, a button with how many are left leads to them.
         val downloading by LocalAppContainer.current.downloads.active
             .collectAsStateWithLifecycle(0)
         if (downloading > 0) {
-            IconButton(calls.onOpenDownloads) {
-                BadgedBox(badge = {
-                    Badge { Text(downloading.toString()) }
-                }) { Icon(Icons.Outlined.Download, stringResource(Res.string.download_title)) }
-            }
+            TopBarButton(
+                calls.onOpenDownloads,
+                Icons.Outlined.Download,
+                stringResource(Res.string.download_title),
+                badge = { Badge { Text(downloading.toString()) } },
+            )
         }
         if (state.prefs.collapsibleSearch) {
-            IconButton(onSearch) {
-                Icon(
-                    if (searchOpen) Icons.Outlined.SearchOff else Icons.Outlined.Search,
-                    stringResource(Res.string.library_search),
-                )
-            }
+            TopBarButton(
+                onSearch,
+                if (searchOpen) Icons.Outlined.SearchOff else Icons.Outlined.Search,
+                stringResource(Res.string.library_search),
+            )
         }
         // Suki: syncs with another device, opening the QR code of the home computer.
-        IconButton(calls.onOpenSync) { Icon(Icons.Outlined.Sync, stringResource(Res.string.suki_pair_from_library)) }
-        IconButton(onDisplay) { Icon(Icons.Outlined.GridView, stringResource(Res.string.library_display)) }
+        TopBarButton(
+            calls.onOpenSync,
+            Icons.Outlined.Sync,
+            stringResource(Res.string.suki_pair_from_library),
+            shortLabel = stringResource(Res.string.sync_title),
+        )
+        TopBarButton(
+            onDisplay,
+            Icons.Outlined.GridView,
+            stringResource(Res.string.library_display),
+            shortLabel = stringResource(Res.string.library_display),
+        )
         MoreMenu(state.prefs.category != null, progress == null, calls)
     }
 }
@@ -111,7 +124,7 @@ private fun MoreMenu(shelfOpen: Boolean, canUpdate: Boolean, calls: LibraryCalls
     var open by remember { mutableStateOf(false) }
     // The menu opens under the button, so the two are together in one box.
     Box {
-        IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, null) }
+        TopBarButton({ open = true }, Icons.Outlined.MoreVert, stringResource(Res.string.more))
         AppMenu(open, { open = false }) {
             AppMenuItem(
                 text = {

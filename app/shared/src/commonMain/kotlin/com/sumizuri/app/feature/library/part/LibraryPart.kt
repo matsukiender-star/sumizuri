@@ -95,7 +95,7 @@ private fun LibraryPart(
             if (onHide !=
                 null
             ) {
-                IconButton(onHide, Modifier.size(32.dp)) {
+                IconButton(onHide, Modifier.size(40.dp)) {
                     Icon(Icons.Outlined.Close, stringResource(Res.string.display_hide_row), Modifier.size(18.dp))
                 }
             }

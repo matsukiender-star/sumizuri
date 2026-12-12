@@ -34,6 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.feature.theme.panel.CardAction
+import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.more
 import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
 import com.sumizuri.app.ui.motion.feedbackScale
@@ -109,7 +111,9 @@ private fun CardMenu(actions: List<CardAction>) {
     var open by remember { mutableStateOf(false) }
     // The menu opens under its button, so the two are in one box.
     Box {
-        IconButton({ open = true }, Modifier.size(32.dp)) { Icon(Icons.Outlined.MoreVert, null, Modifier.size(18.dp)) }
+        IconButton({ open = true }, Modifier.size(40.dp)) {
+            Icon(Icons.Outlined.MoreVert, stringResource(Res.string.more), Modifier.size(18.dp))
+        }
         AppMenu(open, { open = false }) {
             for (action in actions) {
                 AppMenuItem({ Text(stringResource(action.label)) }, {

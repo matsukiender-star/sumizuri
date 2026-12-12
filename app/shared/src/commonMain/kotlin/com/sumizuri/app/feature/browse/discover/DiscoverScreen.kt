@@ -22,11 +22,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -80,6 +76,7 @@ import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageList
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableColumn
+import com.sumizuri.app.ui.kit.page.TopBarButton
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -295,14 +292,8 @@ private fun TopBar(state: DiscoverState, calls: DiscoverCalls, tools: EditTools,
     }
     PageTopBar(stringResource(if (editing) Res.string.browse_edit else Res.string.browse_title), subtitle = subtitle) {
         if (editing) {
-            IconButton(tools.onArrange) {
-                Icon(
-                    Icons.Outlined.SwapVert,
-                    stringResource(Res.string.browse_arrange),
-                    tint = if (tools.arranging) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-                )
-            }
-            IconButton(tools.onAdd) { Icon(Icons.Outlined.Add, stringResource(Res.string.browse_add_section)) }
+            TopBarButton(tools.onArrange, Icons.Outlined.SwapVert, stringResource(Res.string.browse_arrange))
+            TopBarButton(tools.onAdd, Icons.Outlined.Add, stringResource(Res.string.browse_add_section))
             EditMenu(state, calls, tools.onShare)
             InkTonalButton({ onEdit(false) }, Modifier.padding(start = 4.dp, end = 8.dp)) {
                 Text(stringResource(Res.string.browse_edit_done))
@@ -314,19 +305,28 @@ private fun TopBar(state: DiscoverState, calls: DiscoverCalls, tools: EditTools,
         if (state.sourceCount > 0) {
             // Suki: with one source chosen, the search is its own page, with its whole catalog, the one before Browse.
             val one = state.chosen
-            IconButton({
-                if (one != null) calls.onOpenSource(one) else calls.onSearch(state.kind)
-            }) { Icon(Icons.Outlined.Search, stringResource(Res.string.global_search_title)) }
-            IconButton(calls.onRefresh) { Icon(Icons.Outlined.Refresh, stringResource(Res.string.browse_refresh)) }
+            TopBarButton(
+                { if (one != null) calls.onOpenSource(one) else calls.onSearch(state.kind) },
+                Icons.Outlined.Search,
+                stringResource(Res.string.global_search_title),
+            )
+            TopBarButton(
+                calls.onRefresh,
+                Icons.Outlined.Refresh,
+                stringResource(Res.string.browse_refresh),
+                shortLabel = stringResource(Res.string.browse_refresh),
+            )
         }
         if (state.kind != null) {
-            IconButton({ onEdit(true) }) { Icon(Icons.Outlined.Edit, stringResource(Res.string.browse_edit)) }
+            TopBarButton({ onEdit(true) }, Icons.Outlined.Edit, stringResource(Res.string.browse_edit))
         }
-        IconButton(calls.onManage) {
-            BadgedBox(badge = { if (state.updates > 0) Badge() }) {
-                Icon(Icons.Outlined.Extension, stringResource(Res.string.browse_manage))
-            }
-        }
+        TopBarButton(
+            calls.onManage,
+            Icons.Outlined.Extension,
+            stringResource(Res.string.browse_manage),
+            shortLabel = stringResource(Res.string.browse_manage),
+            badge = { if (state.updates > 0) Badge() },
+        )
     }
 }
 
@@ -336,7 +336,7 @@ private fun EditMenu(state: DiscoverState, page: DiscoverCalls, onShare: () -> U
     val calls = page.layout
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton({ open = true }) { Icon(Icons.Outlined.MoreVert, stringResource(Res.string.more)) }
+        TopBarButton({ open = true }, Icons.Outlined.MoreVert, stringResource(Res.string.more))
         AppMenu(open, { open = false }) {
             AppMenuItem(
                 text = { Text(stringResource(Res.string.browse_edit_share)) },

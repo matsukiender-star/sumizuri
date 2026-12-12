@@ -42,15 +42,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sumizuri.app.data.blocks.ProfileTop
 import com.sumizuri.app.data.model.Title
+import com.sumizuri.app.data.model.stats.ReadingStats
 import com.sumizuri.app.data.profile.Profile
 import com.sumizuri.app.data.text.monthYearText
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.block_label_library
+import com.sumizuri.app.shared.resources.profile_chapters_read
 import com.sumizuri.app.shared.resources.profile_edit_short
 import com.sumizuri.app.shared.resources.profile_reading_since
 import com.sumizuri.app.shared.resources.profile_switch
 import com.sumizuri.app.shared.resources.profiles_count
+import com.sumizuri.app.shared.resources.stats_current_streak
 import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.kit.card.softFill
 import com.sumizuri.app.ui.kit.chips.SoftActionChip
@@ -59,25 +64,28 @@ import com.sumizuri.app.ui.kit.cover.focus.rememberCoverFrame
 import com.sumizuri.app.ui.kit.cover.focus.window
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.bleed
+import com.sumizuri.app.ui.kit.text.Figure
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.motionMs
+import com.sumizuri.app.ui.text.compactCount
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 // The picture in the card, and the bigger one of the plain top, which reaches halfway into a banner.
 private val CardAvatar = 56.dp
-private val PlainAvatar = 96.dp
+private val PlainAvatar = 104.dp
 private val AvatarOverlap = 48.dp
 
-// The top a layout shows. A layout saved before there was a choice shows the banner when it was turned on back when it was being tried out, and the card when not.
+// Suki: the top a layout shows. A layout saved before there was a choice, or with no choice, shows the plain top the page had before, with the picture large, the figures and buttons with words. The banner shows only when it was turned on back when it was being tried out, and the card only when the person picks it in the layouts.
 internal fun shownTop(saved: String?, hadBanner: Boolean): ProfileTop =
-    ProfileTop.of(saved) ?: if (hadBanner) ProfileTop.Banner else ProfileTop.Card
+    ProfileTop.of(saved) ?: if (hadBanner) ProfileTop.Banner else ProfileTop.Plain
 
 // The top of the profile in the look the layout chose. The card holds the picture in a ring, the name, since when the reader has read and how many profiles there are, and a tap on it switches the profile. The plain top sets the same on the page with the ways to switch and edit under them. The banner puts the covers read lately behind the plain top, with the picture over its lower edge, so the two melt into one.
 @Composable
 internal fun ProfileHeader(
     profile: Profile,
     profileCount: Int,
+    stats: ReadingStats,
     // The titles read lately, for the covers of the banner.
     covers: List<Title>,
     top: ProfileTop,
@@ -91,11 +99,11 @@ internal fun ProfileHeader(
         when (top) {
             ProfileTop.Card -> ProfileCard(profile, profileCount, onSwitch, onEdit)
 
-            ProfileTop.Plain -> PlainTop(profile, profileCount, onSwitch, onEdit, overlap = false)
+            ProfileTop.Plain -> PlainTop(profile, profileCount, stats, onSwitch, onEdit, overlap = false)
 
             ProfileTop.Banner -> {
                 Banner(covers, bar)
-                PlainTop(profile, profileCount, onSwitch, onEdit, overlap = true)
+                PlainTop(profile, profileCount, stats, onSwitch, onEdit, overlap = true)
             }
         }
     }
@@ -140,7 +148,14 @@ private fun ProfileCard(profile: Profile, profileCount: Int, onSwitch: () -> Uni
 }
 
 @Composable
-private fun PlainTop(profile: Profile, profileCount: Int, onSwitch: () -> Unit, onEdit: () -> Unit, overlap: Boolean) {
+private fun PlainTop(
+    profile: Profile,
+    profileCount: Int,
+    stats: ReadingStats,
+    onSwitch: () -> Unit,
+    onEdit: () -> Unit,
+    overlap: Boolean,
+) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().then(if (overlap) Modifier.offsetUp(AvatarOverlap) else Modifier)) {
         Row(
@@ -162,7 +177,8 @@ private fun PlainTop(profile: Profile, profileCount: Int, onSwitch: () -> Unit, 
             Column(Modifier.weight(1f).padding(bottom = 6.dp)) {
                 Text(
                     profile.name,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontSize = 30.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -170,7 +186,16 @@ private fun PlainTop(profile: Profile, profileCount: Int, onSwitch: () -> Unit, 
                 Since(profile, profileCount)
             }
         }
-        Actions(onSwitch, onEdit, Modifier.padding(top = 12.dp))
+        // Suki: the three figures the page had before, each with its name under it.
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(28.dp),
+        ) {
+            Figure(compactCount(stats.libraryTitles), stringResource(Res.string.block_label_library))
+            Figure(compactCount(stats.chaptersRead), stringResource(Res.string.profile_chapters_read))
+            Figure(compactCount(stats.currentStreak), stringResource(Res.string.stats_current_streak))
+        }
+        Actions(onSwitch, onEdit, Modifier.padding(start = 20.dp, top = 14.dp))
     }
 }
 

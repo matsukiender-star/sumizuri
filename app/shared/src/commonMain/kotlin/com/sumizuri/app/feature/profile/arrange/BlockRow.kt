@@ -100,7 +100,7 @@ internal fun BlockRow(
             Icon(
                 Icons.Outlined.DragIndicator,
                 stringResource(Res.string.blocks_reorder),
-                handle.padding(start = 8.dp, end = 4.dp, top = 20.dp, bottom = 20.dp).size(24.dp),
+                handle.padding(start = 8.dp, end = 8.dp, top = 20.dp, bottom = 20.dp).size(24.dp),
                 tint = scheme.outline,
             )
             Icon(item.view.icon(), null, Modifier.size(20.dp), tint = scheme.primary)

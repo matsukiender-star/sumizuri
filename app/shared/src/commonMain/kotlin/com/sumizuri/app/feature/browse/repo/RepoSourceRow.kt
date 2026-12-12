@@ -97,7 +97,7 @@ fun RepoSourceRow(
                 InkTonalButton(onInstall, Modifier.height(34.dp)) { Text(stringResource(label), maxLines = 1) }
             }
             if (have != null) {
-                IconButton(onRemove, Modifier.size(36.dp)) {
+                IconButton(onRemove, Modifier.size(40.dp)) {
                     Icon(
                         Icons.Outlined.DeleteOutline,
                         stringResource(Res.string.remove),

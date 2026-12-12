@@ -13,8 +13,6 @@ import androidx.compose.material.icons.outlined.AutoAwesomeMosaic
 import androidx.compose.material.icons.outlined.DashboardCustomize
 import androidx.compose.material.icons.outlined.LinkOff
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +39,7 @@ import com.sumizuri.app.shared.resources.titles_count
 import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageTopBar
+import com.sumizuri.app.ui.kit.page.TopBarButton
 import com.sumizuri.app.ui.kit.page.pageScroll
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import org.jetbrains.compose.resources.pluralStringResource
@@ -71,15 +70,24 @@ internal fun ProfileScreen(state: ProfileState, calls: ProfileCalls) {
     // On the banner the bar keeps only its buttons, since the name of the profile shows right under it.
     val bar: @Composable () -> Unit = {
         PageTopBar(if (barOnBanner) "" else stringResource(Res.string.profile_title)) {
-            IconButton(
+            TopBarButton(
                 calls.onLayouts,
-            ) { Icon(Icons.Outlined.AutoAwesomeMosaic, stringResource(Res.string.blocks_layouts)) }
-            IconButton(
+                Icons.Outlined.AutoAwesomeMosaic,
+                stringResource(Res.string.blocks_layouts),
+                shortLabel = stringResource(Res.string.blocks_layouts),
+            )
+            TopBarButton(
                 calls.onArrange,
-            ) { Icon(Icons.Outlined.DashboardCustomize, stringResource(Res.string.blocks_edit)) }
-            IconButton(
+                Icons.Outlined.DashboardCustomize,
+                stringResource(Res.string.blocks_edit),
+                shortLabel = stringResource(Res.string.blocks_edit),
+            )
+            TopBarButton(
                 calls.onOpenSettings,
-            ) { Icon(Icons.Outlined.Settings, stringResource(Res.string.nav_settings)) }
+                Icons.Outlined.Settings,
+                stringResource(Res.string.nav_settings),
+                shortLabel = stringResource(Res.string.nav_settings),
+            )
         }
     }
     // With the banner on, the bar sits on its top and scrolls with it. Without it, the bar lies over the content and slides away as it scrolls.
@@ -106,12 +114,15 @@ internal fun ProfileScreen(state: ProfileState, calls: ProfileCalls) {
                         ProfileHeader(
                             active,
                             state.profiles.size,
+                            state.stats,
                             state.covers,
                             top,
                             onSwitch = { window = Window.Switch },
                             onEdit = { window = Window.Form(active) },
                             bar = bar.takeIf { barOnBanner },
                         )
+                        // Suki: the large tiles with their summaries come before the blocks, as they did before.
+                        SyncEntry(calls, wide)
                         if (state.unreachable > 0) Missing(state.unreachable, calls.onOpenMissing)
                         BlockGrid(
                             state.blocks,
@@ -119,7 +130,6 @@ internal fun ProfileScreen(state: ProfileState, calls: ProfileCalls) {
                             onAdd = calls.onArrange,
                             alwaysAdd = true,
                         )
-                        SyncEntry(calls)
                     }
                 }
             }

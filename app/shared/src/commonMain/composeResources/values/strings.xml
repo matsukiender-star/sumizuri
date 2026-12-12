@@ -3430,6 +3430,11 @@
     <string name="reader_translate">Translate chapter</string>
     <string name="reader_translate_off">Show the original text</string>
     <string name="lists_title">Lists</string>
+    <string name="lists_row_hint">Make lists of titles to keep or share</string>
+    <plurals name="lists_count">
+        <item quantity="one">%1$d list</item>
+        <item quantity="other">%1$d lists</item>
+    </plurals>
     <string name="lists_hint">Lists hold titles by name, to keep or to share. Opening a title finds it in your library or your sources.</string>
     <string name="lists_new">New list</string>
     <string name="lists_empty">No lists yet. Make one above.</string>
@@ -3811,6 +3816,11 @@
     <string name="mouse_wheel_up">Wheel up</string>
     <string name="mouse_wheel_down">Wheel down</string>
     <string name="nearby_title">Nearby devices</string>
+    <string name="nearby_tile_hint">Sync with a phone or computer on your network</string>
+    <plurals name="nearby_paired_count">
+        <item quantity="one">%1$d device paired</item>
+        <item quantity="other">%1$d devices paired</item>
+    </plurals>
     <string name="nearby_hint">Sync with your other devices on the same network, with no server.</string>
     <string name="nearby_unsupported">Not on this device yet</string>
     <string name="nearby_no_network">No home network</string>

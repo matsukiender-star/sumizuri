@@ -49,7 +49,8 @@ fun PageTile(
                 title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
+                // Suki: a long name wraps to a second line instead of being cut with dots.
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (summary.isNotBlank()) {
