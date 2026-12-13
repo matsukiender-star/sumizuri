@@ -2,4 +2,15 @@
 <resources>
     <string name="suki_profile_picker_title">Who's watching?</string>
     <string name="suki_profile_picker_subtitle">Choose a profile to continue</string>
+    <!-- Suki: the summaries of the profile tiles of the window before 0.5.5, which upstream removed. -->
+    <string name="lists_row_hint">Make lists of titles to keep or share</string>
+    <plurals name="lists_count">
+        <item quantity="one">%1$d list</item>
+        <item quantity="other">%1$d lists</item>
+    </plurals>
+    <string name="nearby_tile_hint">Sync with a phone or computer on your network</string>
+    <plurals name="nearby_paired_count">
+        <item quantity="one">%1$d device paired</item>
+        <item quantity="other">%1$d devices paired</item>
+    </plurals>
 </resources>

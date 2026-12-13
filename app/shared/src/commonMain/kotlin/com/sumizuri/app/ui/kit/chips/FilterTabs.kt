@@ -3,6 +3,7 @@ package com.sumizuri.app.ui.kit.chips
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -67,7 +68,7 @@ fun <T> FilterTabs(
                         if (enabled) {
                             Modifier.combinedClickable(
                                 interactionSource = source,
-                                indication = null,
+                                indication = LocalIndication.current,
                                 onLongClick = onLongPress?.let { press ->
                                     {
                                         press(value)

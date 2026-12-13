@@ -75,6 +75,7 @@ internal fun DiscoverTopBar(state: DiscoverState, calls: DiscoverCalls, tools: E
                 Icons.Outlined.SwapVert,
                 stringResource(Res.string.browse_arrange),
                 shortLabel = stringResource(Res.string.browse_arrange),
+                selected = tools.arranging,
             )
             TopBarButton(
                 tools.onAdd,

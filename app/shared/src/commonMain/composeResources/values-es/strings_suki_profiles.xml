@@ -2,4 +2,16 @@
 <resources>
     <string name="suki_profile_picker_title">¿Quién está viendo?</string>
     <string name="suki_profile_picker_subtitle">Elige un perfil para continuar</string>
+    <string name="lists_row_hint">Haz listas de títulos para guardar o compartir</string>
+    <plurals name="lists_count">
+        <item quantity="one">%1$d lista</item>
+        <item quantity="many">%1$d listas</item>
+        <item quantity="other">%1$d listas</item>
+    </plurals>
+    <string name="nearby_tile_hint">Sincroniza con un celular o una computadora de tu red</string>
+    <plurals name="nearby_paired_count">
+        <item quantity="one">%1$d dispositivo vinculado</item>
+        <item quantity="many">%1$d dispositivos vinculados</item>
+        <item quantity="other">%1$d dispositivos vinculados</item>
+    </plurals>
 </resources>

@@ -74,11 +74,13 @@ fun TopBarButton(
                 ),
                 interactionSource = source,
             ) {
+                // The name beside the icon is read already, so the icon only adds the full label when the short one differs.
+                val iconLabel = label.takeIf { it != shortLabel }
                 Row {
                     if (badge != null) {
-                        BadgedBox(badge = { badge() }) { Icon(icon, label, Modifier.size(20.dp)) }
+                        BadgedBox(badge = { badge() }) { Icon(icon, iconLabel, Modifier.size(20.dp)) }
                     } else {
-                        Icon(icon, label, Modifier.size(20.dp))
+                        Icon(icon, iconLabel, Modifier.size(20.dp))
                     }
                     Text(
                         shortLabel,
