@@ -12,6 +12,7 @@ import com.sumizuri.app.feature.browse.extensions.rememberFolderMover
 import com.sumizuri.app.feature.browse.manage.SourceCalls
 import com.sumizuri.app.feature.browse.manage.SourceCare
 import com.sumizuri.app.feature.browse.repo.RemoveSourceDialog
+import com.sumizuri.app.feature.title.rememberDuplicateGuard
 import com.sumizuri.app.navigation.AppLinks
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
@@ -45,7 +46,9 @@ fun DiscoverRoute(
     // A link that asks to add a repo opens the repos page, which takes the link from there.
     val linkedRepo by AppLinks.addRepo.collectAsStateWithLifecycle()
     LaunchedEffect(linkedRepo) { if (linkedRepo != null) onManage() }
-    val calls = remember(viewModel, care, onOpenSource, onOpenEntry, onSearch, onManage, onEditSource, onOpenSaved) {
+    // Suki: a suggestion added from its menu first asks when the library has a title of the same name.
+    val guard = rememberDuplicateGuard(onOpen = onOpenSaved)
+    val calls = remember(viewModel, care, onOpenSource, onOpenEntry, onSearch, onManage, onEditSource, onOpenSaved, guard) {
         DiscoverCalls(
             viewModel::onKind,
             viewModel::onSource,
@@ -69,6 +72,7 @@ fun DiscoverRoute(
             ),
             viewModel::onHide,
             viewModel::onShowHidden,
+            onAdd = { pick -> guard(pick.entry.title, pick.source.kind, -1L) { viewModel.onQuickAdd(pick) } },
         )
     }
     DiscoverScreen(state, calls)

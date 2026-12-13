@@ -8,10 +8,13 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
@@ -25,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,9 +63,11 @@ import com.sumizuri.app.feature.browse.extensions.folderTitle
 import com.sumizuri.app.feature.browse.manage.PinBadge
 import com.sumizuri.app.feature.browse.manage.SourceMenu
 import com.sumizuri.app.feature.browse.manage.onRightClick
+import com.sumizuri.app.playback.touchPlayer
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_all
 import com.sumizuri.app.shared.resources.discover_hidden
+import com.sumizuri.app.shared.resources.more
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.ui.kit.cover.SourceMark
 import com.sumizuri.app.ui.kit.page.EdgeRow
@@ -195,6 +201,9 @@ private fun StripItem(
     val still = LocalReduceMotion.current
     val touch = remember { MutableInteractionSource() }
     val focused by touch.collectIsFocusedAsState()
+    // Suki: the hover of the whole item, so small three dots show on a source that has a menu, which the right button is then not the only way to.
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
     val ring by animateColorAsState(if (chosen || focused) ink else Color.Transparent, label = "strip ring")
     val shown by animateFloatAsState(if (chosen || focused) 1f else 0.55f, label = "strip shown")
     val stroke by animateDpAsState(
@@ -212,6 +221,7 @@ private fun StripItem(
                 onClick = onClick,
             ).then(if (menu != null) Modifier.onRightClick { open = true } else Modifier)
             .semantics { contentDescription = name }
+            .hoverable(hover)
             .padding(horizontal = 2.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -231,6 +241,7 @@ private fun StripItem(
                 contentAlignment = Alignment.Center,
             ) { picture() }
             if (pinned) PinBadge(Modifier.align(Alignment.TopEnd))
+            if (menu != null && !touchPlayer && (hovered || open)) MenuDots(Modifier.align(Alignment.BottomEnd)) { open = true }
             menu?.invoke(open) { open = false }
         } }
         Text(
@@ -255,3 +266,19 @@ private fun StripItem(
         )
     }
 }
+
+// Suki: the small three dots on a circle of the strip, which open the menu of the source.
+@Composable
+private fun MenuDots(modifier: Modifier, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier
+            .size(24.dp)
+            .clip(CircleShape)
+            .background(colors.surfaceContainerHighest)
+            .border(1.dp, colors.outlineVariant, CircleShape)
+            .clickable(onClickLabel = stringResource(Res.string.more), onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(Icons.Outlined.MoreVert, stringResource(Res.string.more), Modifier.size(16.dp), tint = colors.onSurface) }
+}
+

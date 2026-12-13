@@ -61,7 +61,8 @@ internal fun LibraryTile(
     val buttonSource = remember { MutableInteractionSource() }
     val buttonHovered by buttonSource.collectIsHoveredAsState()
     val buttonFocused by buttonSource.collectIsFocusedAsState()
-    val hovered = tileHovered || boxHovered || buttonHovered
+    // Suki: the keyboard focus shows the tile as the pointer does, with no ring around it.
+    val hovered = tileHovered || boxHovered || buttonHovered || tileFocused
     // Suki: a right click on a cover opens its menu; the long press stays what the person set it to.
     var coverMenu by remember { mutableStateOf(false) }
     val tap = Modifier
@@ -130,7 +131,7 @@ internal fun LibraryTile(
 
 // Suki: the three dots over a cover or at the end of a row, shown only while the tile is rested on or focused.
 @Composable
-private fun CoverMenuButton(
+internal fun CoverMenuButton(
     shown: Boolean,
     source: MutableInteractionSource,
     modifier: Modifier = Modifier,

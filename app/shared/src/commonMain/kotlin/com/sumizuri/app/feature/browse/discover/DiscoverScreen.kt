@@ -64,6 +64,8 @@ internal class DiscoverCalls(
     // Hides one suggestion, and shows every hidden one again.
     val onHide: (Pick) -> Unit = {},
     val onShowHidden: () -> Unit = {},
+    // Suki: adds a suggestion to the library from its menu.
+    val onAdd: (Pick) -> Unit = {},
 )
 
 // What changes the parts of the page.
@@ -86,7 +88,7 @@ private val AddRoom = 96.dp
 // Browse: a tab for each kind, then the parts the person laid out for that kind, which by default are the strip of sources, a spotlight and a chart of the popular, rows of the latest and of the ones for the person, and a grid of more that pages in as the page scrolls. The pencil in the bar turns the page into its editor, where each part has a bar that moves, changes, hides or removes it, and a button at the end adds one.
 @Composable
 internal fun DiscoverScreen(state: DiscoverState, calls: DiscoverCalls) {
-    // The suggestion a long press or a right click asks to hide.
+    // The suggestion its menu asks to hide.
     var asking by remember { mutableStateOf<Pick?>(null) }
     asking?.let { pick ->
         HideSuggestionDialog(pick, {
@@ -95,8 +97,8 @@ internal fun DiscoverScreen(state: DiscoverState, calls: DiscoverCalls) {
         }, { asking = null })
     }
     // Made once, so every title that reads it is not drawn again each time the page changes.
-    val onAsk = remember { { pick: Pick -> asking = pick } }
-    CompositionLocalProvider(LocalHideSuggestion provides onAsk) { DiscoverPage(state, calls) }
+    val actions = remember(calls) { SuggestionActions(calls.onAdd, calls.onOpenSource) { pick -> asking = pick } }
+    CompositionLocalProvider(LocalSuggestionActions provides actions) { DiscoverPage(state, calls) }
 }
 
 @Composable

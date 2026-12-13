@@ -210,6 +210,7 @@ private fun SpotlightCard(
     val shape = RoundedCornerShape(28.dp)
     val url = pick.title.coverUrl
     val soft = if (url.isNullOrBlank()) null else rememberSoftCover(imageRequest(url, sourceId = pick.source.id))
+    val menu = rememberSuggestionMenu(pick)
     Box(
         Modifier
             .fillMaxWidth()
@@ -217,8 +218,9 @@ private fun SpotlightCard(
             .clip(shape)
             .then(modifier)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .suggestionClick(pick, onClick),
+            .suggestionClick(menu, onClick),
     ) {
+        SuggestionMenu(menu)
         if (soft != null) {
             Image(
                 soft,

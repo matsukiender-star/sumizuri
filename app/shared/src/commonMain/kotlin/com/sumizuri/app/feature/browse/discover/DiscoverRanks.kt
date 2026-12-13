@@ -200,11 +200,12 @@ private fun RankMark(rank: Int, ink: Float) {
 // One place: its number, the cover, the name and where it is from, with a tick when it is in the library.
 @Composable
 private fun ChartRow(pick: Shown, rank: Int?, ink: Float, saved: Boolean, showSource: Boolean, onClick: () -> Unit) {
+    val menu = rememberSuggestionMenu(pick)
     Row(
         Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.medium)
-            .suggestionClick(pick, onClick)
+            .suggestionClick(menu, onClick)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -232,5 +233,6 @@ private fun ChartRow(pick: Shown, rank: Int?, ink: Float, saved: Boolean, showSo
             }
         }
         if (saved) Icon(Icons.Rounded.CheckCircle, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+        SuggestionMenu(menu)
     }
 }

@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
@@ -20,10 +21,12 @@ fun Modifier.feedbackScale(source: MutableInteractionSource, hover: Boolean = tr
     val motion = LocalThemeSpec.current.options.motion
     val pressed by source.collectIsPressedAsState()
     val hovered by source.collectIsHoveredAsState()
+    // Suki: a keyboard standing on it grows it the same as the pointer, so the focus is seen without a ring.
+    val focused by source.collectIsFocusedAsState()
     val scale by animateFloatAsState(
         if (pressed) {
             motion.pressScale
-        } else if (hover && hovered) {
+        } else if (hover && (hovered || focused)) {
             motion.hoverScale
         } else {
             1f

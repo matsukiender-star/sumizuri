@@ -1,6 +1,10 @@
 package com.sumizuri.app.feature.browse.discover
 
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -30,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.feature.library.tile.CoverMenuButton
+import com.sumizuri.app.playback.touchPlayer
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_add_sources
 import com.sumizuri.app.shared.resources.browse_feed_end
@@ -107,7 +114,7 @@ internal fun CoverRow(
     }
 }
 
-// One title of a row or a grid: its cover, marked when the library has it, with the name of its source under it when the list mixes sources. A long press or the right button offers to hide it.
+// One title of a row or a grid: its cover, marked when the library has it, with the name of its source under it when the list mixes sources. A long press, the right button or the three dots open its menu.
 @Composable
 internal fun SuggestionCover(
     pick: Shown,
@@ -116,16 +123,25 @@ internal fun SuggestionCover(
     onOpen: (Shown) -> Unit,
     modifier: Modifier,
 ) {
-    val hide = hideOf(pick)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        CoverTile(
-            pick.title,
-            { onOpen(pick) },
-            Modifier.menuPress(hide),
-            saved = pick is Pick && pick.name in owned,
-            showUnread = false,
-            onLongClick = hide,
-        )
+    val menu = rememberSuggestionMenu(pick)
+    // Suki: the three dots show while the pointer rests on the cover, over the dots too, so the menu is not only behind the right button.
+    val hover = remember { MutableInteractionSource() }
+    val hovered by hover.collectIsHoveredAsState()
+    Column(modifier.hoverable(hover), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Box {
+            CoverTile(
+                pick.title,
+                { onOpen(pick) },
+                Modifier.menuPress(menu?.show),
+                saved = pick is Pick && pick.name in owned,
+                showUnread = false,
+                onLongClick = menu?.show,
+            )
+            if (menu != null && !touchPlayer) {
+                CoverMenuButton(hovered || menu.open, remember { MutableInteractionSource() }, Modifier.align(Alignment.TopEnd).padding(4.dp), onClick = menu.show)
+            }
+            SuggestionMenu(menu)
+        }
         if (showSource) SourceLabel(pick)
     }
 }

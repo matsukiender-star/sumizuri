@@ -19,6 +19,7 @@ import com.sumizuri.app.data.sources.SourceUpdates
 import com.sumizuri.app.source.SourceManager
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
+import com.sumizuri.app.source.valueOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -65,7 +66,7 @@ private class Keeping(
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class DiscoverViewModel(
     sources: SourceRepository,
-    library: LibraryRepository,
+    private val library: LibraryRepository,
     private val manager: SourceManager,
     private val session: SessionRepository,
     updates: SourceUpdates,
@@ -256,6 +257,22 @@ internal class DiscoverViewModel(
     // Hides one suggestion, which also counts against its source in All.
     fun onHide(pick: Pick) {
         viewModelScope.launch { session.setHiddenSuggestions(session.hiddenSuggestions().first() + pick.key) }
+    }
+
+    // Suki: adds a suggestion to the library from its menu, with its details and chapters when the source gives them, without opening it, as the catalog of a source does.
+    fun onQuickAdd(pick: Pick) {
+        viewModelScope.launch {
+            val reading = manager.open(pick.source).valueOrNull()
+            val entry = pick.entry
+            val details = reading?.details(entry)?.valueOrNull()
+            val full = details?.copy(
+                url = entry.url,
+                title = details.title.ifBlank { entry.title },
+                coverUrl = details.coverUrl ?: entry.coverUrl,
+            ) ?: entry
+            val chapters = reading?.chapters(full)?.valueOrNull().orEmpty()
+            library.addFromSource(pick.source.id, pick.source.kind, full, chapters)
+        }
     }
 
     // Sends a source to Hidden, or brings it back.
