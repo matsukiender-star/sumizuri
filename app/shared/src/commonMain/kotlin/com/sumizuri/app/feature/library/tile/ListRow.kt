@@ -1,7 +1,6 @@
 package com.sumizuri.app.feature.library.tile
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +22,6 @@ import com.sumizuri.app.data.model.SourceState
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.data.model.library.CoverBadgeKind
 import com.sumizuri.app.data.model.library.CoverCorner
-import com.sumizuri.app.playback.touchPlayer
 import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.cover.CoverPick
 import com.sumizuri.app.ui.kit.cover.badge.SourceWarningBadge
@@ -41,8 +39,6 @@ internal fun ListRow(
     tap: Modifier,
     hovered: Boolean,
     compact: Boolean,
-    // Suki: the menu button of the tile, in a place kept for it at the end of the row so it never sits on the marks there.
-    menu: @Composable () -> Unit,
 ) {
     Row(
         tap
@@ -89,7 +85,5 @@ internal fun ListRow(
                 UnreadBadge(title.unread)
             }
         }
-        // A phone has no pointer to rest on the row, so it keeps no room for the button, which shows there only with a keyboard.
-        if (touchPlayer) menu() else Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { menu() }
     }
 }

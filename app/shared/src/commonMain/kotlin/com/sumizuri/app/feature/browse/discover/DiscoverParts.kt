@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.browse.discover
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -14,9 +15,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,11 +35,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.sumizuri.app.feature.library.tile.CoverMenuButton
 import com.sumizuri.app.playback.touchPlayer
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_add_sources
@@ -44,6 +49,7 @@ import com.sumizuri.app.shared.resources.browse_none_hint
 import com.sumizuri.app.shared.resources.browse_none_title
 import com.sumizuri.app.shared.resources.browse_retry
 import com.sumizuri.app.shared.resources.browse_row_empty
+import com.sumizuri.app.shared.resources.more
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.cover.CoverTile
@@ -200,5 +206,29 @@ internal fun NoSources(onManage: () -> Unit, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         InkButton(onManage) { Text(stringResource(Res.string.browse_add_sources)) }
+    }
+}
+
+// Suki: the three dots over a suggestion, shown only while the pointer rests on it.
+@Composable
+private fun CoverMenuButton(
+    shown: Boolean,
+    source: MutableInteractionSource,
+    modifier: Modifier = Modifier,
+    onCover: Boolean = true,
+    onClick: () -> Unit,
+) {
+    if (!shown) return
+    IconButton(
+        onClick,
+        modifier.size(40.dp).clip(CircleShape)
+            .then(if (onCover) Modifier.background(Color.Black.copy(alpha = 0.55f)) else Modifier),
+        interactionSource = source,
+    ) {
+        Icon(
+            Icons.Outlined.MoreVert,
+            stringResource(Res.string.more),
+            tint = if (onCover) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
