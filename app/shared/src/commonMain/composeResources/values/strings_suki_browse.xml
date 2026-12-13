@@ -10,4 +10,11 @@
     <string name="folder_look_reset">Remove look</string>
     <string name="suki_block_ads">Block ads</string>
     <string name="suki_block_ads_hint">In the browser inside the app and on bot checks, with the lists uBlock uses. Turn it off if a site breaks.</string>
+    <string name="folder_face">The circle shows</string>
+    <string name="folder_face_sources">Sources</string>
+    <string name="folder_face_icon">Icon</string>
+    <string name="folder_face_picture">Picture</string>
+    <string name="folder_face_pick">Choose a picture</string>
+    <string name="folder_face_pick_again">Change the picture</string>
+    <string name="folder_face_pick_failed">That file is not a picture</string>
 </resources>

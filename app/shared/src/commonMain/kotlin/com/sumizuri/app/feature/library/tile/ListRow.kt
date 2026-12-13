@@ -23,6 +23,7 @@ import com.sumizuri.app.data.model.SourceState
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.data.model.library.CoverBadgeKind
 import com.sumizuri.app.data.model.library.CoverCorner
+import com.sumizuri.app.playback.touchPlayer
 import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.cover.CoverPick
 import com.sumizuri.app.ui.kit.cover.badge.SourceWarningBadge
@@ -88,6 +89,7 @@ internal fun ListRow(
                 UnreadBadge(title.unread)
             }
         }
-        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { menu() }
+        // A phone has no pointer to rest on the row, so it keeps no room for the button, which shows there only with a keyboard.
+        if (touchPlayer) menu() else Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { menu() }
     }
 }

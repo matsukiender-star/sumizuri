@@ -30,10 +30,13 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.sumizuri.app.data.browse.FolderFaceKind
 import com.sumizuri.app.data.browse.FolderKey
 import com.sumizuri.app.data.browse.SourceFolder
 import com.sumizuri.app.shared.resources.Res
@@ -42,6 +45,7 @@ import com.sumizuri.app.shared.resources.sources_count
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.ui.kit.card.softPress
 import com.sumizuri.app.ui.kit.cover.SourceMark
+import com.sumizuri.app.ui.kit.image.imageRequest
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -66,11 +70,22 @@ internal fun FolderFace(
     val look = rememberFolderLook(key)
     val ground = look?.shownColor() ?: colors.secondaryContainer
     val chosenIcon = look?.shownIcon()
+    // Suki: the person picks what the face shows. A picture that is gone, or a face of sources with none in it, falls back to the icon.
+    val face = look?.face ?: FolderFaceKind.Sources
+    val picture = look?.picture?.takeIf { face == FolderFaceKind.Picture }
+    val sourcesShown = face == FolderFaceKind.Sources && shown.isNotEmpty()
     Box(Modifier.size(size).clip(shape).background(ground), contentAlignment = Alignment.Center) {
-        when (shown.size) {
-            0 -> Icon(chosenIcon ?: folderIcon(key), null, Modifier.size(size * 0.45f), tint = colors.onSecondaryContainer)
+        when {
+            picture != null -> AsyncImage(
+                imageRequest(picture),
+                null,
+                Modifier.matchParentSize(),
+                contentScale = ContentScale.Crop,
+            )
 
-            1 -> SourceMark(shown[0].iconUrl, size = size * 0.62f, sourceId = shown[0].id)
+            !sourcesShown -> Icon(chosenIcon ?: folderIcon(key), null, Modifier.size(size * 0.5f), tint = colors.onSecondaryContainer)
+
+            shown.size == 1 -> SourceMark(shown[0].iconUrl, size = size * 0.62f, sourceId = shown[0].id)
 
             else -> {
                 // A round face keeps its icons nearer the middle, so its edge never cuts them.
@@ -87,7 +102,7 @@ internal fun FolderFace(
             }
         }
         // Suki: with sources on the face, the chosen icon sits small in its corner.
-        if (chosenIcon != null && shown.isNotEmpty()) {
+        if (chosenIcon != null && sourcesShown) {
             Icon(
                 chosenIcon,
                 null,

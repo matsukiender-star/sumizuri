@@ -34,6 +34,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -122,6 +123,8 @@ fun HidingBarFrame(
                 Modifier
                     .fillMaxWidth()
                     .onSizeChanged { bar.height = it.height }
+                    // Suki: a keyboard reaching a button of the bar brings the bar back, so the button it stands on is seen.
+                    .onFocusChanged { if (it.hasFocus) bar.hidden = 0f }
                     .graphicsLayer {
                         translationY = -bar.hidden
                         val gone = if (bar.height > 0) bar.hidden / bar.height else 0f
