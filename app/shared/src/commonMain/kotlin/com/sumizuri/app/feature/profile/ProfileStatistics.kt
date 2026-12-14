@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -83,7 +84,8 @@ internal fun ProfileStatistics(stats: ReadingStats, wide: Boolean, modifier: Mod
 @Composable
 private fun Averages(stats: ReadingStats) {
     TitledCard(stringResource(Res.string.stats_averages)) {
-        Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Suki: as tall as its figures, so a big font is not cut at the foot.
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
             Figure(
                 oneDecimal(stats.perSitting),
                 stringResource(Res.string.stats_per_sitting),

@@ -1,7 +1,7 @@
 package com.sumizuri.app.feature.sync.data
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -97,7 +97,7 @@ internal fun CopyTitleRow(title: ImportedTitle, subtitle: String, device: OnDevi
                         adding = true
                         scope.launch { bringer.bring(title) }
                     },
-                    Modifier.height(34.dp),
+                    Modifier.heightIn(min = 34.dp),
                     enabled = !adding,
                     contentPadding = PaddingValues(horizontal = 12.dp),
                 ) { Text(stringResource(Res.string.sync_bring), style = MaterialTheme.typography.labelMedium) }

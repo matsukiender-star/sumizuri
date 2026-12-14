@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -156,12 +156,12 @@ internal fun MissingPanel(missing: List<Title>, run: LinkRun, calls: ReposCalls,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            InkButton({ calls.onLinkMissing(missing) }, Modifier.height(40.dp), enabled = checking == null) {
+            InkButton({ calls.onLinkMissing(missing) }, Modifier.heightIn(min = 40.dp), enabled = checking == null) {
                 Text(stringResource(Res.string.missing_detect))
             }
             InkOutlinedButton(
                 { calls.onMigrate(missing.map { it.id }) },
-                Modifier.height(40.dp),
+                Modifier.heightIn(min = 40.dp),
                 enabled =
                 checking == null,
             ) {

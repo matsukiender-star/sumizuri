@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -92,9 +92,12 @@ fun RepoSourceRow(
                 Res.string.install.takeIf { have == null } ?: Res.string.update.takeIf { outdated }
                     ?: Res.string.reinstall
             if (have != null && !outdated) {
-                InkOutlinedButton(onInstall, Modifier.height(34.dp)) { Text(stringResource(label), maxLines = 1) }
+                InkOutlinedButton(
+                    onInstall,
+                    Modifier.heightIn(min = 34.dp),
+                ) { Text(stringResource(label), maxLines = 1) }
             } else {
-                InkTonalButton(onInstall, Modifier.height(34.dp)) { Text(stringResource(label), maxLines = 1) }
+                InkTonalButton(onInstall, Modifier.heightIn(min = 34.dp)) { Text(stringResource(label), maxLines = 1) }
             }
             if (have != null) {
                 IconButton(onRemove, Modifier.size(40.dp)) {

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -102,7 +103,7 @@ internal fun MainButton(
     }
     Button(
         onClick,
-        Modifier.height(46.dp).graphicsLayer {
+        Modifier.heightIn(min = 46.dp).graphicsLayer {
             scaleX = scale
             scaleY = scale
         },
@@ -127,7 +128,7 @@ internal fun QuietButton(text: String, onClick: () -> Unit, icon: ImageVector? =
     val scale by animateFloatAsState(if (pressed) 0.95f else 1f, spring(stiffness = 600f), label = "scale")
     OutlinedButton(
         onClick,
-        Modifier.height(46.dp).graphicsLayer {
+        Modifier.heightIn(min = 46.dp).graphicsLayer {
             scaleX = scale
             scaleY = scale
         },

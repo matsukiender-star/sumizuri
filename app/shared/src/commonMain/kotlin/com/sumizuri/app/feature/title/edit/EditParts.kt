@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,7 +65,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun FieldBlock(label: String, edited: Boolean, onUseSource: () -> Unit, content: @Composable () -> Unit) {
     val ms = motionMs(AppMotion.Medium)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 30.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 label.uppercase(),
                 Modifier.weight(1f),
@@ -91,7 +91,7 @@ internal fun FieldBlock(label: String, edited: Boolean, onUseSource: () -> Unit,
                     )
                     TextButton(
                         onUseSource,
-                        Modifier.height(30.dp),
+                        Modifier.heightIn(min = 30.dp),
                         contentPadding = PaddingValues(horizontal = 10.dp),
                     ) {
                         Text(stringResource(Res.string.edit_use_source), style = MaterialTheme.typography.labelMedium)
@@ -120,7 +120,7 @@ internal fun GenreEditor(genres: List<String>, onChange: (List<String>) -> Unit)
             ) {
                 for (genre in genres) {
                     Row(
-                        Modifier.height(32.dp).softCard(shape = CircleShape).padding(start = 12.dp),
+                        Modifier.heightIn(min = 32.dp).softCard(shape = CircleShape).padding(start = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(genre, style = MaterialTheme.typography.labelLarge)

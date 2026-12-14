@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,7 +74,11 @@ internal fun FeedDayHeading(
             null
         ) {
             // A small button, so the heading stays a thin line over its rows.
-            TextButton(onMarkAllRead, Modifier.height(30.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
+            TextButton(
+                onMarkAllRead,
+                Modifier.heightIn(min = 30.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp),
+            ) {
                 Text(
                     stringResource(if (seen) Res.string.updates_mark_seen else Res.string.feed_mark_day_read),
                     style = MaterialTheme.typography.labelMedium,

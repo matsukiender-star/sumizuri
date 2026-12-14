@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -205,7 +206,7 @@ internal fun UpdateCard(update: SourceUpdate, busy: Boolean, calls: ReposCalls, 
         if (busy) {
             InkCircularProgressIndicator(Modifier.padding(horizontal = 16.dp).size(22.dp), strokeWidth = 2.dp)
         } else {
-            InkTonalButton({ calls.onUpdate(update) }, Modifier.height(34.dp)) {
+            InkTonalButton({ calls.onUpdate(update) }, Modifier.heightIn(min = 34.dp)) {
                 Text(stringResource(Res.string.update), maxLines = 1)
             }
         }

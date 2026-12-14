@@ -189,11 +189,24 @@ private fun PlainTop(
         // Suki: the three figures the page had before, each with its name under it.
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(28.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Figure(compactCount(stats.libraryTitles), stringResource(Res.string.block_label_library))
-            Figure(compactCount(stats.chaptersRead), stringResource(Res.string.profile_chapters_read))
-            Figure(compactCount(stats.currentStreak), stringResource(Res.string.stats_current_streak))
+            // Each takes a third, so a big font or a narrow phone cannot squeeze the last into a column of letters.
+            Figure(
+                compactCount(stats.libraryTitles),
+                stringResource(Res.string.block_label_library),
+                Modifier.weight(1f),
+            )
+            Figure(
+                compactCount(stats.chaptersRead),
+                stringResource(Res.string.profile_chapters_read),
+                Modifier.weight(1f),
+            )
+            Figure(
+                compactCount(stats.currentStreak),
+                stringResource(Res.string.stats_current_streak),
+                Modifier.weight(1f),
+            )
         }
         Actions(onSwitch, onEdit, Modifier.padding(start = 20.dp, top = 14.dp))
     }

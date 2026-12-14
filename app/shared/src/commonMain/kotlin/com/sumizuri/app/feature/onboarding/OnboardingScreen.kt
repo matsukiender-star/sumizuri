@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
@@ -204,7 +204,7 @@ internal fun AnimatedVisibilityScope.CoverWhileShown(covers: MutableState<Boolea
 @Composable
 private fun TopRow(step: OnboardingStep, onSkip: () -> Unit) {
     val middle = OnboardingStep.entries.drop(1).dropLast(1)
-    Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             androidx.compose.animation.AnimatedVisibility(step in middle, enter = fadeIn(), exit = fadeOut()) {
                 Row(

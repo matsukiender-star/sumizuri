@@ -226,24 +226,30 @@ private fun StripItem(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Suki: the whole name on a hover or a long press, and a short name under the circle, so a new person knows what each source is without guessing.
-        NameTip(name) { Box {
-            Box(
-                Modifier
-                    .size(StripPicture + 10.dp)
-                    .clip(CircleShape)
-                    .indication(touch, ripple())
-                    .border(2.dp, ring, CircleShape)
-                    .graphicsLayer {
-                        alpha = shown
-                        // The fade is put on each stroke, so the faded icons need no picture of their own.
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
-                    },
-                contentAlignment = Alignment.Center,
-            ) { picture() }
-            if (pinned) PinBadge(Modifier.align(Alignment.TopEnd))
-            if (menu != null && !touchPlayer && (hovered || open)) MenuDots(Modifier.align(Alignment.BottomEnd)) { open = true }
-            menu?.invoke(open) { open = false }
-        } }
+        NameTip(name) {
+            Box {
+                Box(
+                    Modifier
+                        .size(StripPicture + 10.dp)
+                        .clip(CircleShape)
+                        .indication(touch, ripple())
+                        .border(2.dp, ring, CircleShape)
+                        .graphicsLayer {
+                            alpha = shown
+                            // The fade is put on each stroke, so the faded icons need no picture of their own.
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        },
+                    contentAlignment = Alignment.Center,
+                ) { picture() }
+                if (pinned) PinBadge(Modifier.align(Alignment.TopEnd))
+                if (menu != null && !touchPlayer &&
+                    (hovered || open)
+                ) {
+                    MenuDots(Modifier.align(Alignment.BottomEnd)) { open = true }
+                }
+                menu?.invoke(open) { open = false }
+            }
+        }
         Text(
             name,
             Modifier.widthIn(max = 76.dp).padding(top = 4.dp),
@@ -251,7 +257,8 @@ private fun StripItem(
             fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
             style = MaterialTheme.typography.labelSmall,
             textAlign = TextAlign.Center,
-            maxLines = 2,
+            // Suki: a name of one word is cut with dots, not broken in the middle onto a second line.
+            maxLines = if (' ' in name) 2 else 1,
             overflow = TextOverflow.Ellipsis,
         )
         // A short stroke of the brush, thicker at its start, as ink leaves it.
@@ -281,4 +288,3 @@ private fun MenuDots(modifier: Modifier, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) { Icon(Icons.Outlined.MoreVert, stringResource(Res.string.more), Modifier.size(16.dp), tint = colors.onSurface) }
 }
-
