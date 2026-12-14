@@ -15,8 +15,12 @@ class AdBlockNativeTest {
         System.setProperty("sumizuri.adblock.dir", folder.absolutePath)
         assertTrue(AdBlockNative.ready)
         val engine = AdBlockNative.create("||doubleclick.net^\nexample.com##.ad-banner")
-        assertTrue(AdBlockNative.blocks(engine, "https://ad.doubleclick.net/x.js", "https://es.mangacrab.org/", "script"))
-        assertFalse(AdBlockNative.blocks(engine, "https://es.mangacrab.org/cover.jpg", "https://es.mangacrab.org/", "image"))
+        assertTrue(
+            AdBlockNative.blocks(engine, "https://ad.doubleclick.net/x.js", "https://es.mangacrab.org/", "script"),
+        )
+        assertFalse(
+            AdBlockNative.blocks(engine, "https://es.mangacrab.org/cover.jpg", "https://es.mangacrab.org/", "image"),
+        )
         assertEquals(".ad-banner{display:none!important}", AdBlockNative.hideCss(engine, "https://example.com/"))
         val again = AdBlockNative.load(AdBlockNative.save(engine))
         assertTrue(AdBlockNative.blocks(again, "https://ad.doubleclick.net/x.js", "https://example.com/", "script"))

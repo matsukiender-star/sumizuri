@@ -197,7 +197,11 @@ internal fun FolderLookDialog(key: FolderKey, onDismiss: () -> Unit) {
             val id = folderPictureId(key)
             val next = when {
                 look == FolderLook() -> look
-                bytes != null && look.face == FolderFaceKind.Picture -> look.copy(picture = container.coverFiles.save(id, bytes))
+
+                bytes != null && look.face == FolderFaceKind.Picture -> look.copy(
+                    picture = container.coverFiles.save(id, bytes),
+                )
+
                 else -> look.copy(picture = start.picture)
             }
             if (next.picture == null) container.coverFiles.forget(id)
@@ -211,22 +215,38 @@ internal fun FolderLookDialog(key: FolderKey, onDismiss: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(Res.string.folder_face), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     for ((kind, label) in FaceChoices) {
                         SoftChip(face == kind, { face = kind }, { Text(stringResource(label)) })
                     }
                 }
                 if (face == FolderFaceKind.Picture) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         val shown = remember(picked) { picked?.decodeToImageBitmap() }
                         val thumb = Modifier.size(48.dp).clip(CircleShape)
                         when {
                             shown != null -> Image(shown, null, thumb, contentScale = ContentScale.Crop)
-                            start.picture != null -> AsyncImage(imageRequest(start.picture), null, thumb, contentScale = ContentScale.Crop)
+
+                            start.picture != null -> AsyncImage(
+                                imageRequest(start.picture),
+                                null,
+                                thumb,
+                                contentScale = ContentScale.Crop,
+                            )
                         }
                         val again = shown != null || start.picture != null
                         TextButton(pick) {
-                            Text(stringResource(if (again) Res.string.folder_face_pick_again else Res.string.folder_face_pick))
+                            Text(
+                                stringResource(
+                                    if (again) Res.string.folder_face_pick_again else Res.string.folder_face_pick,
+                                ),
+                            )
                         }
                     }
                     if (failed) {
@@ -238,7 +258,10 @@ internal fun FolderLookDialog(key: FolderKey, onDismiss: () -> Unit) {
                     }
                 }
                 Text(stringResource(Res.string.folder_look_color), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     FolderColors.forEachIndexed { index, shade ->
                         Box(
                             Modifier
@@ -250,7 +273,10 @@ internal fun FolderLookDialog(key: FolderKey, onDismiss: () -> Unit) {
                     }
                 }
                 Text(stringResource(Res.string.folder_look_icon), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     FolderIcons.forEachIndexed { index, vector ->
                         Box(
                             Modifier
@@ -266,10 +292,19 @@ internal fun FolderLookDialog(key: FolderKey, onDismiss: () -> Unit) {
         confirmButton = {
             // A picture face with no picture yet has nothing to show, so it waits for one.
             val ready = face != FolderFaceKind.Picture || picked != null || start.picture != null
-            InkButton({ save(FolderLook(color, icon, face)) }, enabled = ready) { Text(stringResource(Res.string.folder_look)) }
+            InkButton(
+                { save(FolderLook(color, icon, face)) },
+                enabled = ready,
+            ) { Text(stringResource(Res.string.folder_look)) }
         },
         dismissButton = {
-            if (start != FolderLook()) TextButton({ save(FolderLook()) }) { Text(stringResource(Res.string.folder_look_reset)) } else CancelButton(onDismiss)
+            if (start !=
+                FolderLook()
+            ) {
+                TextButton({ save(FolderLook()) }) { Text(stringResource(Res.string.folder_look_reset)) }
+            } else {
+                CancelButton(onDismiss)
+            }
         },
     )
 }

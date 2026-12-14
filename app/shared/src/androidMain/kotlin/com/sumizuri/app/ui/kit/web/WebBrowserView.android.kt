@@ -1,7 +1,5 @@
 package com.sumizuri.app.ui.kit.web
 
-import com.sumizuri.app.source.browser.adblock.AdBlock
-import com.sumizuri.app.source.browser.adblock.blockedAd
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.webkit.CookieManager
@@ -16,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.sumizuri.app.data.net.refusedPlainPage
+import com.sumizuri.app.source.browser.adblock.AdBlock
+import com.sumizuri.app.source.browser.adblock.blockedAd
 
 // The system WebView. Its cookies are the ones the hidden pages of the sources use, since Android keeps one cookie store for every WebView of the app.
 @SuppressLint("SetJavaScriptEnabled")

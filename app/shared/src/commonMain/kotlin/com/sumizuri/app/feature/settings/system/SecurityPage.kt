@@ -1,8 +1,5 @@
 package com.sumizuri.app.feature.settings.system
 
-import com.sumizuri.app.source.browser.adblock.AdBlockSettings
-import com.sumizuri.app.shared.resources.suki_block_ads
-import com.sumizuri.app.shared.resources.suki_block_ads_hint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
@@ -64,6 +61,9 @@ import com.sumizuri.app.shared.resources.security_group_privacy
 import com.sumizuri.app.shared.resources.security_privacy_hint
 import com.sumizuri.app.shared.resources.settings_security
 import com.sumizuri.app.shared.resources.settings_security_hint
+import com.sumizuri.app.shared.resources.suki_block_ads
+import com.sumizuri.app.shared.resources.suki_block_ads_hint
+import com.sumizuri.app.source.browser.adblock.AdBlockSettings
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.art.InkOutlinedButton
 import com.sumizuri.app.ui.kit.dialog.AppDialog
@@ -102,7 +102,9 @@ fun SecurityRoute(onBack: () -> Unit) {
         scope.launch { lock.setOn(true) }
     }
     // Suki: the ad blocker of the browsers the person sees.
-    val blockAds by remember(container) { container.settings.flag(AdBlockSettings.Key, true) }.collectAsStateWithLifecycle(true)
+    val blockAds by remember(container) {
+        container.settings.flag(AdBlockSettings.Key, true)
+    }.collectAsStateWithLifecycle(true)
     SettingsPageFrame(Res.string.settings_security, onBack, subtitle = Res.string.settings_security_hint) {
         SettingsSection {
             row {

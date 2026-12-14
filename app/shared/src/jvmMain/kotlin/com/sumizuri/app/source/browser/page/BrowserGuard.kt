@@ -1,8 +1,5 @@
 package com.sumizuri.app.source.browser.page
 
-import org.cef.network.CefRequest
-import org.cef.handler.CefResourceRequestHandler
-import org.cef.handler.CefResourceRequestHandlerAdapter
 import com.sumizuri.app.source.browser.adblock.AdBlock
 import dev.datlag.kcef.KCEFClient
 import org.cef.browser.CefBrowser
@@ -17,7 +14,10 @@ import org.cef.handler.CefJSDialogHandlerAdapter
 import org.cef.handler.CefLifeSpanHandlerAdapter
 import org.cef.handler.CefPermissionHandler
 import org.cef.handler.CefRequestHandlerAdapter
+import org.cef.handler.CefResourceRequestHandler
+import org.cef.handler.CefResourceRequestHandlerAdapter
 import org.cef.misc.BoolRef
+import org.cef.network.CefRequest
 
 // A script that keeps a page and the frames it makes from writing to the clipboard by themselves. A fake bot check that tells a person to paste a command into Windows needs that write.
 internal const val ClipboardGuard = """

@@ -33,10 +33,10 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.browse.FolderKey
-import com.sumizuri.app.data.browse.folderKeyOf
 import com.sumizuri.app.data.browse.OwnFolder
 import com.sumizuri.app.data.browse.SourceFolder
 import com.sumizuri.app.data.browse.addBrowseFolder
+import com.sumizuri.app.data.browse.folderKeyOf
 import com.sumizuri.app.data.browse.folderOf
 import com.sumizuri.app.data.browse.foldersOf
 import com.sumizuri.app.data.browse.moveSource

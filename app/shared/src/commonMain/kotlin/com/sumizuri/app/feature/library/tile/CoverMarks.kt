@@ -130,9 +130,16 @@ private fun TextMark(text: String) {
 
 // Suki: the first corner the marks leave free for the logos of the trackers, the bottom ones first unless the name is over the bottom, or null when none is.
 internal fun freeTrackerCorner(title: Title, context: TileContext, nameOver: Boolean): Alignment? {
-    val order = if (nameOver) listOf(CoverCorner.TopStart) else listOf(CoverCorner.BottomStart, CoverCorner.BottomEnd, CoverCorner.TopStart)
-    return order.firstOrNull { corner ->
-        context.badges.at(corner).none { shows(it, title, context) } &&
-            !(corner == CoverCorner.BottomStart && title.sourceState != SourceState.Ready)
-    }?.alignment()
+    val order = if (nameOver) {
+        listOf(
+            CoverCorner.TopStart,
+        )
+    } else {
+        listOf(CoverCorner.BottomStart, CoverCorner.BottomEnd, CoverCorner.TopStart)
+    }
+    return order
+        .firstOrNull { corner ->
+            context.badges.at(corner).none { shows(it, title, context) } &&
+                !(corner == CoverCorner.BottomStart && title.sourceState != SourceState.Ready)
+        }?.alignment()
 }

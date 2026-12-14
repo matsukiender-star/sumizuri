@@ -1,6 +1,5 @@
 package com.sumizuri.app.feature.library.tile
 
-import com.sumizuri.app.feature.trackers.TrackerMarks
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.model.Title
+import com.sumizuri.app.feature.trackers.TrackerMarks
 import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.cover.CoverPick
 import com.sumizuri.app.ui.kit.cover.ReadProgress

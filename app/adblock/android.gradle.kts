@@ -84,7 +84,7 @@ val buildAdblockAndroid = tasks.register("buildAdblockAndroid") {
             build.environment()["CC_${rust.replace('-', '_')}"] = linker
             // Pages of 16 KB, which newer phones use and Google Play asks for.
             build.environment()["CARGO_TARGET_${key}_RUSTFLAGS"] = "-C link-arg=-Wl,-z,max-page-size=16384"
-                        val running = build.start()
+            val running = build.start()
             val said = running.inputStream.bufferedReader().readText()
             if (running.waitFor() != 0) throw GradleException("The ad blocker did not build for $abi:\n$said")
             source

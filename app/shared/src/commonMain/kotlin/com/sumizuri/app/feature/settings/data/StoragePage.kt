@@ -1,9 +1,5 @@
 package com.sumizuri.app.feature.settings.data
 
-import com.sumizuri.app.ui.kit.image.LibraryCovers
-import com.sumizuri.app.ui.kit.setting.SwitchSetting
-import com.sumizuri.app.shared.resources.suki_storage_keep_covers
-import com.sumizuri.app.shared.resources.suki_storage_keep_covers_hint
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
@@ -42,12 +38,16 @@ import com.sumizuri.app.shared.resources.storage_part_downloads
 import com.sumizuri.app.shared.resources.storage_part_images
 import com.sumizuri.app.shared.resources.storage_part_reader
 import com.sumizuri.app.shared.resources.storage_usage
+import com.sumizuri.app.shared.resources.suki_storage_keep_covers
+import com.sumizuri.app.shared.resources.suki_storage_keep_covers_hint
 import com.sumizuri.app.ui.kit.card.PageTile
 import com.sumizuri.app.ui.kit.card.TileGrid
+import com.sumizuri.app.ui.kit.image.LibraryCovers
 import com.sumizuri.app.ui.kit.image.PageCache
 import com.sumizuri.app.ui.kit.setting.SettingIcon
 import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsSection
+import com.sumizuri.app.ui.kit.setting.SwitchSetting
 import com.sumizuri.app.ui.motion.entrance
 import com.sumizuri.app.ui.text.byteSizeText
 import kotlinx.coroutines.launch
@@ -167,7 +167,9 @@ fun StorageRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
             }
         }
         // Suki: the covers of the library kept as files, beside the downloads.
-        val keepCovers by remember(container) { container.settings.flag(LibraryCovers.Key, false) }.collectAsStateWithLifecycle(false)
+        val keepCovers by remember(container) {
+            container.settings.flag(LibraryCovers.Key, false)
+        }.collectAsStateWithLifecycle(false)
         SettingsSection {
             row {
                 SwitchSetting(

@@ -83,7 +83,12 @@ internal fun FolderFace(
                 contentScale = ContentScale.Crop,
             )
 
-            !sourcesShown -> Icon(chosenIcon ?: folderIcon(key), null, Modifier.size(size * 0.5f), tint = colors.onSecondaryContainer)
+            !sourcesShown -> Icon(
+                chosenIcon ?: folderIcon(key),
+                null,
+                Modifier.size(size * 0.5f),
+                tint = colors.onSecondaryContainer,
+            )
 
             shown.size == 1 -> SourceMark(shown[0].iconUrl, size = size * 0.62f, sourceId = shown[0].id)
 
@@ -106,7 +111,12 @@ internal fun FolderFace(
             Icon(
                 chosenIcon,
                 null,
-                Modifier.align(Alignment.BottomEnd).size(size * 0.3f).background(colors.surface, CircleShape).padding(size * 0.03f),
+                Modifier
+                    .align(
+                        Alignment.BottomEnd,
+                    ).size(size * 0.3f)
+                    .background(colors.surface, CircleShape)
+                    .padding(size * 0.03f),
                 tint = colors.primary,
             )
         }

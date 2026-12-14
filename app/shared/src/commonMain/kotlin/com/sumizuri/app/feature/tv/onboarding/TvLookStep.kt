@@ -39,9 +39,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.feature.settings.SettingsViewModel
-import com.sumizuri.app.core.quietly
 import com.sumizuri.app.feature.theme.rememberThemeModel
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.onboarding_next

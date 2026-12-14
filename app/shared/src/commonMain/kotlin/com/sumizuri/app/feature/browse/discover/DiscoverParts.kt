@@ -144,7 +144,14 @@ internal fun SuggestionCover(
                 onLongClick = menu?.show,
             )
             if (menu != null && !touchPlayer) {
-                CoverMenuButton(hovered || menu.open, remember { MutableInteractionSource() }, Modifier.align(Alignment.TopEnd).padding(4.dp), onClick = menu.show)
+                CoverMenuButton(
+                    hovered || menu.open,
+                    remember {
+                        MutableInteractionSource()
+                    },
+                    Modifier.align(Alignment.TopEnd).padding(4.dp),
+                    onClick = menu.show,
+                )
             }
             SuggestionMenu(menu)
         }
@@ -221,7 +228,9 @@ private fun CoverMenuButton(
     if (!shown) return
     IconButton(
         onClick,
-        modifier.size(40.dp).clip(CircleShape)
+        modifier
+            .size(40.dp)
+            .clip(CircleShape)
             .then(if (onCover) Modifier.background(Color.Black.copy(alpha = 0.55f)) else Modifier),
         interactionSource = source,
     ) {

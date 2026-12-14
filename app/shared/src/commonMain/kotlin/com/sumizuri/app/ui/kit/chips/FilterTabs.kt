@@ -83,7 +83,13 @@ fun <T> FilterTabs(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val textColor by animateColorAsState(
-                    if (chosen || focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    if (chosen ||
+                        focused
+                    ) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     tween(motionMs(AppMotion.Fast)),
                     label = "tab text",
                 )

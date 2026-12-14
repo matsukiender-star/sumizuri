@@ -1,6 +1,5 @@
 package com.sumizuri.app.feature.title.info
 
-import com.sumizuri.app.feature.trackers.TrackerMarks
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -38,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.model.Status
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.feature.title.TitleState
+import com.sumizuri.app.feature.trackers.TrackerMarks
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.copied
 import com.sumizuri.app.shared.resources.title_from_source

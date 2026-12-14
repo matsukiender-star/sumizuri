@@ -15,7 +15,6 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DriveFileRenameOutline
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Palette
-import com.sumizuri.app.shared.resources.folder_look
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +37,7 @@ import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.folder_add
 import com.sumizuri.app.shared.resources.folder_delete
 import com.sumizuri.app.shared.resources.folder_delete_ask
+import com.sumizuri.app.shared.resources.folder_look
 import com.sumizuri.app.shared.resources.folder_move_apply
 import com.sumizuri.app.shared.resources.folder_move_title
 import com.sumizuri.app.shared.resources.folder_name
@@ -158,29 +158,33 @@ internal fun OwnFolderMenu(folder: OwnFolder?, key: FolderKey, onRename: (String
                     styling = true
                 },
             )
-            if (folder != null) AppMenuItem(
-                text = { Text(stringResource(Res.string.folder_rename)) },
-                leadingIcon = { Icon(Icons.Outlined.DriveFileRenameOutline, null, Modifier.size(20.dp)) },
-                onClick = {
-                    open = false
-                    renaming = true
-                },
-            )
-            if (folder != null) AppMenuItem(
-                text = { Text(stringResource(Res.string.folder_delete), color = MaterialTheme.colorScheme.error) },
-                leadingIcon = {
-                    Icon(
-                        Icons.Outlined.DeleteOutline,
-                        null,
-                        Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                },
-                onClick = {
-                    open = false
-                    deleting = true
-                },
-            )
+            if (folder != null) {
+                AppMenuItem(
+                    text = { Text(stringResource(Res.string.folder_rename)) },
+                    leadingIcon = { Icon(Icons.Outlined.DriveFileRenameOutline, null, Modifier.size(20.dp)) },
+                    onClick = {
+                        open = false
+                        renaming = true
+                    },
+                )
+            }
+            if (folder != null) {
+                AppMenuItem(
+                    text = { Text(stringResource(Res.string.folder_delete), color = MaterialTheme.colorScheme.error) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Outlined.DeleteOutline,
+                            null,
+                            Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.error,
+                        )
+                    },
+                    onClick = {
+                        open = false
+                        deleting = true
+                    },
+                )
+            }
         }
     }
     if (styling) FolderLookDialog(key) { styling = false }

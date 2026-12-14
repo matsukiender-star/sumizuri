@@ -31,8 +31,12 @@ private val LooksJson = Json { ignoreUnknownKeys = true }
 private const val FolderLooksKey = "browse.folderLooks"
 private val Looks = MapSerializer(String.serializer(), FolderLook.serializer())
 
-fun SettingsRepository.folderLooks(): Flow<Map<String, FolderLook>> =
-    text(FolderLooksKey).map { text -> text?.let { runCatching { LooksJson.decodeFromString(Looks, it) }.getOrNull() }.orEmpty() }
+fun SettingsRepository.folderLooks(): Flow<Map<String, FolderLook>> = text(FolderLooksKey).map { text ->
+    text
+        ?.let {
+            runCatching { LooksJson.decodeFromString(Looks, it) }.getOrNull()
+        }.orEmpty()
+}
 
 suspend fun SettingsRepository.setFolderLook(key: FolderKey, look: FolderLook) {
     val all = folderLooks().first()

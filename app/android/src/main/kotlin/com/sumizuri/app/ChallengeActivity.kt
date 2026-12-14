@@ -1,7 +1,5 @@
 package com.sumizuri.app
 
-import com.sumizuri.app.source.browser.adblock.AdBlock
-import com.sumizuri.app.source.browser.adblock.blockedAd
 import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.ViewGroup
@@ -13,6 +11,8 @@ import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import com.sumizuri.app.data.net.refusedPlainPage
+import com.sumizuri.app.source.browser.adblock.AdBlock
+import com.sumizuri.app.source.browser.adblock.blockedAd
 import kotlinx.coroutines.CompletableDeferred
 
 // A screen with the site in a WebView, so a person can pass a bot check the hidden browser could not. Its cookies are the ones the hidden browser uses, so the clearance counts for it. Back goes back in the page first and leaves when there is nowhere to go.

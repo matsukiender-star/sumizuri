@@ -1,6 +1,5 @@
 package com.sumizuri.app.ui.kit.web
 
-import com.sumizuri.app.source.browser.page.hideAds
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.source.browser.page.DesktopBrowserRuntime
 import com.sumizuri.app.source.browser.page.guardClipboard
+import com.sumizuri.app.source.browser.page.hideAds
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.motion.LocalPageLeaving
 import com.sumizuri.app.ui.motion.LocalPageSettled

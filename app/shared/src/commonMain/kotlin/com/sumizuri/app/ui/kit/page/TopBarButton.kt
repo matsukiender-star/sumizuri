@@ -51,7 +51,10 @@ fun TopBarButton(
     toggle: Boolean = false,
 ) {
     val density = LocalDensity.current
-    val wide = with(density) { LocalWindowInfo.current.containerSize.width.toDp() } >= WideBarWindow
+    val wide = with(density) {
+        LocalWindowInfo.current.containerSize.width
+            .toDp()
+    } >= WideBarWindow
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme

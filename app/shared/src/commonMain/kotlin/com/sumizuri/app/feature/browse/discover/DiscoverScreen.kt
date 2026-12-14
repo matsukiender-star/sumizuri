@@ -237,4 +237,3 @@ private fun EndlessMore(list: LazyListState, slices: List<Slice>, calls: Discove
         }.distinctUntilChanged().collect { (near, _) -> if (near) latest?.let(calls.onMore) }
     }
 }
-
