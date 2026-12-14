@@ -304,7 +304,7 @@ class LiveRepository(
     private fun newId(): String = "${nowMillis().toString(16)}_${Random.nextInt(0x100000).toString(16)}"
 
     private companion object {
-        val TooLargeSentinel = String(charArrayOf('\u0000'))
+        val TooLargeSentinel = charArrayOf('\u0000').concatToString()
     }
 }
 

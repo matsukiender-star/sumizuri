@@ -203,7 +203,7 @@ class AppContainer(
 
     // Suki: a change here goes to the other devices a few seconds later.
     val syncOnChange = SyncOnChange(shared, librarySync, settings).also {
-        library.onChanged = it::changed
+        library.suki.onChanged = it::changed
         categories.onChanged = it::changed
     }
 

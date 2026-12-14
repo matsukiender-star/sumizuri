@@ -9,6 +9,7 @@ import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.storage.DownloadRoot
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
@@ -18,6 +19,7 @@ import okio.Path
 import okio.Path.Companion.toPath
 import okio.buffer
 import okio.use
+import kotlin.concurrent.Volatile
 
 // Suki: the covers of the library kept as files on the device, so they show without a connection and after the cache of pictures is cleared. Each is named by the sha1 of its address, and the address of the title is never changed, so syncing never sends a path of this device.
 // ponytail: covers of titles taken out of the library stay in the folder; clear them when someone asks for the room.
@@ -58,7 +60,9 @@ object LibraryCovers {
                     val name = nameOf(url)
                     if (name in kept) continue
                     val referer = SourceReferers.of(title.sourceId)
-                    val extra = SourceReferers.headersOf(title.sourceId) + (referer?.let { mapOf("Referer" to it) } ?: emptyMap())
+                    val extra =
+                        SourceReferers.headersOf(title.sourceId) +
+                            (referer?.let { mapOf("Referer" to it) } ?: emptyMap())
                     loader.execute(buildImageRequest(context, url, extra))
                     val saved = withContext(Dispatchers.IO) { copyOut(loader, url, at / name) }
                     if (saved) {
@@ -75,7 +79,10 @@ object LibraryCovers {
         return try {
             val part = "$to.part".toPath()
             FileSystem.SYSTEM.source(snapshot.data).buffer().use { from ->
-                FileSystem.SYSTEM.sink(part).buffer().use { it.writeAll(from) }
+                FileSystem.SYSTEM
+                    .sink(part)
+                    .buffer()
+                    .use { it.writeAll(from) }
             }
             FileSystem.SYSTEM.atomicMove(part, to)
             true
@@ -98,5 +105,6 @@ object LibraryCovers {
 
 // Sends a cover the device keeps to its file, before the network is asked.
 class LibraryCoverMapper : Mapper<String, String> {
-    override fun map(data: String, options: Options): String? = if (data.startsWith("http")) LibraryCovers.local(data) else null
+    override fun map(data: String, options: Options): String? =
+        if (data.startsWith("http")) LibraryCovers.local(data) else null
 }

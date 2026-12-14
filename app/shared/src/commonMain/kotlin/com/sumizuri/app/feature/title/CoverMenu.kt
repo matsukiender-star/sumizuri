@@ -31,6 +31,7 @@ import com.sumizuri.app.ui.kit.input.rememberImagePicker
 import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okio.FileSystem
@@ -105,7 +106,11 @@ internal fun CoverMenu(title: Title, open: Boolean, onDismiss: () -> Unit, modif
 }
 
 private fun extensionOf(address: String): String {
-    val extension = address.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "").lowercase()
+    val extension = address
+        .substringBefore('?')
+        .substringAfterLast('/')
+        .substringAfterLast('.', "")
+        .lowercase()
     return if (extension in setOf("jpg", "jpeg", "png", "webp", "gif", "avif")) extension else "jpg"
 }
 
@@ -122,7 +127,10 @@ private fun coverFile(context: coil3.PlatformContext, url: String, name: String)
     val snapshot = SingletonImageLoader.get(context).diskCache?.openSnapshot(url) ?: return null
     return try {
         FileSystem.SYSTEM.source(snapshot.data).buffer().use { from ->
-            FileSystem.SYSTEM.sink(out).buffer().use { to -> to.writeAll(from) }
+            FileSystem.SYSTEM
+                .sink(out)
+                .buffer()
+                .use { to -> to.writeAll(from) }
         }
         out
     } catch (_: Exception) {

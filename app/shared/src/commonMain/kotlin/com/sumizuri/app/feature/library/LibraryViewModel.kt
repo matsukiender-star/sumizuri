@@ -125,7 +125,7 @@ class LibraryViewModel(
             sync.progress,
             combine(sync.failures, sync.unchecked, ::Pair),
             library.history,
-            combine(library.updates, library.downloaded, ::Pair),
+            combine(library.updates, library.suki.downloaded, ::Pair),
         ) { installed, progress, (failures, unchecked), history, (updates, downloaded) ->
             Around(
                 installed.associate { it.id to SourceBrief(it.name, it.lang) },

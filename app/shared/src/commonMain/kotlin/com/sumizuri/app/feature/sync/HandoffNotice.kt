@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,16 +27,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.background
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.model.Kind
-import com.sumizuri.app.shared.resources.suki_handoff_title_watched
-import com.sumizuri.app.ui.kit.card.CardShape
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.handoff_continue
 import com.sumizuri.app.shared.resources.handoff_title
+import com.sumizuri.app.shared.resources.suki_handoff_title_watched
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.card.AppCard
+import com.sumizuri.app.ui.kit.card.CardShape
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.milliseconds
@@ -52,7 +52,7 @@ fun HandoffNotice(titleId: Long?, onContinue: (Long) -> Unit, onDismiss: () -> U
             titleId?.let { library.nameOf(it) }?.takeIf { it.isNotBlank() }
     }
     // Suki: a show was watched further, not read.
-    val video by produceState(false, titleId) { value = titleId?.let { library.kindOf(it) } == Kind.Anime }
+    val video by produceState(false, titleId) { value = titleId?.let { library.suki.kindOf(it) } == Kind.Anime }
     LaunchedEffect(titleId) {
         if (titleId == null) return@LaunchedEffect
         delay(ShownMs.milliseconds)

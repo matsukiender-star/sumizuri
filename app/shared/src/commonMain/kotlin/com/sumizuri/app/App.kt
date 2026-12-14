@@ -172,16 +172,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
     val booksKept by settings.booksKept.collectAsStateWithLifecycle()
     // The loader is made again when a size of the cache changes, and the one it replaces is shut down so it lets go of its files and memory.
     val loader = remember(container, imageDiskMb, imageMemoryPercent) { coverImageLoader(context, container.manager.images, imageDiskMb, imageMemoryPercent).also { SingletonImageLoader.setUnsafe(it) } }
-    // Suki: the covers of the library kept as files, when the setting is on.
-    LaunchedEffect(container, loader) { com.sumizuri.app.ui.kit.image.LibraryCovers.keep(container, loader, context) }
-    // Suki: the ad blocker keeps its lists beside the database and follows its switch.
-    LaunchedEffect(container) {
-        com.sumizuri.app.source.browser.adblock.AdBlockSettings.folder =
-            container.databasePath.takeIf { it.isNotBlank() }?.let { okio.Path.Companion.run { it.toPath() }.parent?.toString() }
-        container.settings.flag(com.sumizuri.app.source.browser.adblock.AdBlockSettings.Key, true).collect {
-            com.sumizuri.app.source.browser.adblock.AdBlockSettings.on = it
-        }
-    }
+    SukiAppEffects(container, loader, context)
     DisposableEffect(loader) { onDispose { loader.shutdown() } }
     val pageLoader = remember(container, imageDiskMb) { pageImageLoader(context, container.manager.images, imageDiskMb).also { PageImages.set(it) } }
     DisposableEffect(pageLoader) {
@@ -363,8 +354,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
                                         // An offer to go on with a title that was read further on another device.
                                         val handoff by remember(container) { container.librarySync.handoff }.collectAsStateWithLifecycle()
                                         HandoffNotice(
-                                            // Suki: not over the pages of syncing, where it only repeats what the person just did.
-                                            handoff.takeUnless { (place.top as? Page.SettingsPage)?.target.let { it == SettingsTarget.Nearby || it?.name?.startsWith("Sync") == true } },
+                                            handoff.unlessOnSyncPage(place.top),
                                             onContinue = { id ->
                                                 container.librarySync.handoff.value = null
                                                 scope.launch { navigation.push(continueChapterOf(container.library, id)?.let { Page.Reader(it) } ?: Page.Saved(id)) }

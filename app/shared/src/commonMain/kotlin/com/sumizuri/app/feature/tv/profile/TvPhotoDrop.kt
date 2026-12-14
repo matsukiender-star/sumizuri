@@ -51,6 +51,7 @@ import com.sumizuri.app.shared.resources.suki_tv_photo_waiting
 import com.sumizuri.app.ui.tv.TvButton
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
