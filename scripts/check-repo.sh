@@ -19,6 +19,8 @@ while IFS= read -r f; do
     case "$f" in
         build/*|*/build/*) fail "$f" "Build output is committed. Remove it from git." ;;
         .idea/*|*.iml|.DS_Store|*/.DS_Store|local.properties|*.log|*.tmp|*~) fail "$f" "A local or temporary file is committed. Remove it from git." ;;
+        # Suki: our fork keeps its own tests here (links, adblock, PC reader, home pairing, other names, JXL).
+        app/shared/src/jvmTest/*) ;;
         */src/test/*|*/src/*Test/*) fail "$f" "The project has no tests. Remove the test folder." ;;
     esac
 done <<< "$files"
