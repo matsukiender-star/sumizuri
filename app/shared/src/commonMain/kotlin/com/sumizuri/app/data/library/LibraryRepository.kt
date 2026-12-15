@@ -71,8 +71,7 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
     // What the person changed by hand, which the sources leave as it is.
     val edits = TitleEdits(db)
 
-    // Suki: what only the Suki reads of the library.
-    val suki = SukiLibrary(db)
+    val suki = SukiLibrary(db) // Suki: what only the Suki reads of the library.
 
     // Titles load alone and the unread counts join in later, so the grid never waits for the counts. With repeated chapters hidden, each chapter number counts once, so the numbers on the covers match the list on the title page.
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -168,16 +167,14 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
     }
 
     suspend fun setFavorite(ids: Collection<Long>, favorite: Boolean) {
-        for (part in ids.chunked(BulkChunk)) db.titles().setFavoriteMany(part, favorite)
-        suki.onChanged?.invoke()
+        ids.chunked(BulkChunk).forEach { db.titles().setFavoriteMany(it, favorite) }.also { suki.onChanged?.invoke() }
     }
 
     // Takes the titles out of the library. Their chapters and marks stay until the title is removed from the app.
     suspend fun removeFromLibrary(ids: Collection<Long>) {
         val now = nowMillis()
         for (part in ids.chunked(BulkChunk)) db.titles().setInLibraryMany(part, false, now)
-        onRemoved?.invoke(ids.toList())
-        suki.onChanged?.invoke()
+        onRemoved?.invoke(ids.toList()).also { suki.onChanged?.invoke() }
     }
 
     // Told when titles leave the library, so the trackers can ask about their entries.
@@ -280,8 +277,7 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
         if (existing != null && inLibrary) db.titles().setInLibrary(id, true, now)
         if (existing == null) edits.saveCast(id, entry.cast)
         addChapters(id, chapters)
-        if (inLibrary && !wasIn) onAdded?.invoke(listOf(id))
-        if (inLibrary && !wasIn) suki.onChanged?.invoke()
+        if (inLibrary && !wasIn) onAdded?.invoke(listOf(id)).also { suki.onChanged?.invoke() }
         return id
     }
 
@@ -341,9 +337,8 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
     suspend fun chapterIdOf(titleId: Long, url: String): Long? = db.chapters().idOfUrl(titleId, url)
 
     suspend fun setInLibrary(id: Long, inLibrary: Boolean) {
-        db.titles().setInLibrary(id, inLibrary, nowMillis())
+        db.titles().setInLibrary(id, inLibrary, nowMillis()).also { suki.onChanged?.invoke() }
         if (!inLibrary) onRemoved?.invoke(listOf(id)) else onAdded?.invoke(listOf(id))
-        suki.onChanged?.invoke()
     }
 
     suspend fun setBookmarked(chapterId: Long, bookmarked: Boolean) = db.chapters().setBookmarked(chapterId, bookmarked).also { suki.onChanged?.invoke() }
@@ -352,7 +347,7 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
 
     // Marks many chapters read or unread at once. Unread forgets the place in the chapter too.
     suspend fun setReadMany(titleId: Long, chapterIds: Collection<Long>, read: Boolean) {
-        val now = nowMillis()
+        val now = nowMillis().also { suki.onChanged?.invoke() }
         for (part in chapterIds.chunked(BulkChunk)) {
             if (read) {
                 db.progress().putAll(part.map { ProgressEntity(it, titleId, read = true, readAt = now, position = null) })
@@ -360,7 +355,6 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
                 db.progress().clearMany(part)
             }
         }
-        suki.onChanged?.invoke()
     }
 
     // Marks every chapter with a lower number than this one as read.
