@@ -55,6 +55,7 @@ import com.sumizuri.app.data.browse.moveSource
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Repo
 import com.sumizuri.app.data.sources.RepoMigration
+import com.sumizuri.app.data.sources.RepoProblem
 import com.sumizuri.app.data.sources.UpdatesState
 import com.sumizuri.app.feature.browse.extensions.ExtensionsViewModel
 import com.sumizuri.app.feature.browse.extensions.RemoveRepoDialog
@@ -80,6 +81,7 @@ import com.sumizuri.app.shared.resources.tv_repo_updates
 import com.sumizuri.app.shared.resources.tv_repos
 import com.sumizuri.app.shared.resources.tv_sources
 import com.sumizuri.app.source.repo.InstalledSource
+import com.sumizuri.app.source.repo.sameRepo
 import com.sumizuri.app.ui.kit.cover.SourceMark
 import com.sumizuri.app.ui.text.languageName
 import com.sumizuri.app.ui.tv.TvButton
@@ -163,7 +165,7 @@ internal fun TvBrowseRoute(onOpenSource: (InstalledSource) -> Unit, onOpenRepo: 
                 )
             }
             items(repos, key = { it.url }) { repo ->
-                val mine = installed.count { it.repoUrl == repo.url }
+                val mine = installed.count { sameRepo(it.repoUrl, repo.url) }
                 val newer = updates.updates.count { it.repoUrl == repo.url }
                 val repoFirst = if (videos.isEmpty() &&
                     repo == repos.first()
@@ -252,15 +254,15 @@ internal fun TvBrowseRoute(onOpenSource: (InstalledSource) -> Unit, onOpenRepo: 
         }
         AnimatedVisibility(adding, enter = fadeIn(), exit = fadeOut()) {
             NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = true) {
-                adding =
-                    false
+                adding = false
             }
             TvOverlay {
                 TvAddRepo(
                     onCheck = { address -> container.manager.repos.fetchIndex(address) },
                     onAdd = { address ->
                         scope.launch {
-                            if (container.repos.add(address) == null) adding = false
+                            val problem = container.repos.add(address)
+                            if (problem == null || problem is RepoProblem.AlreadyAdded) adding = false
                         }
                     },
                 )
@@ -268,8 +270,7 @@ internal fun TvBrowseRoute(onOpenSource: (InstalledSource) -> Unit, onOpenRepo: 
         }
         AnimatedVisibility(pairing, enter = fadeIn(), exit = fadeOut()) {
             NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = true) {
-                pairing =
-                    false
+                pairing = false
             }
             TvOverlay { TvPhonePair { pairing = false } }
         }
@@ -277,8 +278,7 @@ internal fun TvBrowseRoute(onOpenSource: (InstalledSource) -> Unit, onOpenRepo: 
         TvFolderOverlays(holdingSource, naming, own, moved, { holdingSource = it }, { naming = it })
         holding?.let { repo ->
             NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = true) {
-                holding =
-                    null
+                holding = null
             }
             val newer = updates.updates.filter { it.repoUrl == repo.url }
             RepoPanel(

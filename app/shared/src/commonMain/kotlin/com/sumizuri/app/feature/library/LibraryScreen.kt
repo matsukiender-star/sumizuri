@@ -62,6 +62,7 @@ import com.sumizuri.app.shared.resources.library_nothing_matches
 import com.sumizuri.app.shared.resources.library_part_hidden
 import com.sumizuri.app.shared.resources.library_remove
 import com.sumizuri.app.shared.resources.library_remove_message
+import com.sumizuri.app.shared.resources.library_search_adult_hidden
 import com.sumizuri.app.shared.resources.library_title
 import com.sumizuri.app.shared.resources.undo
 import com.sumizuri.app.ui.controls.LocalAppGestures
@@ -243,12 +244,14 @@ internal fun LibraryScreen(
                         liveFavorites(favorites, calls.onPlayLive, calls.onOpenLive)
                         return@PageGrid
                     }
+                    // What a search finds is all the page shows, so nothing pushes it out of sight.
+                    val sections = if (state.query.isBlank()) prefs.sectionOrder else listOf(LibrarySection.Library)
                     // The heading over the covers is only needed when other parts stand above them.
-                    val partsAbove = prefs.sectionOrder.takeWhile { it != LibrarySection.Library }.any {
+                    val partsAbove = sections.takeWhile { it != LibrarySection.Library }.any {
                         partItems(state, it) != null
                     }
                     // The covers are a part like the others, so they stand where the person put them.
-                    for (section in prefs.sectionOrder) {
+                    for (section in sections) {
                         if (section != LibrarySection.Library) {
                             partItems(
                                 state,
@@ -271,6 +274,17 @@ internal fun LibraryScreen(
                                     Modifier.entrance().fillMaxWidth().padding(32.dp),
                                     color = MaterialTheme.colorScheme.outline,
                                 )
+                            }
+                            // A title for adults stays hidden, and the page says that such titles are left out.
+                            if (state.hidesAdult && state.query.isNotBlank()) {
+                                fullSpan {
+                                    Text(
+                                        stringResource(Res.string.library_search_adult_hidden),
+                                        Modifier.entrance().fillMaxWidth().padding(horizontal = 32.dp),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.outline,
+                                    )
+                                }
                             }
                         }
                         items(

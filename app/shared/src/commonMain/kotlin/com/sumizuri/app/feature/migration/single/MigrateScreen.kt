@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -25,14 +26,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.sumizuri.app.data.migration.MatchScoring
+import com.sumizuri.app.data.model.Status
+import com.sumizuri.app.data.model.names
+import com.sumizuri.app.data.text.statusFromText
 import com.sumizuri.app.feature.browse.asTitle
+import com.sumizuri.app.feature.migration.NameChips
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.all
 import com.sumizuri.app.shared.resources.migrate_gone
 import com.sumizuri.app.shared.resources.migrate_no_results
 import com.sumizuri.app.shared.resources.migrate_no_sources
 import com.sumizuri.app.shared.resources.migrate_none
+import com.sumizuri.app.shared.resources.migrate_others
 import com.sumizuri.app.shared.resources.migrate_same_name
 import com.sumizuri.app.shared.resources.migrate_search_hint
 import com.sumizuri.app.shared.resources.migrate_sources
@@ -41,6 +46,7 @@ import com.sumizuri.app.shared.resources.migrate_sources_count
 import com.sumizuri.app.shared.resources.migrate_sources_done
 import com.sumizuri.app.shared.resources.migrate_subtitle
 import com.sumizuri.app.shared.resources.migrate_title
+import com.sumizuri.app.shared.resources.title_in_library
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
@@ -58,10 +64,7 @@ import com.sumizuri.app.ui.kit.setting.ChipsSetting
 import com.sumizuri.app.ui.kit.text.NoteText
 import org.jetbrains.compose.resources.stringResource
 
-// A result whose name is at least this close to the name of the title counts as the same name, the way the move of many titles tells a clear match.
-private const val SameName = 0.85
-
-// Searches the installed sources of the same kind for a saved title, so it can move to the entry that is picked. The sources to search fold into one line until they are changed, so the results start near the top. The results that have the same name as the title are marked and come first, and the sources that have one come before the rest.
+// Searches the installed sources of the same kind for a saved title, so it can move to the entry that is picked. The sources to search fold into one line until they are changed, so the results start near the top. The results that have the same name as the title are marked and come first, the sources that have one come before the rest, and the less alike results of a source open with a button.
 @Composable
 fun MigrateScreen(
     state: MigrateState,
@@ -72,6 +75,8 @@ fun MigrateScreen(
     onPick: (InstalledSource, SourceEntry) -> Unit,
 ) {
     var choosing by rememberSaveable { mutableStateOf(false) }
+    // The sources whose every result is shown.
+    var opened by remember { mutableStateOf(emptySet<String>()) }
     ReadableColumn {
         val title = state.title
         HidingBarFrame(top = {
@@ -87,17 +92,8 @@ fun MigrateScreen(
                 onBack = onBack,
             )
         }) {
-            // How close each result is to the name of the title, with the results of each source in that order and the sources by their best.
-            // Suki: or to the words searched, such as another name of the title, whichever is closer.
-            val names = listOf(title?.name.orEmpty(), state.query).filter { it.isNotBlank() }.distinct()
-            val ranked = state.results
-                .map { result ->
-                    result to
-                        result.entries
-                            .map { entry ->
-                                entry to (names.maxOfOrNull { MatchScoring.titleSimilarity(it, entry.title) } ?: 0.0)
-                            }.sortedByDescending { it.second }
-                }.sortedByDescending { (_, entries) -> entries.firstOrNull()?.second ?: -1.0 }
+            // The sources by their best result.
+            val ranked = state.results.sortedByDescending { it.hits.firstOrNull()?.fit ?: -1.0 }
             PageList(Modifier.fillMaxSize()) {
                 if (state.loaded &&
                     title == null
@@ -118,8 +114,10 @@ fun MigrateScreen(
                             historyPlace = "migrate",
                         )
                     }
-                    // Suki: the other names of the title, one tap searches with that one.
-                    if (state.names.isNotEmpty()) item { OtherNameChips(state.names, onQuery) }
+                    if (title != null) item { NameChips(title, state.query, onQuery) }
+                    // Suki: the other names AniList gives, those the title does not already show as chips, one tap searches with that one.
+                    val extra = state.names.filter { n -> title?.names?.none { it.equals(n, ignoreCase = true) } ?: true }
+                    if (extra.isNotEmpty()) item { OtherNameChips(extra, onQuery) }
                     item {
                         if (choosing) {
                             Column {
@@ -158,8 +156,8 @@ fun MigrateScreen(
                         }
                     }
                 }
-                for ((result, entries) in ranked) {
-                    if (!result.loading && result.error == null && result.entries.isEmpty()) continue
+                for (result in ranked) {
+                    if (!result.loading && result.error == null && result.hits.isEmpty()) continue
                     item { AppSectionLabel(result.source.shownName()) }
                     if (result.loading) {
                         item {
@@ -178,11 +176,16 @@ fun MigrateScreen(
                             )
                         }
                     }
-                    items(entries.size) { index ->
-                        val (entry, score) = entries[index]
+                    val shown = if (result.source.id in opened) result.hits else result.first
+                    items(shown.size) { index ->
+                        val hit = shown[index]
+                        val entry = hit.entry
                         AppListRow(
                             title = entry.title,
-                            subtitle = entry.author?.takeIf { it.isNotBlank() } ?: entry.status,
+                            subtitle = entry.author?.takeIf { it.isNotBlank() }
+                                ?: statusFromText(
+                                    entry.status,
+                                ).takeIf { it != Status.Unknown }?.let { stringResource(it.label) },
                             leading = {
                                 CoverArt(
                                     entry.asTitle(result.source.kind, result.source.id),
@@ -190,12 +193,26 @@ fun MigrateScreen(
                                     letterSize = 16,
                                 )
                             },
-                            trailing = if (score >= SameName) ({ SameNameMark() }) else null,
+                            trailing = when {
+                                hit.saved -> ({ HitMark(stringResource(Res.string.title_in_library)) })
+                                hit.sameName -> ({ HitMark(stringResource(Res.string.migrate_same_name)) })
+                                else -> null
+                            },
                             onClick = { onPick(result.source, entry) },
                         )
                     }
+                    val more = result.hits.size - shown.size
+                    if (more > 0) {
+                        item {
+                            InkTextButton({ opened = opened + result.source.id }) {
+                                Text(stringResource(Res.string.migrate_others, more))
+                            }
+                        }
+                    }
                 }
-                if (state.results.isNotEmpty() && !state.searching && state.results.all { it.entries.isEmpty() }) {
+                if (state.results.isNotEmpty() && !state.searching &&
+                    state.results.all { it.hits.isEmpty() && it.error == null }
+                ) {
                     item { NoteText(stringResource(Res.string.migrate_no_results), Modifier.padding(vertical = 4.dp)) }
                 }
             }
@@ -203,12 +220,12 @@ fun MigrateScreen(
     }
 }
 
-// A small tinted mark on a result that has the same name as the title.
+// A small tinted mark on a result that has the same name as the title or is in the library already.
 @Composable
-private fun SameNameMark() {
+private fun HitMark(text: String) {
     val colors = MaterialTheme.colorScheme
     Text(
-        stringResource(Res.string.migrate_same_name),
+        text,
         Modifier
             .clip(
                 RoundedCornerShape(10.dp),

@@ -15,6 +15,7 @@ import com.sumizuri.app.feature.browse.repo.RemoveSourceDialog
 import com.sumizuri.app.feature.title.rememberDuplicateGuard
 import com.sumizuri.app.navigation.AppLinks
 import com.sumizuri.app.source.model.SourceEntry
+import com.sumizuri.app.source.model.names
 import com.sumizuri.app.source.repo.InstalledSource
 
 @Composable
@@ -72,7 +73,7 @@ fun DiscoverRoute(
             ),
             viewModel::onHide,
             viewModel::onShowHidden,
-            onAdd = { pick -> guard(pick.entry.title, pick.source.kind, -1L) { viewModel.onQuickAdd(pick) } },
+            onAdd = { pick -> guard(pick.entry.names, pick.source.kind, -1L) { viewModel.onQuickAdd(pick) } },
         )
     }
     DiscoverScreen(state, calls)

@@ -35,6 +35,7 @@ fun GlobalSearchRoute(
         // Suki: one source tried again, or its bot check passed, without clearing the others.
         onRetrySource = viewModel::onRetrySource,
         onSolveSource = viewModel::onSolveSource,
+        onMore = viewModel::onMore,
     ) { source, entry ->
         // An entry that is saved already opens as the saved title.
         scope.launch {

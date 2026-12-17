@@ -33,6 +33,7 @@ import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_nothing
 import com.sumizuri.app.shared.resources.browse_repeated
 import com.sumizuri.app.source.model.SourceEntry
+import com.sumizuri.app.source.model.names
 import com.sumizuri.app.ui.kit.cover.CoverPick
 import com.sumizuri.app.ui.kit.cover.CoverTile
 import com.sumizuri.app.ui.kit.cover.rememberPlaceGlow
@@ -78,7 +79,7 @@ fun SourceBrowseScreen(
     val guard = rememberDuplicateGuard()
     val guarded: (() -> Unit) -> Unit = { save ->
         val one = picked.values.singleOrNull()
-        if (one == null) save() else guard(one.title, source.kind, -1L, save)
+        if (one == null) save() else guard(one.names, source.kind, -1L, save)
     }
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = picking) {
         selection.clear()
@@ -146,7 +147,7 @@ fun SourceBrowseScreen(
                 }
                 items(state.entries, key = { it.url }) { entry ->
                     val title = remember(entry, source.kind, source.id) { entry.asTitle(source.kind, source.id) }
-                    val saved = entry.url in state.inLibrary || entry.url in savingNow
+                    val saved = entry.url in state.inLibrary || entry.url in state.moved || entry.url in savingNow
                     val pick = { selection.toggle(entry) }
                     val open = if (picking) pick else ({ actions.onOpenEntry(entry) })
                     val isPicked = entry.url in picked
