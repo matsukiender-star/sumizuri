@@ -91,6 +91,16 @@ internal val isLinux = System.getProperty("os.name").lowercase().contains("linux
 fun main(args: Array<String>) {
     // A run from Gradle is the debug build, which shows Debug in its name and a red icon.
     AppBuild.isDebug = System.getProperty("sumizuri.debug") == "true"
+    // Suki: glibc gives each core up to 8 malloc arenas, and past 2 GiB of them the browser's memory report overflows an int and Chromium stops the app on purpose (bug #7). Two arenas keep the total down.
+    // ponytail: M_ARENA_MAX only cuts fragmentation; a real native leak still reaches the limit, jemalloc would be the next step.
+    if (System.getProperty("os.name").startsWith("Linux")) {
+        quietly {
+            com.sun.jna.NativeLibrary
+                .getInstance("c")
+                .getFunction("mallopt")
+                .invokeInt(arrayOf(-8, 2))
+        }
+    }
     // Skia keeps little of its drawing work: shapes, shadows and blurs that are cheap to make again, and the shapes of letters. The pictures of covers and pages have caches of their own with limits the person sets.
     Graphics.resourceCacheTotalLimit = SkiaWorkBytes
     Graphics.fontCacheLimit = SkiaLetterBytes
