@@ -116,7 +116,14 @@ fun MigrateScreen(
                     }
                     if (title != null) item { NameChips(title, state.query, onQuery) }
                     // Suki: the other names AniList gives, those the title does not already show as chips, one tap searches with that one.
-                    val extra = state.names.filter { n -> title?.names?.none { it.equals(n, ignoreCase = true) } ?: true }
+                    val extra = state.names.filter { n ->
+                        title?.names?.none {
+                            it.equals(
+                                n,
+                                ignoreCase = true,
+                            )
+                        } ?: true
+                    }
                     if (extra.isNotEmpty()) item { OtherNameChips(extra, onQuery) }
                     item {
                         if (choosing) {

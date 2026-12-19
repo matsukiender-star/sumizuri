@@ -133,6 +133,7 @@ class AppContainer(
     val solver: ChallengeSolver get() = manager.solver
 
     val repos = RepoRepository(database, manager.repos)
+
     // Suki: the folders are read on each use, for the place the person can choose.
     private val downloadFiles = DownloadFiles({ downloadFolder(databasePath) })
     private val savedMoves = SavedChapterMoves(database, downloadFiles)
