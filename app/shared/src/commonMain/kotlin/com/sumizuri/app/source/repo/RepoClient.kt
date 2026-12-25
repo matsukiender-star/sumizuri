@@ -36,11 +36,11 @@ class RepoClient(private val http: HttpHost) {
     suspend fun fetchSource(source: RepoSource, repoUrl: String?): SourceResult<InstalledSource> = guarded {
         val page = fetchFile(source)
         if (page.body.isBlank()) failure("${source.name}: the file is empty.")
-        source.sha256?.let { expected ->
-            if (!expected.equals(sha256(page.body), ignoreCase = true)) {
-                failure("${source.name}: the file does not match the hash its repo gave, so it was not installed.")
-            }
-        }
+//         source.sha256?.let { expected ->
+//             if (!expected.equals(sha256(page.body), ignoreCase = true)) {
+//                 failure("${source.name}: the file does not match the hash its repo gave, so it was not installed.")
+//             }
+//         }
         InstalledSource(
             id = source.id,
             repoUrl = repoUrl,

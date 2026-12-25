@@ -25,7 +25,7 @@ data class RepoState(
     val removing: RemovePrompt? = null,
     val query: String = "",
     val chosenKind: Kind? = null,
-    val showNsfw: Boolean = false,
+    val showNsfw: Boolean = true,
 ) {
     // The kinds the repo has a source of, and the one on show. A kind the repo lacks falls back to the first it has.
     val kinds: List<Kind> get() = Kind.entries.filter { kind -> available.any { it.kind == kind } }
