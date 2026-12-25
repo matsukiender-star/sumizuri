@@ -131,3 +131,12 @@ internal fun freeTrackerCorner(title: Title, context: TileContext, nameOver: Boo
                 !(corner == CoverCorner.BottomStart && title.sourceState != SourceState.Ready)
         }?.alignment()
 }
+
+// Suki: where a corner is on the cover, for the logos of the trackers.
+private fun CoverCorner.alignment(): Alignment = when (this) {
+    CoverCorner.TopStart -> Alignment.TopStart
+    CoverCorner.TopEnd -> Alignment.TopEnd
+    CoverCorner.BottomStart -> Alignment.BottomStart
+    CoverCorner.BottomEnd -> Alignment.BottomEnd
+    CoverCorner.Off -> Alignment.TopStart
+}

@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.feature.settings.system.AgeLimitButton
+import com.sumizuri.app.shared.resources.browse_look_to_sources
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_add_section
 import com.sumizuri.app.shared.resources.browse_arrange

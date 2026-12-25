@@ -152,17 +152,6 @@ class DownloadFiles(
         clearEmpty(root, fromTitle)
     }
 
-    // Gives a saved chapter to another chapter, also one of another title.
-    fun move(fromTitle: Long, fromChapter: Long, toTitle: Long, toChapter: Long) {
-        val from = folderOf(fromTitle, fromChapter)
-        if (!fs.exists(from)) return
-        val target = folderOf(toTitle, toChapter)
-        fs.deleteRecursively(target)
-        fs.createDirectories(root / toTitle.toString())
-        fs.atomicMove(from, target)
-        clearEmpty(fromTitle)
-    }
-
     fun delete(titleId: Long, chapterId: Long) {
         for (root in roots()) {
             fs.deleteRecursively(folderIn(root, titleId, chapterId))
