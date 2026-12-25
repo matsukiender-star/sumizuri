@@ -8,6 +8,19 @@ on:
         description: Publish the release when the build ends
         type: boolean
         default: false
+      # Suki: only installs released APKs on an emulator and keeps what the phone logged, to find why a version does not open.
+      smoke:
+        description: Only try released APKs on an emulator, without building
+        type: boolean
+        default: false
+      smoke_old:
+        description: Release installed first, as the phone had it
+        type: string
+        default: 0.5.6-suki.1
+      smoke_new:
+        description: Release installed over it
+        type: string
+        default: 0.6.0-suki.1
   push:
     branches: [suki]
     tags: ["*-suki*"]
@@ -31,6 +44,7 @@ env:
 jobs:
   start:
     name: Start Suki release
+    if: ${{ !inputs.smoke }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -321,3 +335,38 @@ jobs:
               await github.rest.repos.updateRelease({ ...context.repo, release_id: data.id, tag_name: data.tag_name, target_commitish: data.target_commitish, body: fs.readFileSync(".github/suki-notes.md", "utf8") });
             }
             await require("./scripts/release-assets.js").publish({ github, ...context.repo, id: Number(process.env.ID) })
+
+  # Suki: installs the old release, opens it, puts the new one over it and opens it, then a clean install of the new one, and keeps the log of the emulator.
+  smoke:
+    name: Smoke test on an emulator
+    if: ${{ inputs.smoke }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Get the APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OLD: ${{ inputs.smoke_old }}
+          NEW: ${{ inputs.smoke_new }}
+        run: |
+          gh release download "$OLD" -R "$GITHUB_REPOSITORY" -p "Sumizuri-$OLD-x86_64.apk" -O old.apk
+          gh release download "$NEW" -R "$GITHUB_REPOSITORY" -p "Sumizuri-$NEW-x86_64.apk" -O new.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash .github/suki-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-logs
+          path: smoke-*.txt
+
