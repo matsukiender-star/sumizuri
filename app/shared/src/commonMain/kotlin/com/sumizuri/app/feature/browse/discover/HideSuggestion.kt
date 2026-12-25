@@ -26,7 +26,8 @@ import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.ui.kit.dialog.ConfirmDialog
 import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // Hiding a suggestion of Browse: a long press or the right button on a title of a source opens its menu, which asks to hide it. It stays out of every list, and each title hidden from a source counts against that source when All picks the sources it mixes.
 

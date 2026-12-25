@@ -30,11 +30,11 @@ import com.sumizuri.app.shared.resources.stats_today
 import com.sumizuri.app.shared.resources.widget_new
 import com.sumizuri.app.shared.resources.widget_no_news
 import com.sumizuri.app.ui.kit.image.coverImageLoader
+import com.sumizuri.app.ui.language.getPluralString
+import com.sumizuri.app.ui.language.getString
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.getPluralString
-import org.jetbrains.compose.resources.getString
 
 // One title on a widget: its name, a short line under it, its cover, the link a tap opens, a short mark for the compact list such as 3 new, and for the first title read a larger cover that a small widget fills itself with.
 data class WidgetTitle(
@@ -90,11 +90,13 @@ object WidgetFeed {
 
     suspend fun continueFeed(context: Context, most: Int): ContinueFeed = withContext(Dispatchers.IO) {
         val container = openLibrary()
-        val head = getString(Res.string.library_continue)
         if (container == null || WidgetReads.locked(container)) {
+            val head = getString(Res.string.library_continue)
             return@withContext ContinueFeed(true, head, getString(Res.string.lock_title), emptyList())
         }
-        val items = WidgetReads.reading(container, most).mapIndexed { index, (title, line) ->
+        val reading = WidgetReads.reading(container, most)
+        val head = getString(WidgetReads.heading(reading))
+        val items = reading.mapIndexed { index, (title, line) ->
             // The first cover is read large once, and the small one is made from it.
             val poster = if (index == 0) coverOf(context, container, title.coverUrl, PosterCoverWidth) else null
             val cover =

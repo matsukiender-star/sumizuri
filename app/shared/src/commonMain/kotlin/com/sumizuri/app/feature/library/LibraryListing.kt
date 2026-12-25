@@ -18,6 +18,7 @@ import com.sumizuri.app.data.text.nowMillis
 internal class Listing(
     val shown: Shown,
     val sources: Map<String, SourceBrief>,
+    val saved: Set<Long>,
     val query: String,
     val kind: Kind?,
     val onlyUnreachable: Boolean,
@@ -31,8 +32,6 @@ internal class Listing(
     val unreachable: Int,
     val hasUncategorized: Boolean,
     val kinds: Set<Kind>,
-    // Suki: the titles with chapters saved, which the filter of downloads looked at.
-    val downloaded: Set<Long> = emptySet(),
 )
 
 // Works out which titles the library shows and in what order. Picking titles or a step of the check for new chapters changes the state but not the list, so the last list is kept and not filtered and ordered again.
@@ -64,11 +63,11 @@ internal class LibraryLister(private val seed: Long) {
     ): Listing {
         last?.let { last ->
             if (last.shown === now && last.sources == besides.sources && last.query == typed.query &&
+                last.saved == besides.saved &&
                 last.kind == typed.kind &&
                 last.onlyUnreachable == typed.onlyUnreachable &&
                 last.askedEverywhere == typed.everywhere &&
-                last.prefs == prefs &&
-                last.downloaded == besides.downloaded
+                last.prefs == prefs
             ) {
                 return last
             }
@@ -96,7 +95,7 @@ internal class LibraryLister(private val seed: Long) {
             val passes = inPlace &&
                 (!onlyUnreachable || title.sourceState != SourceState.Ready) &&
                 (only == null || title.status == only) &&
-                prefs.filters.all { passesFilter(it, title, prefs.favoritesEnabled, besides.downloaded) }
+                prefs.filters.all { passesFilter(it, title, prefs.favoritesEnabled, besides.saved) }
             if (search.isEmpty) {
                 if (passes) found += entry
                 continue
@@ -112,6 +111,7 @@ internal class LibraryLister(private val seed: Long) {
         return Listing(
             shown = now,
             sources = besides.sources,
+            saved = besides.saved,
             query = typed.query,
             kind = typed.kind,
             onlyUnreachable = typed.onlyUnreachable,
@@ -125,7 +125,6 @@ internal class LibraryLister(private val seed: Long) {
             hasUncategorized =
             categories.isNotEmpty() && entries.any { entry -> categories.none { it.holds(entry, context) } },
             kinds = entries.mapTo(HashSet()) { it.title.kind },
-            downloaded = besides.downloaded,
         ).also { last = it }
     }
 }

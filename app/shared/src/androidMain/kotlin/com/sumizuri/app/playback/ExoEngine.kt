@@ -12,12 +12,15 @@ import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MergingMediaSource
 import com.sumizuri.app.data.net.PlainHttpRefused
 import com.sumizuri.app.data.net.refusesPlainHttp
+import com.sumizuri.app.data.storage.places.pickedAddress
+import com.sumizuri.app.playback.dash.dashHeight
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -29,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
+import okio.Path.Companion.toPath
 import kotlin.time.Duration.Companion.milliseconds
 
 // How often the position is read while a video plays, in milliseconds.
@@ -120,7 +124,7 @@ class ExoEngine(context: Context) : PlayerEngine {
 
     private fun prepareMedia(media: PlayerMedia, startMs: Long, play: Boolean, forceHls: Boolean) {
         // Sites go through OkHttp with their headers, and a saved episode is read from its files.
-        val factory = DefaultDataSource.Factory(
+        val sites = DefaultDataSource.Factory(
             appContext,
             OkHttpDataSource
                 .Factory(
@@ -134,6 +138,14 @@ class ExoEngine(context: Context) : PlayerEngine {
                         }.build(),
                 ).setDefaultRequestProperties(media.headers),
         )
+        // An episode in a picked folder has no path, so each of its files is asked of the system by its address there.
+        val factory = ResolvingDataSource.Factory(sites) { spec ->
+            val picked = spec.uri
+                .takeIf { it.scheme == "file" }
+                ?.path
+                ?.let { pickedAddress(it.toPath()) }
+            if (picked == null) spec else spec.withUri(picked)
+        }
         val subtitles = media.subtitles.mapNotNull { track ->
             val address = track.url ?: return@mapNotNull null
             MediaItem.SubtitleConfiguration
@@ -144,12 +156,24 @@ class ExoEngine(context: Context) : PlayerEngine {
                 .setId(track.id)
                 .build()
         }
-        // A playlist at an address that does not end in m3u8 is not found out by the address, so force HLS when told or retrying.
+        val height = dashHeight(media.url)
+        // A playlist at an address that does not end in m3u8 is not found out by the address, so the source's word is used.
+        // Suki: and HLS is forced when told or retrying.
         val item = MediaItem
             .Builder()
-            .setUri(media.url)
+            .setUri(media.url.substringBefore("#height="))
             .setSubtitleConfigurations(subtitles)
-            .apply { if (forceHls) setMimeType(MimeTypes.APPLICATION_M3U8) }
+            .apply {
+                when {
+                    forceHls || media.type == "hls" -> setMimeType(MimeTypes.APPLICATION_M3U8)
+                    media.type == "dash" -> setMimeType(MimeTypes.APPLICATION_MPD)
+                }
+            }.build()
+        // A manifest holds every quality, so the player is kept to the height that was picked, or left to choose when none was.
+        exo.trackSelectionParameters = exo.trackSelectionParameters
+            .buildUpon()
+            .setMinVideoSize(0, height ?: 0)
+            .setMaxVideoSize(Int.MAX_VALUE, height ?: Int.MAX_VALUE)
             .build()
         mutable.update { PlayerState(speed = it.speed, volume = it.volume) }
         val sources = DefaultMediaSourceFactory(factory)

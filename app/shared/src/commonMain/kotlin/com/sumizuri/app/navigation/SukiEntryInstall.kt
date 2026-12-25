@@ -45,7 +45,7 @@ import com.sumizuri.app.ui.kit.page.AppSheet
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 import kotlin.time.Duration.Companion.seconds
 
 // Suki: where the card of a shared title is: looking for its source, ready to open, asking to install the source, or what went wrong.

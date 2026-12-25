@@ -39,7 +39,7 @@ import okio.Path
 import okio.Path.Companion.toPath
 import okio.buffer
 import okio.use
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // Suki: the menu of a cover, from a right click or a long press on it: save the picture, copy its address, put another picture in its place, or bring back the one of the source.
 @Composable

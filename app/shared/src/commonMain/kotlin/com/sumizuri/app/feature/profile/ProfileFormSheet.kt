@@ -7,25 +7,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -58,6 +50,8 @@ import com.sumizuri.app.shared.resources.profile_name_hint
 import com.sumizuri.app.shared.resources.profile_new
 import com.sumizuri.app.shared.resources.profile_new_hint
 import com.sumizuri.app.shared.resources.profile_photo_failed
+import com.sumizuri.app.shared.resources.profile_pin
+import com.sumizuri.app.shared.resources.profile_pin_set_hint
 import com.sumizuri.app.shared.resources.profile_remove_photo
 import com.sumizuri.app.shared.resources.profile_save
 import com.sumizuri.app.shared.resources.suki_trash_delete_message
@@ -69,13 +63,15 @@ import com.sumizuri.app.ui.kit.dialog.CancelButton
 import com.sumizuri.app.ui.kit.input.AppTextField
 import com.sumizuri.app.ui.kit.input.rememberImagePicker
 import com.sumizuri.app.ui.kit.input.squareAvatar
+import com.sumizuri.app.ui.kit.page.BottomSheet
 import com.sumizuri.app.ui.kit.page.PageGutter
+import com.sumizuri.app.ui.kit.scroll.panelScroll
+import com.sumizuri.app.ui.language.stringResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.decodeToImageBitmap
-import org.jetbrains.compose.resources.stringResource
 
 private const val LongestName = 40
 private const val PictureSize = 512
@@ -108,19 +104,7 @@ internal fun ProfileFormSheet(profile: Profile?, isActive: Boolean, calls: Profi
     val shownAvatar = if (removed) null else profile?.avatar
     // On a computer the whole form shows at once, so the name field is never hidden under the fold. A phone keeps the half-open sheet.
     // Suki: the form opens whole, so its button and notes are never left under the bar of the phone.
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        sheetState = sheetState,
-        modifier = Modifier.windowInsetsPadding(
-            WindowInsets.statusBars.only(WindowInsetsSides.Top),
-        ),
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        onDismissRequest = {
-            if (!deleting) onDismiss()
-        },
-    ) {
+    BottomSheet({ if (!deleting) onDismiss() }, whole = true) {
         if (deleting) {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = PageGutter, vertical = 36.dp),
@@ -134,10 +118,10 @@ internal fun ProfileFormSheet(profile: Profile?, isActive: Boolean, calls: Profi
                     textAlign = TextAlign.Center,
                 )
             }
-            return@ModalBottomSheet
+            return@BottomSheet
         }
         Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = PageGutter).padding(bottom = 24.dp),
+            Modifier.panelScroll().padding(horizontal = PageGutter).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -246,6 +230,15 @@ internal fun ProfileFormSheet(profile: Profile?, isActive: Boolean, calls: Profi
                     onClick = { confirming = true },
                 )
             } else if (profile != null) {
+                AppListRow(
+                    stringResource(Res.string.profile_pin),
+                    subtitle = stringResource(Res.string.profile_pin_set_hint),
+                    leading = { Icon(Icons.Outlined.Lock, null, tint = MaterialTheme.colorScheme.primary) },
+                    onClick = {
+                        onDismiss()
+                        calls.onOpenPin()
+                    },
+                )
                 Text(
                     stringResource(Res.string.profile_delete_switch_first),
                     Modifier.fillMaxWidth(),

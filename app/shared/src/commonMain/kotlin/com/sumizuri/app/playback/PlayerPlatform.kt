@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import com.sumizuri.app.data.net.RefusePlainHttp
+import com.sumizuri.app.data.storage.places.PlaceFiles
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
@@ -18,6 +19,9 @@ expect val touchPlayer: Boolean
 
 // True where the player takes a playlist kept on the device with its key written in. The player of the iPhone asks keys only of the site.
 expect val keyedPlaylists: Boolean
+
+// True where the player reads DASH streams by itself and can keep to one height of them. The player of a computer may be one of the system that was built without DASH.
+expect val dashInside: Boolean
 
 // True where the player offers a button that holds the screen on its side. Android turns the player sideways by itself and a computer has no sides, so only the iPhone has it.
 expect val landscapeLockable: Boolean
@@ -77,7 +81,7 @@ suspend fun fetchBytes(url: String, headers: Map<String, String>): ByteArray? = 
     // A file on the device, such as a saved or moved subtitle file, is read from the disk.
     if (url.startsWith("file:", ignoreCase = true)) {
         val path = url.removePrefix("file://").let { if (Regex("^/[A-Za-z]:").containsMatchIn(it)) it.drop(1) else it }
-        return@runCatching okio.FileSystem.SYSTEM.read(path.toPath()) { readByteArray() }
+        return@runCatching PlaceFiles.read(path.toPath()) { readByteArray() }
     }
     val response = playlists.value.get(url) { headers.forEach { (name, value) -> header(name, value) } }
     if (response.status.isSuccess()) response.readRawBytes() else null

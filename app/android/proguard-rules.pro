@@ -16,3 +16,6 @@
 
 # Suki: jxlatte, the JPEG XL decoder, reaches some of its parts by name and loads its tables as files, so it is kept whole. It is small.
 -keep class com.traneptora.jxlatte.** { *; }
+# The library that runs the models of the page translation is reached from its native code by name. The app for TV leaves it out, as it shows no pages.
+-keep class ai.onnxruntime.** { *; }
+-dontwarn ai.onnxruntime.**

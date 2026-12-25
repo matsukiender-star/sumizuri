@@ -16,6 +16,7 @@ import com.sumizuri.app.data.model.reader.ReaderQuality
 import com.sumizuri.app.data.model.reader.ReaderScale
 import com.sumizuri.app.data.model.reader.ReaderSettings
 import com.sumizuri.app.data.model.reader.ReaderTextAlign
+import com.sumizuri.app.data.model.reader.ReaderWide
 import com.sumizuri.app.data.model.reader.ReaderWidth
 import com.sumizuri.app.data.model.reader.ReaderZoomStart
 import com.sumizuri.app.data.text.enumNamed
@@ -80,11 +81,13 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
         }
         val scope = if (settings.override) "${Prefix}title.$titleId." else Prefix
         put(scope + "scale", settings.scale.name)
+        put(scope + "wide", settings.wide.name)
         put(scope + "background", settings.background.name)
         put(scope + "gap", settings.gap.name)
         put(scope + "width", settings.width.name)
         put(scope + "customWidth", settings.customWidth.toString())
         put(scope + "dual", settings.dual.name)
+        put(scope + "dualWide", settings.dualWideAlone.toString())
         put(scope + "invert", settings.invertTaps.toString())
         put(scope + "font", settings.font.name)
         put(scope + "fontSize", settings.fontSize.toString())
@@ -112,12 +115,14 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
         put("${Prefix}controlShade", settings.controlShade.toString())
         put("${Prefix}lookup", settings.lookup.name)
         put("${Prefix}inlineNext", settings.inlineNext.toString())
+        put("${Prefix}countsAt", settings.countsAt.toString())
         put("${Prefix}incognito", settings.incognito.toString())
         put("${Prefix}keepScreenOn", settings.keepScreenOn.toString())
         put("${Prefix}hideSystemBars", settings.hideSystemBars.toString())
         put("${Prefix}animatePages", settings.animatePages.toString())
         put("${Prefix}pageTurn", settings.pageTurn.name)
         put("${Prefix}panelZoom", settings.panelZoom.toString())
+        put("${Prefix}zoomSteps", settings.zoomSteps.toString())
         put("${Prefix}cropBorders", settings.cropBorders.toString())
         put("${Prefix}grayscale", settings.grayscale.toString())
         put("${Prefix}invertColors", settings.invertColors.toString())
@@ -140,6 +145,7 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
             mode = enumNamed<ReaderMode>(rows["${Prefix}mode"]) ?: usual.mode,
             titleMode = enumNamed<ReaderMode>(rows[titleKey(titleId, "mode")]),
             scale = enumNamed<ReaderScale>(read("scale")) ?: usual.scale,
+            wide = enumNamed<ReaderWide>(read("wide")) ?: usual.wide,
             background = enumNamed<ReaderBackground>(read("background")) ?: usual.background,
             gap = enumNamed<ReaderGap>(read("gap")) ?: usual.gap,
             width = enumNamed<ReaderWidth>(read("width")) ?: usual.width,
@@ -147,6 +153,7 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
             read("customWidth")?.toIntOrNull()?.coerceIn(ReaderWidth.CustomLeast, ReaderWidth.CustomMost)
                 ?: usual.customWidth,
             dual = enumNamed<ReaderDual>(read("dual")) ?: usual.dual,
+            dualWideAlone = read("dualWide")?.toBooleanStrictOrNull() ?: usual.dualWideAlone,
             invertTaps = read("invert") == "true",
             font = enumNamed<ReaderFont>(read("font")) ?: usual.font,
             fontSize = read("fontSize")?.toIntOrNull()?.coerceIn(12, 40) ?: usual.fontSize,
@@ -169,6 +176,7 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
             controlShade = rows["${Prefix}controlShade"]?.toFloatOrNull()?.coerceIn(0f, 1f) ?: usual.controlShade,
             lookup = enumNamed<ReaderLookup>(rows["${Prefix}lookup"]) ?: usual.lookup,
             inlineNext = rows["${Prefix}inlineNext"] != "false",
+            countsAt = rows["${Prefix}countsAt"]?.toIntOrNull()?.coerceIn(50, 100) ?: usual.countsAt,
             incognito = rows["${Prefix}incognito"] == "true",
             keepScreenOn = rows["${Prefix}keepScreenOn"] != "false",
             hideSystemBars = rows["${Prefix}hideSystemBars"] != "false",
@@ -177,6 +185,7 @@ class ReaderSettingsRepository(private val db: AppDatabase) {
             animatePages = rows["${Prefix}animatePages"] != "false",
             pageTurn = enumNamed<ReaderPageTurn>(read("pageTurn")) ?: usual.pageTurn,
             panelZoom = rows["${Prefix}panelZoom"] == "true",
+            zoomSteps = rows["${Prefix}zoomSteps"] != "false",
             cropBorders = rows["${Prefix}cropBorders"] == "true",
             grayscale = rows["${Prefix}grayscale"] == "true",
             invertColors = rows["${Prefix}invertColors"] == "true",

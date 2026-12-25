@@ -22,7 +22,7 @@ import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.player_mini_short
 import com.sumizuri.app.shared.resources.player_volume
 import com.sumizuri.app.ui.kit.input.InkSlider
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 import kotlin.math.roundToInt
 
 // The wheel of a mouse over a live channel turns its sound up or down.

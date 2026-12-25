@@ -30,6 +30,7 @@ import com.sumizuri.app.feature.library.LibraryState
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.cancel
 import com.sumizuri.app.shared.resources.display_shelves
+import com.sumizuri.app.shared.resources.download_some_failed
 import com.sumizuri.app.shared.resources.download_title
 import com.sumizuri.app.shared.resources.library_cancel_update
 import com.sumizuri.app.shared.resources.library_display
@@ -48,9 +49,9 @@ import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.TopBarButton
+import com.sumizuri.app.ui.language.pluralStringResource
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.text.progressTimeText
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 
 // The bar over the library. The name with how many titles are shown under it, or how far the check for new chapters has got with a line along the bottom. On the right the search, the look of the grid, a stop while the check runs, the saved chapters while some are on the way, and a menu to update, to open a title by chance, to change the shelves and to see the saved chapters.
 @Composable
@@ -87,9 +88,17 @@ internal fun LibraryTopBar(
                 shortLabel = stringResource(Res.string.cancel),
             )
         }
-        // While chapters are being saved to the device, a button with how many are left leads to them.
-        val downloading by LocalAppContainer.current.downloads.active
-            .collectAsStateWithLifecycle(0)
+        // While chapters are being saved to the device, a button with how many are left leads to them. It stays while some that failed are left, so they are not missed.
+        val downloads = LocalAppContainer.current.downloads
+        val downloading by downloads.active.collectAsStateWithLifecycle(0)
+        val failed by downloads.failed.collectAsStateWithLifecycle(0)
+        if (downloading == 0 && failed > 0) {
+            IconButton(calls.onOpenDownloads) {
+                BadgedBox(badge = { Badge { Text("!") } }) {
+                    Icon(Icons.Outlined.Download, stringResource(Res.string.download_some_failed))
+                }
+            }
+        }
         if (downloading > 0) {
             TopBarButton(
                 calls.onOpenDownloads,

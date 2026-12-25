@@ -32,6 +32,7 @@ import com.sumizuri.app.shared.resources.storage_downloads_summary
 import com.sumizuri.app.shared.resources.storage_images_hint
 import com.sumizuri.app.shared.resources.storage_library_data
 import com.sumizuri.app.shared.resources.storage_library_data_hint
+import com.sumizuri.app.shared.resources.storage_part_covers
 import com.sumizuri.app.shared.resources.storage_part_downloads
 import com.sumizuri.app.shared.resources.storage_part_images
 import com.sumizuri.app.shared.resources.storage_part_reader
@@ -40,11 +41,11 @@ import com.sumizuri.app.shared.resources.storage_usage
 import com.sumizuri.app.shared.resources.tv_storage_remove
 import com.sumizuri.app.shared.resources.tv_storage_sure
 import com.sumizuri.app.ui.kit.image.PageCache
+import com.sumizuri.app.ui.language.pluralStringResource
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.text.byteSizeText
 import com.sumizuri.app.ui.tv.TvButton
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 
 // What the app takes on a TV: a bar of it, then a row for each part. OK on a cache clears it, and the saved episodes go only on a second press, since they are slow to get back.
 @Composable
@@ -58,7 +59,7 @@ internal fun TvStorageRoute() {
     // Counted again after each clear.
     var round by remember { mutableIntStateOf(0) }
     var sure by remember { mutableStateOf(false) }
-    val (images, data, saved, downloads, pages, free) = rememberStorageCounts(round, diskMb)
+    val (images, data, saved, downloads, pages, free, covers) = rememberStorageCounts(round, diskMb)
     val colors = MaterialTheme.colorScheme
     val downloadsLabel = stringResource(Res.string.storage_part_downloads)
     val imagesLabel = stringResource(Res.string.storage_part_images)
@@ -73,6 +74,7 @@ internal fun TvStorageRoute() {
                 UsePart(downloadsLabel, downloads, colors.primary),
                 UsePart(imagesLabel, images, colors.tertiary),
                 UsePart(dataLabel, data.databaseBytes, colors.primary.copy(alpha = 0.45f)),
+                UsePart(stringResource(Res.string.storage_part_covers), covers, colors.primary.copy(alpha = 0.25f)),
             ),
             free,
         )
@@ -111,6 +113,7 @@ internal fun TvStorageRoute() {
             Modifier.padding(top = 4.dp).focusRequester(first),
             valueColor = if (sure) colors.error else Color.Unspecified,
         )
+        TvDownloadPlace()
         TvInfoRow(
             imagesLabel,
             stringResource(Res.string.storage_usage, byteSizeText(images), byteSizeText(diskMb * 1024L * 1024L)) +

@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.feature.greeting.LibraryGreeting
 import com.sumizuri.app.feature.library.top.ConnectionLostNotice
 import com.sumizuri.app.feature.library.top.FailuresNotice
 import com.sumizuri.app.feature.library.top.LibraryControls
@@ -24,9 +25,9 @@ import com.sumizuri.app.shared.resources.library_search_everywhere
 import com.sumizuri.app.shared.resources.library_show_all
 import com.sumizuri.app.shared.resources.library_show_them
 import com.sumizuri.app.shared.resources.library_unreachable
+import com.sumizuri.app.ui.language.pluralStringResource
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.motion.Unfold
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 
 // What stands above the covers, which scrolls with them: the notes, the search, the shelves as tabs and the row of chips for the order, the kinds and the filters.
 @Composable
@@ -45,6 +46,7 @@ internal fun LibraryHeader(
 ) {
     val prefs = state.prefs
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LibraryGreeting(state.loaded && !state.selecting && state.query.isBlank(), calls.onOpenYear)
         Unfold(state.unreachable > 0 && (state.unreachable > prefs.unreachableDismissed || state.onlyUnreachable)) {
             // The note leads to where the sources are mended, and can also narrow the grid to the titles it is about. Closing it keeps it away until more titles are lost.
             MissingSourcesNotice(

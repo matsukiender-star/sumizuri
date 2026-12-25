@@ -11,6 +11,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import coil3.ImageLoader
+import coil3.compose.LocalPlatformContext
 import com.sumizuri.app.core.log.StartGuard
 import com.sumizuri.app.core.perf.FrameActivity
 import com.sumizuri.app.core.perf.Perf
@@ -21,7 +22,9 @@ import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.account.SyncPlan
 import com.sumizuri.app.data.account.SyncPlatform
 import com.sumizuri.app.data.account.SyncWhy
+import com.sumizuri.app.data.language.Languages
 import com.sumizuri.app.data.settings.SettingKey
+import com.sumizuri.app.data.storage.places.PlaceMoves
 import com.sumizuri.app.data.sync.UpdatePlan
 import com.sumizuri.app.data.sync.UpdatePlatform
 import com.sumizuri.app.data.sync.rememberNoticePermission
@@ -31,6 +34,7 @@ import com.sumizuri.app.feature.sync.account.DefaultSyncMinutes
 import com.sumizuri.app.source.browser.OnScreen
 import com.sumizuri.app.source.model.AgeLimit
 import com.sumizuri.app.ui.kit.cover.CoverMemo
+import com.sumizuri.app.ui.kit.image.keepLibraryCovers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
@@ -75,8 +79,27 @@ internal fun AppBackgroundWork(container: AppContainer, loader: ImageLoader) {
             if (ran && UpdatePlatform.noticeFromApp &&
                 container.settings.flag(SettingKey.UpdateNotify, true).first()
             ) {
-                UpdatePlatform.showNews(container.sync.lastNews())
+                UpdatePlatform.showNews(container.sync.lastNews(), hideNames = container.lock.hidesNames)
             }
+            delay(DueLookEveryMs.milliseconds)
+        }
+    }
+    // Keeps the covers of the library beside it, so they show with no connection.
+    val context = LocalPlatformContext.current
+    LaunchedEffect(container, loader) { keepLibraryCovers(container, context, loader) }
+    // Newer words of the languages in use, a while after the other checks.
+    LaunchedEffect(Unit) {
+        delay((StartQuietMs + StaggerMs * 3).milliseconds)
+        while (true) {
+            awaitQuiet()
+            Languages.updateIfDue()
+            delay(DueLookEveryMs.milliseconds)
+        }
+    }
+    // Goes on moving files to a place chosen for them, after the app was closed in the middle or once a drive is back.
+    LaunchedEffect(Unit) {
+        while (true) {
+            PlaceMoves.goOn()
             delay(DueLookEveryMs.milliseconds)
         }
     }

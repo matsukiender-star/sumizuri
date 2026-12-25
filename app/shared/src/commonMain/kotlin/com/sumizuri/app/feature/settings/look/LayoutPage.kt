@@ -14,6 +14,7 @@ import com.sumizuri.app.core.DeviceFeatures
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.model.TitleNames
 import com.sumizuri.app.data.settings.SettingKey
+import com.sumizuri.app.feature.browse.BrowseLook
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.feature.settings.SettingsViewModel
 import com.sumizuri.app.navigation.NavTabs
@@ -21,6 +22,9 @@ import com.sumizuri.app.navigation.bar.NavLabels
 import com.sumizuri.app.navigation.bar.NavStyle
 import com.sumizuri.app.navigation.navTabs
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.browse_look
+import com.sumizuri.app.shared.resources.browse_look_hint
+import com.sumizuri.app.shared.resources.browse_title
 import com.sumizuri.app.shared.resources.layout_group_motion
 import com.sumizuri.app.shared.resources.layout_group_navigation
 import com.sumizuri.app.shared.resources.layout_group_start
@@ -68,15 +72,21 @@ import com.sumizuri.app.ui.kit.setting.SettingIcon
 import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.kit.setting.SwitchSetting
-import com.sumizuri.app.ui.language.AppLanguage
+import com.sumizuri.app.ui.kit.setting.settingIconOf
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.motion.PageMotion
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // The page for how the app is laid out and moves: the language, the tabs and the top of the library, how dense lists are and how a title page looks, where the app opens and where sites open, and the motion. The settings a device cannot use are left out on it.
 @Composable
-fun LayoutRoute(onBack: () -> Unit, onOpenLibraryDisplay: () -> Unit, onOpenTabs: () -> Unit) {
+fun LayoutRoute(
+    onBack: () -> Unit,
+    onOpenLibraryDisplay: () -> Unit,
+    onOpenLanguages: () -> Unit,
+    onOpenTabs: () -> Unit,
+) {
     val container = LocalAppContainer.current
     val settings = viewModel { SettingsViewModel(container.settings) }
     val compact by settings.compactLists.collectAsStateWithLifecycle()
@@ -86,6 +96,9 @@ fun LayoutRoute(onBack: () -> Unit, onOpenLibraryDisplay: () -> Unit, onOpenTabs
     val swipe by settings.navSwipe.collectAsStateWithLifecycle()
     val pageMotion by settings.pageMotion.collectAsStateWithLifecycle()
     val opening by remember(container) { container.settings.text(SettingKey.Opening) }.collectAsStateWithLifecycle(null)
+    val browse by remember(
+        container,
+    ) { container.settings.text(SettingKey.BrowseLook) }.collectAsStateWithLifecycle(null)
     val stagger by settings.stagger.collectAsStateWithLifecycle()
     val language by settings.language.collectAsStateWithLifecycle()
     val webInApp by remember(container) {
@@ -113,11 +126,29 @@ fun LayoutRoute(onBack: () -> Unit, onOpenLibraryDisplay: () -> Unit, onOpenTabs
     }) {
         // The languages need no heading over them, since their own names say it: the one of the app, and the one titles are named in.
         SettingsSection {
+            row {
+                // The languages have a page of their own, where more can be downloaded.
+                SettingRow(
+                    stringResource(Res.string.settings_language),
+                    leading = { settingIconOf(Res.string.settings_language)?.let { SettingIcon(it) } },
+                    subtitle = language.nativeName ?: stringResource(Res.string.settings_language_system),
+                    trailing = { ListChevron() },
+                    onClick = onOpenLanguages,
+                )
+            }
             padded {
-                ChoiceSetting(Res.string.settings_language, AppLanguage.entries, language, {
-                    it.nativeName
-                        ?: stringResource(Res.string.settings_language_system)
-                }) { settings.onLanguage(it) }
+                ChoiceSetting(
+                    Res.string.settings_title_names,
+                    TitleNames.entries,
+                    TitleNames.of(titleNames),
+                    { stringResource(titleNamesLabel(it)) },
+                    hint = Res.string.settings_title_names_hint,
+                ) { pick -> scope.launch { container.settings.setText(SettingKey.TitleNames, pick.key) } }
+            }
+            padded {
+                SwitchSetting(Res.string.settings_anilist_names, aniListNames, { on ->
+                    scope.launch { container.settings.setFlag(SettingKey.AniListNames, on) }
+                }, Res.string.settings_anilist_names_hint)
             }
             padded {
                 ChoiceSetting(
@@ -174,6 +205,16 @@ fun LayoutRoute(onBack: () -> Unit, onOpenLibraryDisplay: () -> Unit, onOpenTabs
                         settings::onNavSwipe,
                         Res.string.settings_nav_swipe_hint,
                     )
+                }
+            }
+        }
+        // What Browse opens on.
+        SettingsSection(Res.string.browse_title) {
+            padded {
+                ChoiceSetting(Res.string.browse_look, BrowseLook.entries, BrowseLook.of(browse), {
+                    stringResource(it.label)
+                }, hint = Res.string.browse_look_hint) { look ->
+                    scope.launch { container.settings.setText(SettingKey.BrowseLook, look.key) }
                 }
             }
         }

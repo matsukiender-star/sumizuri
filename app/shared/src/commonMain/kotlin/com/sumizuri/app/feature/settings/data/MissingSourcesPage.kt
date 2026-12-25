@@ -1,6 +1,7 @@
 package com.sumizuri.app.feature.settings.data
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -31,7 +32,7 @@ import com.sumizuri.app.data.model.SourceState
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.data.model.library.searchText
 import com.sumizuri.app.data.model.names
-import com.sumizuri.app.data.sources.OfficialRepoUrl
+import com.sumizuri.app.data.sources.isOfficialRepo
 import com.sumizuri.app.feature.browse.extensions.AddedSources
 import com.sumizuri.app.feature.browse.extensions.SlowSources
 import com.sumizuri.app.feature.browse.extensions.linkStatus
@@ -56,14 +57,14 @@ import com.sumizuri.app.shared.resources.title_action_move
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.art.InkLinearProgressIndicator
 import com.sumizuri.app.ui.kit.art.InkOutlinedButton
-import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsSection
+import com.sumizuri.app.ui.kit.setting.settingPlate
+import com.sumizuri.app.ui.language.pluralStringResource
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.text.displayName
 import com.sumizuri.app.ui.text.progressTimeText
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 
 // A long list of titles is narrowed by a word typed only past this many.
 private const val FilterFrom = 8
@@ -100,7 +101,7 @@ fun MissingSourcesRoute(onBack: () -> Unit, onMove: (Long) -> Unit, onMigrate: (
                 count = titles.size,
                 shown = shown.size,
                 run = run,
-                noRepos = repos?.none { it.url != OfficialRepoUrl } == true,
+                noRepos = repos?.none { !isOfficialRepo(it.url) } == true,
                 onDetect = { if (run.checking == null) matcher.linkAll(shown) },
                 onStop = matcher::stopLinking,
                 onMigrateAll = { onMigrate(shown.map { it.id }) },
@@ -128,7 +129,7 @@ private fun Summary(
     onMigrateAll: () -> Unit,
 ) {
     val checking = run.checking
-    AppCard {
+    Box(Modifier.fillMaxWidth().settingPlate()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (count > 0) {
                 Text(

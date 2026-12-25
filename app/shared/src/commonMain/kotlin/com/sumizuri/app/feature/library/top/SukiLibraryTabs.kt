@@ -21,7 +21,7 @@ import com.sumizuri.app.shared.resources.shelves_title
 import com.sumizuri.app.shared.resources.suki_live_tab
 import com.sumizuri.app.ui.kit.chips.FilterTabs
 import com.sumizuri.app.ui.kit.page.TopBarButton
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 import kotlin.math.abs
 
 // Suki: the library as one tab has a single bar with the kinds, the shelves and Live. A library split into a tab for each kind keeps Akari's bar of shelves.

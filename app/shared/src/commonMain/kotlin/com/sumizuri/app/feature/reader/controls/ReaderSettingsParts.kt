@@ -11,6 +11,7 @@ import com.sumizuri.app.data.model.reader.ReaderProgressBar
 import com.sumizuri.app.data.model.reader.ReaderSettings
 import com.sumizuri.app.playback.touchPlayer
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.display_percent
 import com.sumizuri.app.shared.resources.manga_group_appearance
 import com.sumizuri.app.shared.resources.player_hide_never
 import com.sumizuri.app.shared.resources.player_set_hide
@@ -20,6 +21,8 @@ import com.sumizuri.app.shared.resources.reader_background
 import com.sumizuri.app.shared.resources.reader_contrast
 import com.sumizuri.app.shared.resources.reader_control_shade
 import com.sumizuri.app.shared.resources.reader_controls
+import com.sumizuri.app.shared.resources.reader_counts_at
+import com.sumizuri.app.shared.resources.reader_counts_last
 import com.sumizuri.app.shared.resources.reader_grayscale
 import com.sumizuri.app.shared.resources.reader_hide_bars
 import com.sumizuri.app.shared.resources.reader_incognito_switch
@@ -44,8 +47,8 @@ import com.sumizuri.app.ui.kit.setting.ChoiceSetting
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.kit.setting.SliderSetting
 import com.sumizuri.app.ui.kit.setting.SwitchSetting
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.text.percentText
-import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 // How the reader looks: what is behind the pages, how a page turns, and the color filters, which only pictures take.
@@ -98,6 +101,14 @@ internal fun LookPart(settings: ReaderSettings, textual: Boolean, onSettings: (R
             }
         }
     }
+}
+
+// How far a chapter must be read to count as read, in percent, or to its last page.
+@Composable
+internal fun CountsAtSetting(countsAt: Int, onChange: (Int) -> Unit) {
+    ChoiceSetting(Res.string.reader_counts_at, ReaderSettings.CountsAt, countsAt, {
+        if (it == 100) stringResource(Res.string.reader_counts_last) else stringResource(Res.string.display_percent, it)
+    }, onSelect = onChange)
 }
 
 // How the reader is worked: the page slider and number, the auto scroll, the taps, the screen and whether progress is kept.
@@ -195,6 +206,7 @@ internal fun ControlsPart(
                 { onSettings(settings.copy(inlineNext = it)) },
             )
         }
+        padded { CountsAtSetting(settings.countsAt) { onSettings(settings.copy(countsAt = it)) } }
     }
     // The settings a device cannot do are left out on it.
     SettingsSection(Res.string.reading_group_screen) {

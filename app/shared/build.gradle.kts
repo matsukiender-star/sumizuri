@@ -19,6 +19,14 @@ room3 {
     schemaDirectory("$projectDir/schemas")
 }
 
+// Asked for with -Pcompose.reports, the Compose compiler writes which screens can skip work and which types it cannot trust to stay the same.
+composeCompiler {
+    if (providers.gradleProperty("compose.reports").isPresent) {
+        reportsDestination = layout.buildDirectory.dir("compose-reports")
+        metricsDestination = layout.buildDirectory.dir("compose-reports")
+    }
+}
+
 kotlin {
     jvm()
 
@@ -38,10 +46,14 @@ kotlin {
         target.binaries.framework {
             baseName = "Shared"
             isStatic = true
-            // A release build is made for size, which Kotlin says also cuts its build time, as the full speed build of the whole app grew past an hour on a Mac of GitHub.
-            if (buildType == NativeBuildType.RELEASE) binaryOption("smallBinary", "true")
+            // A release build is made for size, which Kotlin says also cuts its build time, as the full speed build of the whole app grew past an hour on a Mac of GitHub. Size costs speed in every frame, so a build given native.fullSpeed, as the TestFlight one is, is made for speed instead.
+            if (buildType == NativeBuildType.RELEASE && !providers.gradleProperty("native.fullSpeed").isPresent) {
+                binaryOption("smallBinary", "true")
+            }
             // Asked for by the release job, the compiler tells how long each of its steps took.
             if (providers.gradleProperty("native.profilePhases").isPresent) freeCompilerArgs += "-Xprofile-phases"
+            // Asked for by a build made to be traced in Instruments, each pause of the collector shows up there. It is never shipped.
+            if (providers.gradleProperty("native.signposts").isPresent) binaryOption("enableSafepointSignposts", "true")
         }
     }
 
@@ -81,6 +93,8 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.zxing)
             implementation(libs.jxlatte)
+            // The same code on both, from a library of its own for each.
+            compileOnly(libs.onnxruntime)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
@@ -90,8 +104,10 @@ kotlin {
             implementation(libs.androidx.work)
             implementation(libs.media3.exoplayer)
             implementation(libs.media3.hls)
+            implementation(libs.media3.dash)
             implementation(libs.media3.okhttp)
             implementation(libs.media3.ui)
+            implementation(libs.onnxruntime.android)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -131,6 +147,7 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.kcef)
             implementation(libs.pdfbox)
+            implementation(libs.onnxruntime)
             // Plays video through libmpv, which comes with the app on Windows and is the one the system has elsewhere, called through JNA.
             implementation(libs.jna)
             // The embedded browser draws off screen through these native libraries, one set for each desktop system.
@@ -170,6 +187,7 @@ fun buildKey(name: String) = providers.environmentVariable(name).filter { it.isN
 val generateBuildInfo = tasks.register("generateBuildInfo") {
     val version = providers.gradleProperty("app.version")
     val updateRepo = providers.gradleProperty("app.updateRepo").orElse("")
+    val translationsUrl = providers.gradleProperty("app.translationsUrl").orElse("").map { it.trimEnd('/') }
     // Only letters and digits are taken, so nothing in the key can break the file it is written into.
     val aniListClientId = buildKey("ANILIST_CLIENT_ID").map { key -> key.filter { it.isLetterOrDigit() } }
     val malClientId = buildKey("MAL_CLIENT_ID").map { key -> key.filter { it.isLetterOrDigit() } }
@@ -182,6 +200,7 @@ val generateBuildInfo = tasks.register("generateBuildInfo") {
     val folder = layout.buildDirectory.dir("generated/buildInfo")
     inputs.property("version", version)
     inputs.property("updateRepo", updateRepo)
+    inputs.property("translationsUrl", translationsUrl)
     inputs.property("aniListClientId", aniListClientId)
     inputs.property("malClientId", malClientId)
     inputs.property("mangaBakaClientId", mangaBakaClientId)
@@ -190,12 +209,12 @@ val generateBuildInfo = tasks.register("generateBuildInfo") {
         val file = folder.get().file("com/sumizuri/app/BuildInfo.kt").asFile
         file.parentFile.mkdirs()
         file.writeText(
-            "package com.sumizuri.app\n\n// Written by the build.\nobject BuildInfo {\n    const val Version = \"${version.get()}\"\n\n    // The GitHub or GitLab repo whose releases the updater checks, empty until one is set.\n    const val UpdateRepo = \"${updateRepo.get()}\"\n\n    // The id AniList gives the app for signing in, empty in a build made without one.\n    const val AniListClientId = \"${aniListClientId.get()}\"\n\n    // The id MyAnimeList gives the app for signing in, empty in a build made without one.\n    const val MalClientId = \"${malClientId.get()}\"\n\n    // The id MangaBaka gives the app for signing in, empty in a build made without one, which then signs in with a token instead.\n    const val MangaBakaClientId = \"${mangaBakaClientId.get()}\"\n}\n",
+            "package com.sumizuri.app\n\n// Written by the build.\nobject BuildInfo {\n    const val Version = \"${version.get()}\"\n\n    // The GitHub or GitLab repo whose releases the updater checks, empty until one is set.\n    const val UpdateRepo = \"${updateRepo.get()}\"\n\n    // Where languages are fetched from.\n    const val TranslationsUrl = \"${translationsUrl.get()}\"\n\n    // The id AniList gives the app for signing in, empty in a build made without one.\n    const val AniListClientId = \"${aniListClientId.get()}\"\n\n    // The id MyAnimeList gives the app for signing in, empty in a build made without one.\n    const val MalClientId = \"${malClientId.get()}\"\n\n    // The id MangaBaka gives the app for signing in, empty in a build made without one, which then signs in with a token instead.\n    const val MangaBakaClientId = \"${mangaBakaClientId.get()}\"\n}\n",
         )
     }
 }
 
-// The languages the app is translated into, found from the folders of its words, such as values-es or values-pt-rBR, each with its name in its own language. A translation added from Weblate then shows in the choice of language without a change to the code.
+// The languages the app is translated into, found from the folders of its words, such as values-es or values-pt-rBR, each with its name in its own language. A translation added there then shows in the choice of language without a change to the code.
 val generateLanguages = tasks.register("generateLanguages") {
     val words = layout.projectDirectory.dir("src/commonMain/composeResources")
     val folder = layout.buildDirectory.dir("generated/languages")

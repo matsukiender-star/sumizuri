@@ -34,22 +34,24 @@ import com.sumizuri.app.feature.tv.onboarding.WatchingRows
 import com.sumizuri.app.feature.tv.onboarding.firstFocus
 import com.sumizuri.app.feature.tv.pair.TvPhonePair
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.profile_pin
+import com.sumizuri.app.shared.resources.profile_pin_covers
 import com.sumizuri.app.shared.resources.tv_profile_done
 import com.sumizuri.app.shared.resources.tv_profile_look
 import com.sumizuri.app.shared.resources.tv_profile_look_text
 import com.sumizuri.app.shared.resources.tv_profile_name
 import com.sumizuri.app.shared.resources.tv_profile_watching
 import com.sumizuri.app.shared.resources.tv_profile_watching_text
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.motionMs
 import com.sumizuri.app.ui.tv.TvButton
 import com.sumizuri.app.ui.tv.TvOverlay
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 
 // What opens over the profile page of a TV.
 // Suki: New makes a profile in the editor that also renames one, and Home joins the home computer through a phone.
-internal enum class TvPanel { Look, Watching, Name, New, Sync, Phone, Home }
+internal enum class TvPanel { Look, Watching, Name, New, Pin, Sync, Phone, Home }
 
 // One part of the profile over the whole page, sliding in from the side. Back closes it, and so does Done.
 @Composable
@@ -91,6 +93,8 @@ internal fun TvProfilePanel(panel: TvPanel, onClose: () -> Unit, onOpenPage: (Se
                 )
 
                 TvPanel.New -> TvProfileEditor(null, onClose)
+
+                TvPanel.Pin -> Frame(Res.string.profile_pin, Res.string.profile_pin_covers) { TvPinPanel(onClose) }
 
                 TvPanel.Phone, TvPanel.Home -> TvPhonePair { onClose() }
 

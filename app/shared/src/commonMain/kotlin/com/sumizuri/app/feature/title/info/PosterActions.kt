@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Comment
-import androidx.compose.material.icons.filled.LibraryAddCheck
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.LibraryAdd
+import androidx.compose.material.icons.outlined.PlaylistRemove
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,22 +25,23 @@ import com.sumizuri.app.feature.title.chapter.InGroupGap
 import com.sumizuri.app.feature.trackers.TrackersAction
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.comments_title
+import com.sumizuri.app.shared.resources.remove
 import com.sumizuri.app.shared.resources.title_add
 import com.sumizuri.app.shared.resources.title_favorite
-import com.sumizuri.app.shared.resources.title_in_library
 import com.sumizuri.app.ui.kit.card.ActionStrip
 import com.sumizuri.app.ui.kit.card.StripAction
 import com.sumizuri.app.ui.kit.card.cardFill
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.kit.glass.glassPane
+import com.sumizuri.app.ui.language.stringResource
 
 // The actions of a title as parts of a strip, at the foot of the continue card: the library, the favorite star when there is one, the trackers of a saved title, and the comments when the source has them. The rest of what can be done with the title is in the menu of the bar at the top.
 @Composable
 internal fun RowScope.TitleStripActions(state: TitleState, title: Title, calls: TitleCallbacks, ink: Color) {
     val saved = title.inLibrary && !state.preview
-    // The library has an icon of its own, so the heart is not mistaken for the favourite, which is the star everywhere.
+    // A saved title says that a tap takes it out of the library, since a word for where it is does not tell what the button does.
     StripAction(
-        stringResource(if (saved) Res.string.title_in_library else Res.string.title_add),
-        on = saved,
+        stringResource(if (saved) Res.string.remove else Res.string.title_add),
+        on = false,
         ink = ink,
         accent = MaterialTheme.colorScheme.primary,
         onClick = calls.onToggleLibrary,
@@ -48,7 +49,7 @@ internal fun RowScope.TitleStripActions(state: TitleState, title: Title, calls: 
         enabled = saved || !state.loading || !state.preview,
     ) { tint ->
         Icon(
-            if (saved) Icons.Filled.LibraryAddCheck else Icons.Outlined.LibraryAdd,
+            if (saved) Icons.Outlined.PlaylistRemove else Icons.Outlined.LibraryAdd,
             null,
             Modifier.size(18.dp),
             tint = tint,
@@ -85,7 +86,7 @@ internal fun RowScope.TitleStripActions(state: TitleState, title: Title, calls: 
 @Composable
 internal fun TitleActionCard(state: TitleState, title: Title, calls: TitleCallbacks, modifier: Modifier = Modifier) {
     val shape = MaterialTheme.shapes.large
-    Column(modifier.fillMaxWidth().clip(shape)) {
+    Column(modifier.fillMaxWidth().clip(shape).glassPane(shape)) {
         ActionStrip(
             MaterialTheme.colorScheme.onSurface,
             shade = cardFill(),

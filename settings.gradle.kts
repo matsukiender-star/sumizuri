@@ -41,4 +41,5 @@ plugins {
 
 include(":app:android", ":app:desktop", ":app:shared", ":app:tv")
 // Sync: the part shared by the app and the server, and the server itself.
+// Suki: the server stays here with the pairing at home, while Sumizuri keeps its own in the sync repo.
 include(":sync:core", ":sync:server")

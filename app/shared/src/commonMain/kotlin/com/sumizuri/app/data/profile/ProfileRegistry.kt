@@ -2,6 +2,8 @@ package com.sumizuri.app.data.profile
 
 import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.storage.DownloadRoot
+import com.sumizuri.app.data.storage.places.PlaceFiles
+import com.sumizuri.app.data.storage.places.Places
 import com.sumizuri.app.data.text.nowMillis
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,7 +39,7 @@ private class SavedProfile(
 class ProfileRegistry(
     private val folder: Path,
     private val legacyFile: Path,
-    private val system: FileSystem = FileSystem.SYSTEM,
+    private val system: FileSystem = PlaceFiles,
 ) {
     private val registryFile = folder / RegistryName
     private val json = Json { ignoreUnknownKeys = true }
@@ -51,11 +53,22 @@ class ProfileRegistry(
     // The proxy the whole app goes through, which belongs to this device like the sync account.
     val networkFile: Path = folder / "network.json"
 
+    // The languages fetched for the app and the lines a person translated, which every profile shares.
+    val languagesFolder: Path = folder / "languages"
+
     // The devices this one paired with for nearby sync, which belong to the device and not to one profile.
     val nearbyFile: Path = folder / "nearby.json"
 
     // Suki: where this device keeps downloads, backups and updates, for every profile.
     val downloadsFile: Path = folder / "downloads.json"
+
+    // The PINs of the profiles, kept out of their libraries so no backup and no sync ever holds one.
+    val pinsFile: Path = folder / "profile-pins.json"
+
+    // Where files are kept comes first, as settling the names of the profiles looks for them.
+    init {
+        Places.load(folder / "places.json", legacyFile, profilesFolder)
+    }
 
     private val mutable = MutableStateFlow(load())
     val state: StateFlow<RegistryState> = mutable
@@ -79,7 +92,7 @@ class ProfileRegistry(
                 Profile(
                     it.id,
                     it.name,
-                    it.avatar,
+                    it.avatar?.let(::avatarHere),
                     it.createdAt,
                     it.file,
                     it.deletedAt,
@@ -95,6 +108,12 @@ class ProfileRegistry(
         }
         val open = saved?.active?.takeIf { id -> profiles.any { it.id == id } } ?: profiles.first().id
         return RegistryState(profiles, open, trash).also(::save)
+    }
+
+    // The path of a picture, also after the folder of the app was moved to another place.
+    private fun avatarHere(path: String): String {
+        val here = avatarsFolder / path.replace('\\', '/').substringAfterLast('/')
+        return if (!system.exists(path.toPath()) && system.exists(here)) here.toString() else path
     }
 
     private fun save(state: RegistryState) {
@@ -136,6 +155,10 @@ class ProfileRegistry(
             }.orEmpty()
         return (mutable.value.profiles + mutable.value.trash).mapNotNull { it.file } + inFolders + beside + chosen
     }
+
+    // A file name for a profile that no other profile uses and under which nothing of a deleted one is left.
+    fun fileNameFor(name: String, others: List<Profile>, own: String? = null): String =
+        profileFileName(name, others.mapNotNull { it.file } + leftoverFileNames(profilesFolder, own, system))
 
     private fun change(edit: (RegistryState) -> RegistryState) {
         val next = edit(mutable.value)

@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.library.LibrarySection
-import com.sumizuri.app.feature.browse.discover.DiscoverRoute
+import com.sumizuri.app.feature.browse.BrowseRoute
 import com.sumizuri.app.feature.history.HistoryRoute
 import com.sumizuri.app.feature.library.LibraryRoute
 import com.sumizuri.app.feature.live.LiveRoute
@@ -69,10 +69,10 @@ internal fun AppTab(tab: Destination, tabs: List<Destination>, navigation: Navig
                 navigation.push(Page.Source(it))
             }, onOpenRepo = { navigation.push(Page.RepoSources(it)) })
         } else {
-            DiscoverRoute(
+            BrowseRoute(
                 onOpenSource = { navigation.push(Page.Source(it)) },
                 onOpenEntry = { source, entry -> navigation.push(Page.Preview(source, entry)) },
-                onSearch = { kind -> navigation.push(Page.GlobalSearch("", kind?.code)) },
+                onSearch = { words, kind -> navigation.push(Page.GlobalSearch(words, kind?.code)) },
                 onManage = {
                     if (navigation.state.value.top !=
                         Page.ManageSources
@@ -95,6 +95,7 @@ internal fun AppTab(tab: Destination, tabs: List<Destination>, navigation: Navig
         } else {
             ProfileRoute(
                 onOpenSettings = { navigation.push(Page.Settings) },
+                onOpenPin = { navigation.push(Page.SettingsPage(SettingsTarget.Security)) },
                 onOpenSync = { navigation.push(Page.SettingsPage(SettingsTarget.Sync)) },
                 onOpenTrackers = { navigation.push(Page.SettingsPage(SettingsTarget.Trackers)) },
                 onOpenLists = { navigation.push(Page.Lists) },
@@ -160,6 +161,7 @@ private fun LibraryTab(kind: Kind?, tabs: List<Destination>, navigation: Navigat
             navigation.push(Page.SettingsPage(SettingsTarget.Sync))
         },
         onOpenDownloads = { navigation.push(Page.SettingsPage(SettingsTarget.Downloads)) },
+        onOpenYear = { navigation.push(Page.Year(it)) },
         onSearchSources = { navigation.push(Page.GlobalSearch(it)) },
     )
 }

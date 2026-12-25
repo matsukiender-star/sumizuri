@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.account
 
+import com.sumizuri.app.data.net.AsksHomeNetwork
 import com.sumizuri.app.data.net.RefusePlainHttp
 import com.sumizuri.app.data.net.pinnedHttpClient
 import com.sumizuri.sync.core.AccountAnswer
@@ -99,6 +100,7 @@ class SyncClient {
         expectSuccess = false
         // Suki: plain http is refused here, as only the Live tab may use it.
         install(RefusePlainHttp)
+        install(AsksHomeNetwork)
         install(HttpTimeout) {
             connectTimeoutMillis = 10_000
             requestTimeoutMillis = 30_000

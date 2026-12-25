@@ -32,7 +32,7 @@ import com.sumizuri.app.shared.resources.suki_live_groups
 import com.sumizuri.app.ui.kit.art.InkOutlinedButton
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.page.AppSheet
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // The categories of a channel: a list can give several in one, split by semicolons, such as "Animation;Comedy".
 fun groupsOf(group: String): List<String> = group.split(';').map { it.trim() }.filter { it.isNotEmpty() }

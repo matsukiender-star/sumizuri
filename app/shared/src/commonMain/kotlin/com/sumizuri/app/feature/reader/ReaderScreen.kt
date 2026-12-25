@@ -49,6 +49,11 @@ import com.sumizuri.app.feature.reader.lookup.WordLookupPanel
 import com.sumizuri.app.feature.reader.lookup.webSearchFor
 import com.sumizuri.app.feature.reader.novel.NovelPagedReader
 import com.sumizuri.app.feature.reader.translate.NovelTranslator
+import com.sumizuri.app.feature.reader.translate.ReaderTranslator
+import com.sumizuri.app.feature.reader.translate.page.PageTranslating
+import com.sumizuri.app.feature.reader.translate.page.PageTranslator
+import com.sumizuri.app.feature.reader.translate.page.draw.LocalPageWords
+import com.sumizuri.app.feature.reader.translate.page.rememberPageTranslator
 import com.sumizuri.app.feature.reader.translate.translatedWith
 import com.sumizuri.app.feature.reader.view.ContinuousReader
 import com.sumizuri.app.feature.reader.view.LocalPageShown
@@ -60,10 +65,15 @@ import com.sumizuri.app.feature.reader.view.sampleUrls
 import com.sumizuri.app.playback.LocalFullscreen
 import com.sumizuri.app.playback.touchPlayer
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
+import com.sumizuri.app.ui.kit.glass.LocalGlass
+import com.sumizuri.app.ui.kit.glass.glassSource
+import com.sumizuri.app.ui.kit.glass.rememberGlassSource
 import com.sumizuri.app.ui.kit.image.LocalPageFilter
 import com.sumizuri.app.ui.kit.image.PageSnapshots
 import com.sumizuri.app.ui.kit.image.pageFilterOf
+import com.sumizuri.app.ui.kit.input.LocalPinchZoom
 import com.sumizuri.app.ui.kit.input.pinchZoom
+import com.sumizuri.app.ui.kit.input.rememberPinchZoomState
 import com.sumizuri.app.ui.kit.web.LocalOpenSite
 import kotlinx.coroutines.delay
 import kotlin.time.Duration
@@ -101,7 +111,7 @@ fun ReaderScreen(state: ReaderState, actions: ReaderActions, opening: ChapterPla
             CompositionLocalProvider(LocalPageShown provides { drawn = true }) {
                 val translations = translator.translations.takeIf { translator.active }.orEmpty()
                 val shown = remember(state, translations) { state.translatedWith(translations) }
-                Reader(shown, actions, translator.takeIf { state.isText })
+                Reader(shown, actions, if (state.isText) translator else rememberPageTranslator(state))
             }
         } else if (quiet) {
             Box(
@@ -117,13 +127,16 @@ fun ReaderScreen(state: ReaderState, actions: ReaderActions, opening: ChapterPla
 private const val FirstPageWaitMs = 4000L
 
 @Composable
-private fun Reader(state: ReaderState, actions: ReaderActions, translator: NovelTranslator?) {
+private fun Reader(state: ReaderState, actions: ReaderActions, translator: ReaderTranslator?) {
     val settings = state.settings
     val rootChapterId = state.segments.firstOrNull()?.chapterId ?: state.chapterId
     // The number of pages the viewer made, which for words in pages is not the number the source gave.
     var counted by remember(state.pages, state.mode) { mutableIntStateOf(state.pages.size) }
     var page by rememberSaveable(rootChapterId) { mutableIntStateOf(state.startIndex) }
     var jump by remember(rootChapterId) { mutableStateOf<Int?>(null) }
+    // The place in the pages of the source, where the next viewer starts when the mode is changed.
+    var spotPage by rememberSaveable(rootChapterId) { mutableIntStateOf(state.startIndex) }
+    var spotPart by rememberSaveable(rootChapterId) { mutableFloatStateOf(state.startPart) }
     var controls by rememberSaveable { mutableStateOf(false) }
     // What the dock holds open. Opening one shows the controls, and hiding the controls closes it.
     var panel by remember { mutableStateOf(DockPanel.None) }
@@ -185,6 +198,7 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
     val total = segment?.count ?: counted
     val jumpTo: (Int) -> Unit = { target ->
         val at = (segment?.start ?: 0) + target
+        actions.onJump()
         page = at
         jump = at
     }
@@ -209,13 +223,17 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
     // The viewer is told the same things for as long as they stay the same, so a page change while scrolling redraws the bars and not every page on the screen. The page it starts at is only read when it is made.
     val view = remember(state, actions, jump, auto, openSite) {
         ReaderView(
-            startPage = Snapshot.withoutReadObservation { page },
+            startPage = Snapshot.withoutReadObservation { spotPage },
+            startPart = Snapshot.withoutReadObservation { spotPart },
             jump = jump,
             onJumped = { jump = null },
             onPage = { page = it },
-            onProgress = actions.onProgress,
+            onProgress = { spot ->
+                spotPage = spot.page
+                spotPart = spot.part
+                actions.onProgress(spot)
+            },
             onNearEnd = actions.onNearEnd,
-            startFraction = state.startFraction,
             onCount = { counted = it },
             onToggleControls = { controls = !controls },
             onCommon = { action, value -> commands.run(action, value) },
@@ -235,6 +253,10 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
         PageSnapshots.save(imageContext, state.titleId, url, state.imageHeaders)
     }
     LaunchedEffect(page) { actions.onActive(page) }
+    // A chapter of pictures is translated from the page in view on, and its words are drawn over the pages.
+    val pageTranslator = translator as? PageTranslator
+    if (pageTranslator != null) PageTranslating(pageTranslator, state, page)
+    val pageWords = remember(pageTranslator) { pageTranslator?.let { it::wordsOf } }
 
     ReaderSystemUi(settings.hideSystemBars, settings.keepScreenOn, settings.orientation)
     val pdfDark = settings.pdfDark && restingOn?.startsWith("sumizuri-local://pdf/") == true
@@ -246,6 +268,7 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
         LocalWordLookup provides lookup,
         LocalPageFilter provides pageFilter,
         LocalReaderRefocus provides refocus,
+        LocalPageWords provides pageWords,
     ) {
         // What each panel of the dock shows. Closing one, or picking a chapter in it, folds the dock back.
         val close = { panel = DockPanel.None }
@@ -283,6 +306,8 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
                         PageMenuPanel(
                             page + 1,
                             address,
+                            state.imageHeaders,
+                            held.descramble,
                             onSetCover = if (held.descramble == null) ({ actions.onSetCover(address) }) else null,
                             onOpenBrowser = state.webUrl?.let { url -> { openSite(url) } },
                             onDismiss = close,
@@ -307,7 +332,6 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
             },
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                // A new chapter, mode, or page pairing starts the viewer at the right place and takes the zoom off.
                 // Suki: in the long scroll the wheel with the control key widens the column first, and only then zooms. On a computer the zoom stays centered.
                 val window = maxWidth.value.toInt()
                 val widen: ((Boolean) -> Boolean)? = if (state.mode != ReaderMode.Continuous || !settings.wheelWidens) {
@@ -323,70 +347,91 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Novel
                         next != null
                     }
                 }
-                key(rootChapterId, state.mode, settings.dual) {
-                    Box(Modifier.fillMaxSize().pinchZoom(widen = widen, centered = !touchPlayer)) {
-                        when {
-                            state.mode == ReaderMode.Continuous -> ContinuousReader(
-                                state,
-                                view,
-                                actions.onOpenChapter,
-                            )
-
-                            state.isText -> NovelPagedReader(state, view, actions.onOpenChapter)
-
-                            else -> PagedReader(state, view, actions.onOpenChapter)
-                        }
-                    }
-                }
-                // In the bedtime hours the screen is at least as warm and as dim as bedtime asks, over what was set by hand.
-                val bedtime by rememberBedtime(settings.bedtime, settings.bedtimeFrom, settings.bedtimeTo)
-                val shownDim = if (bedtime) maxOf(dim, settings.bedtimeDim) else dim
-                val shownWarmth = if (bedtime) maxOf(warmth, settings.bedtimeWarmth) else warmth
-                ReaderLight(shownDim, shownWarmth)
-                val first = segment?.start ?: 0
-                ReaderChrome(
-                    state,
-                    controls,
-                    shownPage,
-                    total,
-                    minutesLeft,
-                    bar,
-                    ChromeCalls(
-                        onBack = actions.onBack,
-                        onBookmark = actions.onBookmark,
-                        onOpenBrowser = state.webUrl?.let { address -> { openSite(address) } },
-                        onPageMenu = if (state.isText) null else ({ show(DockPanel.Page) }),
-                        onComments = state.comments?.let { target -> { actions.onComments(target) } },
-                        onJump = jumpTo,
-                        onOpenChapter = actions.onOpenChapter,
-                        onMode = actions.onMode,
-                        onLight = { newDim, newWarmth ->
-                            dim = newDim
-                            warmth = newWarmth
-                        },
-                        onLightDone = { actions.onSettings(settings.copy(dim = dim, warmth = warmth)) },
-                        onAuto = {
-                            auto = !auto
-                            // Out of the way, so the page can be read while it moves.
-                            if (auto) controls = false
-                        },
-                        panel = panel,
-                        onPanel = { panel = it },
-                        panelContent = panelView,
-                        onShowControls = { controls = true },
-                        onHideControls = { controls = false },
-                        onHover = { overBar = it },
-                        onDefaultMode = actions.onDefaultMode,
-                        translator = translator,
-                        preview = { at ->
-                            state.pages
-                                .getOrNull(first + at)
-                                ?.takeIf { it.descramble == null }
-                                ?.imageUrl
-                                ?.let { PagePreview(it, state.imageHeaders) }
+                // The page and its light are what the controls see through when the theme has glass.
+                val glass = rememberGlassSource()
+                val fill = settings.background.fill()
+                Box(
+                    Modifier.fillMaxSize().glassSource(glass).then(
+                        if (glass ==
+                            null
+                        ) {
+                            Modifier
+                        } else {
+                            Modifier.background(fill)
                         },
                     ),
-                )
+                ) {
+                    // A new chapter, mode, or page pairing starts the viewer at the right place and takes the zoom off.
+                    key(rootChapterId, state.mode, settings.dual) {
+                        val zoom = rememberPinchZoomState()
+                        CompositionLocalProvider(LocalPinchZoom provides zoom) {
+                            Box(Modifier.fillMaxSize().pinchZoom(zoom, widen = widen, centered = !touchPlayer)) {
+                                when {
+                                    state.mode == ReaderMode.Continuous -> ContinuousReader(
+                                        state,
+                                        view,
+                                        actions.onOpenChapter,
+                                    )
+
+                                    state.isText -> NovelPagedReader(state, view, actions.onOpenChapter)
+
+                                    else -> PagedReader(state, view, actions.onOpenChapter)
+                                }
+                            }
+                        }
+                    }
+                    // In the bedtime hours the screen is at least as warm and as dim as bedtime asks, over what was set by hand.
+                    val bedtime by rememberBedtime(settings.bedtime, settings.bedtimeFrom, settings.bedtimeTo)
+                    val shownDim = if (bedtime) maxOf(dim, settings.bedtimeDim) else dim
+                    val shownWarmth = if (bedtime) maxOf(warmth, settings.bedtimeWarmth) else warmth
+                    ReaderLight(shownDim, shownWarmth)
+                }
+                val first = segment?.start ?: 0
+                CompositionLocalProvider(LocalGlass provides glass) {
+                    ReaderChrome(
+                        state,
+                        controls,
+                        shownPage,
+                        total,
+                        minutesLeft,
+                        bar,
+                        ChromeCalls(
+                            onBack = actions.onBack,
+                            onBookmark = actions.onBookmark,
+                            onOpenBrowser = state.webUrl?.let { address -> { openSite(address) } },
+                            onPageMenu = if (state.isText) null else ({ show(DockPanel.Page) }),
+                            onComments = state.comments?.let { target -> { actions.onComments(target) } },
+                            onJump = jumpTo,
+                            onOpenChapter = actions.onOpenChapter,
+                            onMode = actions.onMode,
+                            onLight = { newDim, newWarmth ->
+                                dim = newDim
+                                warmth = newWarmth
+                            },
+                            onLightDone = { actions.onSettings(settings.copy(dim = dim, warmth = warmth)) },
+                            onAuto = {
+                                auto = !auto
+                                // Out of the way, so the page can be read while it moves.
+                                if (auto) controls = false
+                            },
+                            panel = panel,
+                            onPanel = { panel = it },
+                            panelContent = panelView,
+                            onShowControls = { controls = true },
+                            onHideControls = { controls = false },
+                            onHover = { overBar = it },
+                            onDefaultMode = actions.onDefaultMode,
+                            translator = translator,
+                            preview = { at ->
+                                state.pages
+                                    .getOrNull(first + at)
+                                    ?.takeIf { it.descramble == null }
+                                    ?.imageUrl
+                                    ?.let { PagePreview(it, state.imageHeaders) }
+                            },
+                        ),
+                    )
+                }
             }
         }
     }

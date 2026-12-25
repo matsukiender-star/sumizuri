@@ -58,19 +58,19 @@ import com.sumizuri.app.shared.resources.privacy_title
 import com.sumizuri.app.shared.resources.settings_about
 import com.sumizuri.app.shared.resources.settings_version
 import com.sumizuri.app.shared.resources.tv_about_saving
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.text.byteSizeText
 import com.sumizuri.app.ui.tv.TvChoiceRow
 import com.sumizuri.app.ui.tv.TvLinkRow
 import com.sumizuri.app.ui.tv.TvRow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 
 // Where the project lives, written out, since a TV seldom has a browser to open them in.
 private val Places = listOf(
     Res.string.about_website to "sumizuri.notakari.com",
     Res.string.about_discord to "discord.gg/JZaqv5VFj7",
-    Res.string.about_github to "github.com/not-akari/sumizuri",
+    Res.string.about_github to "github.com/Sumizuri/sumizuri",
 )
 
 // The app on a TV: its version, its new versions from download to install, the welcome shown again, the legal pages and where the project lives.

@@ -66,7 +66,7 @@ import com.sumizuri.app.ui.kit.image.AllowPlainHttp
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageTopBar
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 @Composable
 fun LiveRoute(onPlay: (playlistId: String, channelId: String) -> Unit) {

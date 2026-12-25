@@ -8,10 +8,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -29,19 +26,17 @@ import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.editor_reset_section
 import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.card.Hairline
+import com.sumizuri.app.ui.kit.glass.FloatSurface
+import com.sumizuri.app.ui.kit.scroll.panelScroll
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.motionMs
-import org.jetbrains.compose.resources.stringResource
 
 // The settings of the editor: a row of tabs that is always on show, the settings of the open tab under it, and a button that takes the tab back to how it was.
 @Composable
 internal fun EditorControls(state: ThemeEditorState, modifier: Modifier) {
     val fast = motionMs(AppMotion.Fast)
-    Surface(
-        modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
+    FloatSurface(MaterialTheme.shapes.extraLarge, modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
         Column {
             SectionTabs(state.section, state::open, Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
             Hairline(alpha = 0.5f)
@@ -54,9 +49,8 @@ internal fun EditorControls(state: ThemeEditorState, modifier: Modifier) {
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .verticalScroll(
-                                rememberScrollState(),
-                            ).padding(horizontal = 16.dp, vertical = 8.dp),
+                            .panelScroll()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
                     ) {
                         when (shown) {
                             EditorSection.Basics -> BasicsPanel(state)

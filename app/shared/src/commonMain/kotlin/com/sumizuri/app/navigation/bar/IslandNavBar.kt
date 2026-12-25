@@ -47,12 +47,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.navigation.Destination
+import com.sumizuri.app.ui.kit.glass.GlassInk
+import com.sumizuri.app.ui.kit.glass.LocalGlass
+import com.sumizuri.app.ui.kit.glass.glass
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.feedbackScale
 import com.sumizuri.app.ui.motion.motionMs
 import com.sumizuri.app.ui.theme.LocalReduceMotion
 import com.sumizuri.app.ui.theme.LocalThemeSpec
-import org.jetbrains.compose.resources.stringResource
 
 // The floating bar. The chosen tab opens out to show its name, and the block of color under it moves like a drop of ink: the edge that leads runs ahead and the edge behind follows slowly, so it stretches and then gathers up again. A ring of ink spreads from it when a tab is chosen, and the whole bar rises into place when the app opens.
 @Composable
@@ -105,6 +108,15 @@ internal fun IslandNavBar(
             ring.snapTo(0f)
             ring.animateTo(1f, tween(520, easing = AppMotion.Exit))
         }
+        val glass = LocalGlass.current
+        val body = if (glass == null) {
+            Modifier
+                .clip(shape)
+                .background(colors.surfaceContainerHigh.copy(alpha = 0.92f))
+                .border(0.8.dp, colors.outlineVariant.copy(alpha = 0.35f), shape)
+        } else {
+            Modifier.glass(glass, shape, colors.surfaceContainerHigh)
+        }
         Box(
             Modifier
                 .shadow(
@@ -112,9 +124,7 @@ internal fun IslandNavBar(
                     shape,
                     ambientColor = Color.Black.copy(alpha = 0.3f),
                     spotColor = Color.Black.copy(alpha = 0.45f),
-                ).clip(shape)
-                .background(colors.surfaceContainerHigh.copy(alpha = 0.92f))
-                .border(0.8.dp, colors.outlineVariant.copy(alpha = 0.35f), shape)
+                ).then(body)
                 .drawBehind {
                     val centre = Offset(((edgeLeft + edgeRight) / 2 + IslandMetrics.Padding).toPx(), size.height / 2)
                     val spread = ring.value
@@ -138,16 +148,19 @@ internal fun IslandNavBar(
             )
             Row {
                 tabs.forEachIndexed { at, tab ->
-                    IslandSlot(
-                        tab,
-                        names[at],
-                        nameWidths[at],
-                        tab == selected && showName,
-                        tab == selected,
-                        avatar,
-                        badges[tab] ?: 0,
-                        slot,
-                    ) { onSelect(tab) }
+                    val item = @Composable {
+                        IslandSlot(
+                            tab,
+                            names[at],
+                            nameWidths[at],
+                            tab == selected && showName,
+                            tab == selected,
+                            avatar,
+                            badges[tab] ?: 0,
+                            slot,
+                        ) { onSelect(tab) }
+                    }
+                    if (glass == null) item() else GlassInk(item)
                 }
             }
         }

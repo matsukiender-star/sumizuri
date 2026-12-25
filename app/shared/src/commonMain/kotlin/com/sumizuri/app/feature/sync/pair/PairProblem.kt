@@ -11,7 +11,7 @@ import com.sumizuri.app.shared.resources.pair_error_other_server
 import com.sumizuri.app.shared.resources.pair_error_over
 import com.sumizuri.app.shared.resources.pair_error_unreachable
 import com.sumizuri.sync.core.ErrorCodes
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // What went wrong while pairing, with words of its own where the words of sync would mislead.
 @Composable

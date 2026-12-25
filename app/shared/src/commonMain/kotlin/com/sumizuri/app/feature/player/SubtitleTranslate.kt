@@ -28,7 +28,7 @@ import com.sumizuri.app.shared.resources.suki_player_translate_failed
 import com.sumizuri.app.shared.resources.suki_player_translate_subs
 import com.sumizuri.app.shared.resources.suki_player_translated_name
 import com.sumizuri.app.shared.resources.suki_player_translating
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // Where a subtitle is in the work of putting it into the language of the app.
 enum class SubtitleWork { Idle, Working, Failed }

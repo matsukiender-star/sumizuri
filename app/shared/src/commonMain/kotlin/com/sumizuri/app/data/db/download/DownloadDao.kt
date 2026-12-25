@@ -15,7 +15,7 @@ interface DownloadDao {
     // Every download with the names it is shown by: the one being saved, then the ones still to do in the order they were asked for, then the saved ones by title and number.
     @Query(
         """
-        SELECT d.*, t.name AS titleName, c.name AS chapterName, c.number
+        SELECT d.*, t.name AS titleName, c.name AS chapterName, c.number, t.kind
         FROM download d JOIN chapter c ON c.id = d.chapterId JOIN title t ON t.id = d.titleId
         ORDER BY CASE d.state WHEN 1 THEN 0 WHEN 2 THEN 2 ELSE 1 END, CASE WHEN d.state = 2 THEN t.name END COLLATE NOCASE, d.queuedAt, c.number
         """,
@@ -26,8 +26,26 @@ interface DownloadDao {
     @Query("SELECT COUNT(*) FROM download WHERE state IN (0, 1)")
     fun observeActive(): Flow<Int>
 
-    @Query("SELECT * FROM download WHERE state = 0 ORDER BY queuedAt, chapterId LIMIT 1")
-    suspend fun nextQueued(): DownloadEntity?
+    // How many failed, for the same mark once nothing is left to do.
+    @Query("SELECT COUNT(*) FROM download WHERE state = 3")
+    fun observeFailed(): Flow<Int>
+
+    // The first chapter that waits and is not of one of the sources given, which are saving a chapter already.
+    @Query(
+        """
+        SELECT d.* FROM download d JOIN chapter c ON c.id = d.chapterId JOIN title t ON t.id = d.titleId
+        WHERE d.state = 0 AND t.sourceId NOT IN (:busySources)
+        ORDER BY d.queuedAt, c.number, d.chapterId LIMIT 1
+        """,
+    )
+    suspend fun nextQueued(busySources: List<String>): DownloadEntity?
+
+    // The time the first chapter that waits was asked for, to put others ahead of it.
+    @Query("SELECT MIN(queuedAt) FROM download WHERE state = 0")
+    suspend fun firstQueuedAt(): Long?
+
+    @Query("UPDATE download SET queuedAt = :at WHERE chapterId = :chapterId")
+    suspend fun setQueuedAt(chapterId: Long, at: Long)
 
     @Query("SELECT * FROM download WHERE chapterId = :chapterId")
     suspend fun get(chapterId: Long): DownloadEntity?
@@ -35,14 +53,24 @@ interface DownloadDao {
     @Query("SELECT * FROM download WHERE chapterId IN (:chapterIds)")
     suspend fun getMany(chapterIds: List<Long>): List<DownloadEntity>
 
+    @Query("SELECT * FROM download WHERE state = 2")
+    suspend fun done(): List<DownloadEntity>
+
     @Query("SELECT chapterId FROM download WHERE state = 2")
     suspend fun doneIds(): List<Long>
+
+    @Query("SELECT chapterId FROM download WHERE state != 2")
+    suspend fun openIds(): List<Long>
 
     // How much is saved for each title, the biggest first, for the storage page.
     @Query(
         "SELECT titleId, COUNT(*) AS chapters, SUM(bytes) AS bytes FROM download WHERE state = 2 GROUP BY titleId ORDER BY SUM(bytes) DESC",
     )
     fun observeSavedByTitle(): Flow<List<SavedTitle>>
+
+    // The titles with at least one saved chapter, for the library.
+    @Query("SELECT DISTINCT titleId FROM download WHERE state = 2")
+    fun observeSavedTitles(): Flow<List<Long>>
 
     @Query("SELECT chapterId FROM download WHERE titleId = :titleId AND state = 2")
     suspend fun savedIdsOf(titleId: Long): List<Long>
@@ -58,9 +86,13 @@ interface DownloadDao {
     suspend fun setProgress(chapterId: Long, pages: Int, saved: Int, bytes: Long)
 
     @Query(
-        "UPDATE download SET state = 2, pages = :pages, saved = :pages, bytes = :bytes, error = NULL, finishedAt = :at WHERE chapterId = :chapterId",
+        "UPDATE download SET state = 2, pages = :pages, saved = :pages, bytes = :bytes, error = NULL, finishedAt = :at, savedAs = :savedAs WHERE chapterId = :chapterId",
     )
-    suspend fun setDone(chapterId: Long, pages: Int, bytes: Long, at: Long)
+    suspend fun setDone(chapterId: Long, pages: Int, bytes: Long, at: Long, savedAs: String? = null)
+
+    // Keeps what was picked for chapters that wait or failed. One being saved or saved already is left as it is.
+    @Query("UPDATE download SET wanted = :wanted WHERE state IN (0, 3) AND chapterId IN (:chapterIds)")
+    suspend fun setWanted(chapterIds: List<Long>, wanted: String)
 
     // Downloads that were being saved when the app last closed wait to be saved again.
     @Query("UPDATE download SET state = 0 WHERE state = 1")

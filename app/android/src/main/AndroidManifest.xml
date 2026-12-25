@@ -14,10 +14,17 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- The updater installs a new version it downloaded from the releases of the app. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Nearby sync finds other devices on the same Wi-Fi by their broadcasts, which a phone drops unless this lock is held. -->
-    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- A media or sync server at home and a TV to send to are only reached with this from Android 17 on. The person is asked the first time one is. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- A TV has an app of its own in app/tv, so this one is not in the launcher of a TV. It still runs where there is no touch screen, such as a tablet with a keyboard. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <!-- Without this Android hides from the app whether there is a chooser of folders. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
+        </intent>
+    </queries>
 
     <application
             android:allowBackup="true"
@@ -32,7 +39,7 @@
                 android:exported="true"
                 android:launchMode="singleTop"
                 android:supportsPictureInPicture="true"
-                android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|navigation"
+                android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|navigation|uiMode"
                 android:theme="@style/Theme.Sumizuri.Start"
                 android:name=".MainActivity">
             <!-- An Open in Sumizuri button on the page of a repo, which asks to add that repo. -->

@@ -45,7 +45,7 @@ import com.sumizuri.app.ui.kit.page.fullSpan
 import com.sumizuri.app.ui.kit.page.keptNavigationBars
 import com.sumizuri.app.ui.motion.Rise
 import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // One source with its tabs, a search, filters and its settings, and the entries as covers, rows or cards.
 @Composable
@@ -55,6 +55,7 @@ fun SourceBrowseScreen(
     actions: SourceBrowseActions,
     selection: SourceSelectionModel,
     onEditTitle: (Long) -> Unit = {},
+    tags: Boolean = false,
 ) {
     val source = state.source
     val grid = rememberLazyGridState()
@@ -114,6 +115,8 @@ fun SourceBrowseScreen(
                 state,
                 style,
                 actions.onStyle,
+                tags,
+                actions.onTags,
                 onBack = actions.onBack,
                 onSaveTab = { saving = true },
                 onFilters = {
@@ -165,6 +168,7 @@ fun SourceBrowseScreen(
                             onClick = open,
                             modifier = hoverMod,
                             saved = saved,
+                            tags = if (tags) title.genres.take(GridTags) else emptyList(),
                             pick = CoverPick(picking, isPicked),
                             onLongClick = pick,
                         )
@@ -174,6 +178,7 @@ fun SourceBrowseScreen(
                             saved,
                             open,
                             hoverMod,
+                            tags = tags,
                             onLongClick = pick,
                             picked = isPicked,
                         )

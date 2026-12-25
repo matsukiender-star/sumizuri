@@ -7,12 +7,16 @@ data class ReaderSettings(
     val mode: ReaderMode = ReaderMode.RightToLeft,
     val titleMode: ReaderMode? = null,
     val scale: ReaderScale = ReaderScale.Screen,
+    // How a page wider than it is tall is sized, which can differ from the others.
+    val wide: ReaderWide = ReaderWide.Same,
     val background: ReaderBackground = ReaderBackground.Theme,
     val gap: ReaderGap = ReaderGap.None,
     val width: ReaderWidth = ReaderWidth.Medium,
     // The width of the long scroll in dp when its width is Custom.
     val customWidth: Int = 800,
     val dual: ReaderDual = ReaderDual.Off,
+    // Whether a wide page stands alone in dual page, with the pages around it paired without it.
+    val dualWideAlone: Boolean = false,
     val invertTaps: Boolean = false,
     val font: ReaderFont = ReaderFont.System,
     // The size of text in sp, the line height as a multiple of it, and the space between paragraphs in dp.
@@ -39,11 +43,15 @@ data class ReaderSettings(
     val lookup: ReaderLookup = ReaderLookup.Auto,
     // Whether the long scroll goes on into the next chapter by itself.
     val inlineNext: Boolean = true,
+    // How much of a chapter must be read, in percent, for it to count as read. At 100 its last page must have been on the screen.
+    val countsAt: Int = 100,
     val incognito: Boolean = false,
     val keepScreenOn: Boolean = true,
     val hideSystemBars: Boolean = true,
     val orientation: ReaderOrientation = ReaderOrientation.Free,
     val zoomStart: ReaderZoomStart = ReaderZoomStart.Auto,
+    // Whether a tap on a zoomed page goes across it first, and turns it only at its end.
+    val zoomSteps: Boolean = true,
     // Whether turning a page slides to it. Off, the next page is there at once.
     val animatePages: Boolean = true,
     val pageTurn: ReaderPageTurn = ReaderPageTurn.Slide,
@@ -70,4 +78,8 @@ data class ReaderSettings(
     val hideBarSeconds: Int = if (touchPlayer) 0 else 5,
     // Suki: whether the wheel with the control key widens the long scroll before it zooms, or only zooms.
     val wheelWidens: Boolean = true,
-)
+) {
+    companion object {
+        val CountsAt = listOf(50, 70, 80, 90, 95, 100)
+    }
+}

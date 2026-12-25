@@ -41,7 +41,11 @@ import androidx.compose.ui.unit.sp
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.close
 import com.sumizuri.app.ui.kit.card.Hairline
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.kit.glass.GlassSurface
+import com.sumizuri.app.ui.kit.glass.LocalGlass
+import com.sumizuri.app.ui.kit.glass.controlShade
+import com.sumizuri.app.ui.kit.glass.glassPane
+import com.sumizuri.app.ui.language.stringResource
 
 // The round corners of a dock and of a capsule over a page or a video, and how far they float from the edges of the screen.
 private val DockShape = RoundedCornerShape(28.dp)
@@ -56,10 +60,15 @@ fun DockSurface(
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    val glass = LocalGlass.current
+    if (glass != null) {
+        GlassSurface(glass, DockShape, modifier.keepTaps(), solid, content)
+        return
+    }
     Surface(
-        modifier.keepTaps(),
+        modifier.keepTaps().glassPane(DockShape),
         shape = DockShape,
-        color = colors.surfaceContainerHigh.copy(alpha = if (solid) 1f else shade),
+        color = colors.surfaceContainerHigh.copy(alpha = if (solid) 1f else controlShade(shade)),
         border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.5f)),
         content = content,
     )
@@ -101,6 +110,8 @@ fun RowScope.DockAction(
     active: Boolean,
     onClick: () -> Unit,
     enabled: Boolean = true,
+    // A longer name may take two lines, where the dock lets its buttons differ in height.
+    lines: Int = 1,
 ) {
     val colors = MaterialTheme.colorScheme
     val pill by animateColorAsState(if (active) colors.secondaryContainer else Color.Transparent)
@@ -135,7 +146,7 @@ fun RowScope.DockAction(
                     label,
                     Modifier.padding(top = 2.dp),
                     style = style.copy(color = tint, textAlign = TextAlign.Center),
-                    maxLines = 1,
+                    maxLines = lines,
                     autoSize = TextAutoSize.StepBased(minFontSize = SmallestName, maxFontSize = style.fontSize),
                 )
             }

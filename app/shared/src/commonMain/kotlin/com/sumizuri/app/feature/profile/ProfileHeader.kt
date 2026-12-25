@@ -47,9 +47,11 @@ import com.sumizuri.app.shared.resources.stats_current_streak
 import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.kit.chips.SoftActionChip
 import com.sumizuri.app.ui.kit.text.Figure
+import com.sumizuri.app.ui.language.pluralStringResource
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.text.compactCount
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.pluralStringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // The picture in the card, and the bigger one of the plain top, which reaches halfway into a banner.
 private val CardAvatar = 56.dp

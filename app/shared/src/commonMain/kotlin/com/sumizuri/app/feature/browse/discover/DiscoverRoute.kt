@@ -1,7 +1,6 @@
 package com.sumizuri.app.feature.browse.discover
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,13 +18,14 @@ import com.sumizuri.app.source.model.names
 import com.sumizuri.app.source.repo.InstalledSource
 
 @Composable
-fun DiscoverRoute(
+internal fun DiscoverRoute(
     onOpenSource: (InstalledSource) -> Unit,
     onOpenEntry: (InstalledSource, SourceEntry) -> Unit,
     onSearch: (Kind?) -> Unit,
     onManage: () -> Unit,
     onEditSource: (InstalledSource) -> Unit,
     onOpenSaved: (Long) -> Unit,
+    onShowSources: () -> Unit,
 ) {
     val container = LocalAppContainer.current
     val viewModel = viewModel {
@@ -49,7 +49,9 @@ fun DiscoverRoute(
     LaunchedEffect(linkedRepo) { if (linkedRepo != null) onManage() }
     // Suki: a suggestion added from its menu first asks when the library has a title of the same name.
     val guard = rememberDuplicateGuard(onOpen = onOpenSaved)
-    val calls = remember(viewModel, care, onOpenSource, onOpenEntry, onSearch, onManage, onEditSource, onOpenSaved, guard) {
+    val calls = remember(
+        viewModel, care, onOpenSource, onOpenEntry, onSearch, onManage, onEditSource, onOpenSaved, onShowSources, guard,
+    ) {
         DiscoverCalls(
             viewModel::onKind,
             viewModel::onSource,
@@ -74,6 +76,7 @@ fun DiscoverRoute(
             viewModel::onHide,
             viewModel::onShowHidden,
             onAdd = { pick -> guard(pick.entry.names, pick.source.kind, -1L) { viewModel.onQuickAdd(pick) } },
+            onShowSources = onShowSources,
         )
     }
     DiscoverScreen(state, calls)

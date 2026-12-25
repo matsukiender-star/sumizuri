@@ -3,6 +3,7 @@ package com.sumizuri.app.feature.browse.discover
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Edit
@@ -47,8 +48,8 @@ import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.TopBarButton
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.pluralStringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // What the bar has while the page is changed: whether it is, whether the parts are arranged, and the ways to arrange them, add one and share them.
 internal class EditTools(
@@ -138,6 +139,14 @@ private fun EditMenu(state: DiscoverState, page: DiscoverCalls, onShare: () -> U
             shortLabel = stringResource(Res.string.more),
         )
         AppMenu(open, { open = false }) {
+            AppMenuItem(
+                text = { Text(stringResource(Res.string.browse_look_to_sources)) },
+                leadingIcon = { Icon(Icons.AutoMirrored.Outlined.ViewList, null) },
+                onClick = {
+                    open = false
+                    page.onShowSources()
+                },
+            )
             AppMenuItem(
                 text = { Text(stringResource(Res.string.browse_edit_share)) },
                 leadingIcon = { Icon(Icons.Outlined.Share, null) },

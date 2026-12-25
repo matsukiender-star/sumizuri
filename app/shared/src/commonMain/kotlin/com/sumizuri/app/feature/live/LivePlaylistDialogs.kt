@@ -70,7 +70,7 @@ import com.sumizuri.app.ui.kit.page.AppSheet
 import kotlinx.coroutines.launch
 import okio.Path
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

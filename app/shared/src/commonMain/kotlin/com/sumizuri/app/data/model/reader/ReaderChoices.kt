@@ -33,6 +33,7 @@ import com.sumizuri.app.shared.resources.reader_turn_flip
 import com.sumizuri.app.shared.resources.reader_turn_slide
 import com.sumizuri.app.shared.resources.reader_turn_stack
 import com.sumizuri.app.shared.resources.reader_turn_zoom
+import com.sumizuri.app.shared.resources.reader_wide_same
 import com.sumizuri.app.shared.resources.reader_zoom_auto
 import com.sumizuri.app.shared.resources.reader_zoom_center
 import com.sumizuri.app.shared.resources.reader_zoom_left
@@ -91,6 +92,13 @@ enum class ReaderWidth(val label: StringResource, val dp: Int?) {
             return ((if (grow) now + WheelStep else now - 1) / WheelStep * WheelStep).coerceIn(CustomLeast, most)
         }
     }
+}
+
+// How a page wider than it is tall is sized in a turned page layout, such as a spread drawn across two pages. Same follows the scale of the other pages.
+enum class ReaderWide(val label: StringResource) {
+    Same(Res.string.reader_wide_same),
+    Height(Res.string.reader_scale_height),
+    Screen(Res.string.reader_scale_screen),
 }
 
 // Whether two pages share one screen, and whether the first page stands alone as a cover.

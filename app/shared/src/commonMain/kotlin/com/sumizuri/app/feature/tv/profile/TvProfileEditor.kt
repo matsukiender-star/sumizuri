@@ -62,7 +62,7 @@ import com.sumizuri.app.ui.tv.TvLinkRow
 import com.sumizuri.app.ui.tv.TvTextEntry
 import com.sumizuri.app.ui.tv.tvCard
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // Making a profile, when none is given, or changing one: its name, its picture from the ones that come with the app, an anime character from AniList or a photo sent from a phone, and deleting one that is not open. Nothing is kept until the first button, so Back or Cancel leave the profile as it was.
 @Composable

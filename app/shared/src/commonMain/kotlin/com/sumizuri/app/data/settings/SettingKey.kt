@@ -5,6 +5,14 @@ object SettingKey {
     const val CompactLists = "layout.compactLists"
     const val ReduceMotion = "layout.reduceMotion"
 
+    // Whether the app greets on holidays and at New Year, and the year whose row in the library was closed last.
+    const val Greetings = "app.greetings"
+    const val GreetingClosed = "app.greetingClosed"
+
+    // The season whose snow or fireworks were turned off from their notice, and the one whose notice was seen.
+    const val GreetingOff = "app.greetingOff"
+    const val GreetingNoticed = "app.greetingNoticed"
+
     // Kept apart from the other groups, so resetting the look does not turn it off.
     const val PerfOverlay = "debug.perfOverlay"
     const val PerfOverlayLevel = "debug.perfOverlayLevel"
@@ -13,6 +21,9 @@ object SettingKey {
     // Whether the page of features still being tried out shows in the settings. It is off at first.
     const val ShowExperimental = "debug.showExperimental"
 
+    // Whether manga pages can be translated, with the models that read them on the device.
+    const val PageTranslation = "experimental.pageTranslation"
+
     // The banner of covers on the profile was tried out behind this switch. A layout saved before the page had tops shows the banner when it was on.
     const val ProfileBanner = "experimental.profileBanner"
 
@@ -20,6 +31,14 @@ object SettingKey {
     const val WebInApp = "web.inApp"
     const val Oled = "app.oled"
     const val OledGlow = "app.oledGlow"
+
+    // Whether the app is drawn as glass, how far it blurs, and how solid it is as a percent.
+    const val Glass = "app.glass"
+    const val GlassBlur = "app.glassBlur"
+    const val GlassSolid = "app.glassSolid"
+
+    // How strong the colors behind the glass are, as a percent.
+    const val GlassGlow = "app.glassGlow"
     const val NavStyle = "layout.navStyle"
     const val NavLabels = "layout.navLabels"
     const val NavSwipe = "layout.navSwipe"
@@ -33,6 +52,15 @@ object SettingKey {
 
     // Whether the library is one tab, or one tab for each kind.
     const val NavSplitLibrary = "layout.navSplitLibrary"
+
+    // Whether Browse opens on the titles of the sources, or on the sources as a list.
+    const val BrowseLook = "layout.browseLook"
+
+    // How that list puts the sources under headings.
+    const val BrowseGrouping = "layout.browseGrouping"
+
+    // The headings of that list that were folded or opened by hand, one a line.
+    const val BrowseFolds = "layout.browseFolds"
 
     // Whether the app opens on the page it was left on. Off, it opens on the library every time.
     const val ReopenPlace = "layout.reopenPlace"
@@ -70,6 +98,9 @@ object SettingKey {
     // How the entries of a source are laid out, the same for every source.
     const val BrowseStyle = "browse.style"
 
+    // Whether the grid and the rows of a source show the first tags of each entry, which cards always show.
+    const val BrowseTags = "browse.tags"
+
     // Whether saving chapters to the device is paused, kept for the next time the app opens.
     const val DownloadsPaused = "downloads.paused"
 
@@ -82,6 +113,8 @@ object SettingKey {
     const val DownloadPrefix = "downloads."
     const val DownloadWifiOnly = "downloads.wifiOnly"
     const val DownloadPagesAtOnce = "downloads.pagesAtOnce"
+    const val DownloadChaptersAtOnce = "downloads.chaptersAtOnce"
+    const val DownloadTryAgain = "downloads.tryAgain"
     const val DownloadNew = "downloads.new"
     const val DownloadNewStarted = "downloads.new.startedOnly"
     const val DownloadNewLimit = "downloads.new.limit"
@@ -124,6 +157,7 @@ object SettingKey {
 
     // The most the image cache may keep on disk in megabytes, and the share of memory it may take in percent.
     const val ImageDiskMb = "cache.imageDiskMb"
+    const val KeepCovers = "cache.keepCovers"
     const val ImageMemoryPercent = "cache.imageMemoryPercent"
 
     // The most memory the pages of the reader may take in megabytes, and how long a page stays in minutes.

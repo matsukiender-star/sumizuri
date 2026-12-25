@@ -7,10 +7,10 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Rational
+import android.view.MotionEvent
 import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +30,7 @@ import com.sumizuri.app.navigation.requestedTabOf
 import com.sumizuri.app.playback.LocalMiniPlayer
 import com.sumizuri.app.playback.MiniPlayerControl
 import com.sumizuri.app.playback.PlayingNow
+import com.sumizuri.app.ui.kit.page.SideTouch
 import com.sumizuri.app.ui.requestMaxRefreshRate
 import com.sumizuri.app.widget.Widgets
 import kotlinx.coroutines.launch
@@ -65,7 +66,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         StartLook.load(this)
-        enableEdgeToEdge()
+        drawUnderBars()
         super.onCreate(savedInstanceState)
         // A link the app was first opened with is not opened again when the app comes back from the recent apps.
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
@@ -94,6 +95,7 @@ class MainActivity : ComponentActivity() {
         }
         requestMaxRefreshRate()
         lifecycleScope.launch { StartLook.keep(this@MainActivity) }
+        lifecycleScope.launch { keepBarsReadable() }
     }
 
     // While the app is on screen, an end that comes without leaving it is reported on the next start.
@@ -131,6 +133,17 @@ class MainActivity : ComponentActivity() {
             Widgets.refresh(this)
             Widgets.keepPreviews(this)
         }
+    }
+
+    // The app follows a switch between light and dark by itself, so only the icons of the system bars have to be told.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        drawUnderBars()
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        SideTouch.note(event, window.decorView.width, resources.displayMetrics.density)
+        return super.dispatchTouchEvent(event)
     }
 
     fun enterPicture(aspect: Float) {

@@ -11,7 +11,10 @@ import com.sumizuri.app.ui.kit.chips.ChipRow
 import com.sumizuri.app.ui.kit.chips.ChipSeparator
 import com.sumizuri.app.ui.kit.chips.SortChip
 import com.sumizuri.app.ui.kit.chips.ToggleChip
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.kit.chips.hasKindChoice
+import com.sumizuri.app.ui.language.stringResource
+import com.sumizuri.app.ui.text.forKind
+import com.sumizuri.app.ui.language.stringResource
 
 // One row of chips under the category bar: the order and the quick filters, each one tap away. Suki: the kinds are in the single bar, and a tab of one kind has none.
 @Composable
@@ -32,7 +35,7 @@ internal fun LibraryControls(
         ChipSeparator()
         for (filter in QuickFilter.entries.filter { prefs.favoritesEnabled || it != QuickFilter.Favorite }) {
             val on = filter in prefs.filters
-            ToggleChip(stringResource(filter.label), on, {
+            ToggleChip(stringResource(filter.label.forKind(state.kind)), on, {
                 calls.onPrefs {
                     it.copy(
                         filters = if (on) {

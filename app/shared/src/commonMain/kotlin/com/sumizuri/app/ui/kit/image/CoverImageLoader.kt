@@ -6,12 +6,13 @@ import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.network.ktor3.KtorNetworkFetcherFactory
+import com.sumizuri.app.data.library.KeptCovers
+import com.sumizuri.app.data.net.AsksHomeNetwork
 import com.sumizuri.app.source.host.net.ImageHost
 import io.ktor.client.HttpClient
-import okio.FileSystem
 
 // One network client for the covers and the pages, so pictures from the same site reuse their connections.
-private val pictureClient = lazy { HttpClient() }
+private val pictureClient = lazy { HttpClient { install(AsksHomeNetwork) } }
 
 // The most memory the covers may take, whatever the share is. A cover is drawn at the size it is shown, a few hundred kilobytes, so this holds several hundred.
 private const val MaxMemoryBytes = 128L * 1024 * 1024
@@ -22,6 +23,7 @@ fun coverImageLoader(
     images: ImageHost,
     diskMegabytes: Int = 256,
     memoryPercent: Int = 15,
+    kept: List<KeptCovers> = emptyList(),
 ): ImageLoader = ImageLoader
     .Builder(context)
     .components {
@@ -29,7 +31,7 @@ fun coverImageLoader(
         add(LibraryCoverMapper())
         // Pictures on the device, such as saved pages and pages inside archives.
         add(LocalPictureFetcher.Factory())
-        add(GuardedImageFetcher.Factory(images, KtorNetworkFetcherFactory(httpClient = { pictureClient.value })))
+        add(GuardedImageFetcher.Factory(images, KtorNetworkFetcherFactory(httpClient = { pictureClient.value }), kept))
         // Suki: pictures in JPEG XL, which some sources serve.
         addJxlDecoder()
         addSharpDecoder()
@@ -44,7 +46,7 @@ fun coverImageLoader(
     }.diskCache {
         DiskCache
             .Builder()
-            .directory(FileSystem.SYSTEM_TEMPORARY_DIRECTORY.resolve("sumizuri_covers"))
+            .directory(imageCacheRoot().resolve("sumizuri_covers"))
             .maxSizeBytes(diskMegabytes * 1024L * 1024)
             .build()
     }.build()
@@ -61,7 +63,7 @@ fun pageImageLoader(context: PlatformContext, images: ImageHost, diskMegabytes: 
     .diskCache {
         DiskCache
             .Builder()
-            .directory(FileSystem.SYSTEM_TEMPORARY_DIRECTORY.resolve("sumizuri_pages"))
+            .directory(imageCacheRoot().resolve("sumizuri_pages"))
             .maxSizeBytes(diskMegabytes * 1024L * 1024)
             .build()
     }.build()

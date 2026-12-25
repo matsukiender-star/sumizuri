@@ -12,7 +12,6 @@ import com.sumizuri.app.data.backup.AutoBackups
 import com.sumizuri.app.data.backup.BackupRestorer
 import com.sumizuri.app.data.backup.BackupWriter
 import com.sumizuri.app.data.backup.SourceMatcher
-import com.sumizuri.app.data.backup.backupFolder
 import com.sumizuri.app.data.blocks.ProfileBlocksRepository
 import com.sumizuri.app.data.browse.BrowseLayouts
 import com.sumizuri.app.data.db.AppDatabase
@@ -20,17 +19,23 @@ import com.sumizuri.app.data.db.buildDatabase
 import com.sumizuri.app.data.download.AutoDownloads
 import com.sumizuri.app.data.download.DownloadFiles
 import com.sumizuri.app.data.download.Downloader
+import com.sumizuri.app.data.download.EpisodeChoices
 import com.sumizuri.app.data.download.SavedChapterMoves
 import com.sumizuri.app.data.download.downloadFolder
+import com.sumizuri.app.data.language.Languages
 import com.sumizuri.app.data.library.AltNameLookup
 import com.sumizuri.app.data.library.CategoryRepository
 import com.sumizuri.app.data.library.ChapterCarry
 import com.sumizuri.app.data.library.CoverFiles
 import com.sumizuri.app.data.library.EpisodeStills
+import com.sumizuri.app.data.library.KeptCovers
 import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.library.SeasonCovers
 import com.sumizuri.app.data.library.StatisticsRepository
+import com.sumizuri.app.data.library.TitlePictures
 import com.sumizuri.app.data.library.coverFolder
+import com.sumizuri.app.data.library.keptCoverFolder
+import com.sumizuri.app.data.library.titlePictureFolder
 import com.sumizuri.app.data.lists.ListRepository
 import com.sumizuri.app.data.live.LiveRepository
 import com.sumizuri.app.data.local.localFolder
@@ -59,6 +64,8 @@ import com.sumizuri.app.data.sources.SourceRepository
 import com.sumizuri.app.data.sources.SourceUpdates
 import com.sumizuri.app.data.storage.DatabaseLogSink
 import com.sumizuri.app.data.storage.StorageRepository
+import com.sumizuri.app.data.storage.places.PlaceKind
+import com.sumizuri.app.data.storage.places.Places
 import com.sumizuri.app.data.sync.TitleSync
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.data.tracker.AniListClient
@@ -67,6 +74,9 @@ import com.sumizuri.app.data.tracker.TrackerApis
 import com.sumizuri.app.data.tracker.TrackerSync
 import com.sumizuri.app.data.tracker.TrackerUse
 import com.sumizuri.app.data.tracker.Trackers
+import com.sumizuri.app.data.translate.models.ModelStore
+import com.sumizuri.app.data.translate.models.modelFolder
+import com.sumizuri.app.data.translate.page.PageModels
 import com.sumizuri.app.feature.title.chapter.ChapterPictures
 import com.sumizuri.app.source.SourceManager
 import com.sumizuri.app.source.browser.ChallengeSolver
@@ -86,8 +96,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import okio.FileSystem
+import okio.Path.Companion.toPath
 import kotlin.time.Duration.Companion.milliseconds
 
 // How often the page cache is looked through for pages to let go.
@@ -111,7 +123,14 @@ class AppContainer(
 
     // The covers the person chose from a file or another source, kept as files of this profile.
     val coverFiles = CoverFiles(coverFolder(databasePath))
+
+    // The covers of the library, kept so they show with no connection.
+    val keptCovers = KeptCovers(keptCoverFolder(databasePath))
     val settings = SettingsRepository(database, shared)
+
+    // The other pictures of the title pages, such as of the cast and the episodes, kept for the same reason.
+    val titlePictures =
+        TitlePictures(titlePictureFolder(databasePath)) { settings.flag(SettingKey.KeepCovers, true).first() }
 
     // The covers of the seasons of anime from AniList, kept beside the cache of pictures.
     val episodeStills = EpisodeStills()
@@ -127,20 +146,21 @@ class AppContainer(
     val catalogs = CatalogRepository(database)
     val sources = SourceRepository(database, session)
     val hostStore = DatabaseHostStore(database)
-    val manager = SourceManager(pages, hostStore, hostStore, localFolder(databasePath), opener)
+    val manager = SourceManager(pages, hostStore, hostStore, opener)
 
     // A bot check a person passes in a window they can see.
     val solver: ChallengeSolver get() = manager.solver
 
     val repos = RepoRepository(database, manager.repos)
-
-    // Suki: the folders are read on each use, for the place the person can choose.
-    private val downloadFiles = DownloadFiles({ downloadFolder(databasePath) })
+    private val downloadFiles = DownloadFiles(
+        databasePath.takeIf { it.isNotBlank() }?.toPath()?.parent,
+        isThere = { Places.isThere(PlaceKind.Downloads) },
+    ) { Places.folders(PlaceKind.Downloads, databasePath) }
     private val savedMoves = SavedChapterMoves(database, downloadFiles)
     val carry = ChapterCarry(database, savedMoves)
     private val work = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    // Saved chapters are kept next to the database of the profile, in a folder of their own for each profile.
+    // Saved chapters are kept next to the database of the profile or in the place the person chose, in a folder of their own for each profile.
     val downloads =
         Downloader(
             database,
@@ -152,6 +172,9 @@ class AppContainer(
             work,
             PlayerPrefsRepository(database),
         )
+
+    // The models that read the words on manga pages, fetched only once the person asks for them.
+    val pageModels = ModelStore(PageModels.pack, modelFolder(databasePath), work)
     val categories = CategoryRepository(database)
     val lists = ListRepository(database)
     val autoDownloads = AutoDownloads(library, categories, downloads, settings, work)
@@ -176,6 +199,7 @@ class AppContainer(
     val migration = TitleMigration(database, library, reading, focus, carry, savedMoves)
     val migrationPrefs = MigrationPrefsRepository(settings)
     val playerPrefs = PlayerPrefsRepository(database)
+    val episodeChoices = EpisodeChoices(database, library, sources, manager, playerPrefs, downloads, work)
     val migrations = MigrationSession(library, sources, manager, migration, migrationPrefs)
     val controls = ControlsRepository(database)
     val libraryPrefs = LibraryPrefsRepository(database)
@@ -197,7 +221,7 @@ class AppContainer(
     val matcher = SourceMatcher(database, library, sources, manager, carry, migration, repos)
 
     // The backups the app makes by itself, in a folder beside the library.
-    val autoBackups = AutoBackups(backupWriter, settings) { backupFolder(databasePath) }
+    val autoBackups = AutoBackups(backupWriter, settings, databasePath)
 
     // Writes what a sync settled into this profile, for the sync with a server and with nearby devices.
     val syncApply = SyncApply(database, categories, carry, restorer)
@@ -207,7 +231,6 @@ class AppContainer(
         LibrarySyncer(
             settings,
             backupWriter,
-            restorer,
             syncApply,
             databasePath,
             work,
@@ -236,7 +259,13 @@ class AppContainer(
     private val sweeper = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val logSink = DatabaseLogSink(database, work)
 
+    // The language of the app, given once its words are ready.
+    val language = Languages.followed(settings.text(SettingKey.Language))
+
     init {
+        // Notices that come while the app is closed are in the language of the app too.
+        Languages.expect()
+        work.launch { language.first() }
         // The log is kept in the database as well, so the lines of the last run can be read after a restart.
         AppLog.addSink(logSink)
         // Covers name the site of their source as the referrer, so the sites are kept up to date as sources come and go.

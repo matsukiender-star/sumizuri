@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.rescue
 
+import com.sumizuri.app.ui.kit.scroll.panelScroll
 import com.sumizuri.app.core.quietly
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -11,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -83,7 +82,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import okio.FileSystem
 import okio.Path
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // The line of a report that names the error.
 private const val ErrorLine = "Error: "
@@ -143,7 +142,7 @@ internal fun SafeModePage(windowBar: (@Composable () -> Unit)?) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             windowBar?.invoke()
             Box(
-                Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()),
+                Modifier.fillMaxSize().safeDrawingPadding().panelScroll(),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(

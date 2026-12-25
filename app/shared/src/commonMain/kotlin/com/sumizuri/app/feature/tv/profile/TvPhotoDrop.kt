@@ -53,7 +53,7 @@ import io.github.alexzhirkevich.qrose.rememberQrCodePainter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // A code a phone on the same network scans to send a photo for a profile. The photo is squared and kept as it comes, and handed back as the path of the picture.
 @Composable

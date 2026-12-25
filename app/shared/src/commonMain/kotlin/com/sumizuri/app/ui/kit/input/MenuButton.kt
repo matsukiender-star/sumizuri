@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.ui.kit.card.softFill
+import com.sumizuri.app.ui.kit.glass.glassPane
 import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
 import com.sumizuri.app.ui.motion.AppMotion
@@ -53,25 +54,52 @@ fun <T> MenuButton(
     // The menu opens under the pill, so the two are together in one box.
     Box(modifier) {
         SelectButton(label(selected), open) { open = true }
-        AppMenu(open, { open = false }) {
-            for (option in options) {
-                val chosen = option == selected
-                AppMenuItem(
-                    {
-                        Text(
-                            label(option),
-                            color = if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                            fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium,
+        OptionsMenu(options, selected, label, open, { open = false }, onSelect)
+    }
+}
+
+// The menu of the options of a choice, the chosen one lit and checked.
+@Composable
+fun <T> OptionsMenu(
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    open: Boolean,
+    onClose: () -> Unit,
+    onSelect: (T) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    AppMenu(open, onClose) {
+        for (option in options) {
+            val chosen = option == selected
+            AppMenuItem(
+                {
+                    Text(
+                        label(option),
+                        color = if (chosen) colors.primary else colors.onSurface,
+                        fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium,
+                    )
+                },
+                {
+                    onClose()
+                    onSelect(option)
+                },
+                modifier = if (chosen) Modifier.clip(MaterialTheme.shapes.small).background(softFill()) else Modifier,
+                trailingIcon = if (chosen) {
+                    (
+                        {
+                            Icon(
+                                Icons.Filled.Check,
+                                null,
+                                Modifier.size(18.dp),
+                                tint = colors.primary,
+                            )
+                        }
                         )
-                    },
-                    {
-                        open = false
-                        onSelect(option)
-                    },
-                    modifier = if (chosen) Modifier.clip(MaterialTheme.shapes.small).background(softFill()) else Modifier,
-                    trailingIcon = if (chosen) ({ Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary) }) else null,
-                )
-            }
+                } else {
+                    null
+                },
+            )
         }
     }
 }
@@ -83,13 +111,28 @@ fun SelectButton(text: String, open: Boolean, modifier: Modifier = Modifier, onC
     val press = remember { MutableInteractionSource() }
     val hovered by press.collectIsHoveredAsState()
     val ms = motionMs(AppMotion.Fast)
-    val fill by animateColorAsState(if (open || hovered) softFill(strong = true) else softFill(), tween(ms), label = "select fill")
-    val edge by animateColorAsState(if (open) colors.primary.copy(alpha = 0.8f) else Color.Transparent, tween(ms), label = "select edge")
+    val fill by animateColorAsState(
+        if (open ||
+            hovered
+        ) {
+            softFill(strong = true)
+        } else {
+            softFill()
+        },
+        tween(ms),
+        label = "select fill",
+    )
+    val edge by animateColorAsState(
+        if (open) colors.primary.copy(alpha = 0.8f) else Color.Transparent,
+        tween(ms),
+        label = "select edge",
+    )
     Row(
         modifier
             .heightIn(min = 38.dp)
             .clip(CircleShape)
             .background(fill)
+            .glassPane(CircleShape)
             .border(1.dp, edge, CircleShape)
             .clickable(press, ripple(), role = Role.DropdownList, onClick = onClick)
             .padding(start = 16.dp, end = 10.dp),

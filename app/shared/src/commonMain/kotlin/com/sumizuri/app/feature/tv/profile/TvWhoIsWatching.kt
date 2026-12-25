@@ -52,6 +52,7 @@ import com.sumizuri.app.shared.resources.profile_new
 import com.sumizuri.app.shared.resources.suki_tv_manage
 import com.sumizuri.app.shared.resources.tv_profile_done
 import com.sumizuri.app.shared.resources.tv_profile_title
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.motionMs
 import com.sumizuri.app.ui.theme.background.ambientBackground
@@ -60,7 +61,6 @@ import com.sumizuri.app.ui.tv.TvButton
 import com.sumizuri.app.ui.tv.TvOverlay
 import com.sumizuri.app.ui.tv.tvCard
 import kotlinx.coroutines.flow.MutableStateFlow
-import org.jetbrains.compose.resources.stringResource
 
 // How big a profile is in the picker.
 private val Face = 132.dp

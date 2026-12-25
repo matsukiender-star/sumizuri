@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.ui.kit.card.softFill
 import com.sumizuri.app.ui.kit.focusRing
+import com.sumizuri.app.ui.kit.glass.glassPane
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.feedbackScale
 import com.sumizuri.app.ui.motion.motionMs
@@ -66,6 +67,7 @@ fun SoftChip(
             .clip(CircleShape)
             .background(fill)
             .focusRing(focused && enabled)
+            .glassPane(CircleShape)
             .clickable(press, indication = null, enabled = enabled, onClick = onClick)
             .padding(
                 start = if (leadingIcon !=

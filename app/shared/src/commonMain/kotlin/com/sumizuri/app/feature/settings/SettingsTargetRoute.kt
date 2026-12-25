@@ -1,8 +1,12 @@
 package com.sumizuri.app.feature.settings
 
 import androidx.compose.runtime.Composable
+import com.sumizuri.app.data.tracker.TrackerId
 import com.sumizuri.app.feature.appupdate.AppUpdateRoute
 import com.sumizuri.app.feature.downloads.DownloadsRoute
+import com.sumizuri.app.feature.language.LanguagesRoute
+import com.sumizuri.app.feature.language.TranslateRoute
+import com.sumizuri.app.feature.nearby.NearbyRoute
 import com.sumizuri.app.feature.settings.about.AboutRoute
 import com.sumizuri.app.feature.settings.about.LegalRoute
 import com.sumizuri.app.feature.settings.about.LicensesRoute
@@ -10,6 +14,7 @@ import com.sumizuri.app.feature.settings.about.PrivacyRoute
 import com.sumizuri.app.feature.settings.controls.ControlsHubRoute
 import com.sumizuri.app.feature.settings.controls.ControlsPage
 import com.sumizuri.app.feature.settings.data.DownloadSettingsRoute
+import com.sumizuri.app.feature.settings.data.LocationsRoute
 import com.sumizuri.app.feature.settings.data.MissingSourcesRoute
 import com.sumizuri.app.feature.settings.data.StorageDataRoute
 import com.sumizuri.app.feature.settings.data.StorageDownloadsRoute
@@ -17,18 +22,20 @@ import com.sumizuri.app.feature.settings.data.StorageImagesRoute
 import com.sumizuri.app.feature.settings.data.StorageReaderRoute
 import com.sumizuri.app.feature.settings.data.StorageRoute
 import com.sumizuri.app.feature.settings.library.ChapterListRoute
-import com.sumizuri.app.feature.settings.library.ShowRulesRoute
 import com.sumizuri.app.feature.settings.library.LibraryUpdatesRoute
+import com.sumizuri.app.feature.settings.library.ShowRulesRoute
+import com.sumizuri.app.feature.settings.look.AppIconRoute
 import com.sumizuri.app.feature.settings.look.AppearanceRoute
 import com.sumizuri.app.feature.settings.look.LayoutRoute
+import com.sumizuri.app.feature.settings.look.NavTabsRoute
 import com.sumizuri.app.feature.settings.reading.PlayerSettingsRoute
 import com.sumizuri.app.feature.settings.reading.ReadingRoute
 import com.sumizuri.app.feature.settings.system.AdvancedRoute
 import com.sumizuri.app.feature.settings.system.DiagnosticsRoute
-import com.sumizuri.app.feature.settings.system.PerformanceRoute
+import com.sumizuri.app.feature.settings.system.ExperimentalRoute
 import com.sumizuri.app.feature.settings.system.NetworkRoute
+import com.sumizuri.app.feature.settings.system.PerformanceRoute
 import com.sumizuri.app.feature.settings.system.SecurityRoute
-import com.sumizuri.app.feature.nearby.NearbyRoute
 import com.sumizuri.app.feature.sync.SyncRoute
 import com.sumizuri.app.feature.sync.account.SyncDeleteRoute
 import com.sumizuri.app.feature.sync.account.SyncDetailsRoute
@@ -45,28 +52,26 @@ import com.sumizuri.app.feature.sync.admin.SyncAdminLogRoute
 import com.sumizuri.app.feature.sync.admin.SyncAdminPeopleRoute
 import com.sumizuri.app.feature.sync.admin.SyncAdminSettingsRoute
 import com.sumizuri.app.feature.sync.admin.SyncAdminUserRoute
-import com.sumizuri.app.data.tracker.TrackerId
+import com.sumizuri.app.feature.sync.home.SyncAccountRoute
+import com.sumizuri.app.feature.sync.home.SyncAdminRoute
+import com.sumizuri.app.feature.sync.home.SyncServerRoute
 import com.sumizuri.app.feature.trackers.TrackerDetailsRoute
 import com.sumizuri.app.feature.trackers.TrackerRoute
 import com.sumizuri.app.feature.trackers.TrackerRulesRoute
 import com.sumizuri.app.feature.trackers.TrackersRoute
-import com.sumizuri.app.feature.settings.system.ExperimentalRoute
-import com.sumizuri.app.feature.sync.home.SyncServerRoute
-import com.sumizuri.app.feature.sync.home.SyncAccountRoute
-import com.sumizuri.app.feature.sync.home.SyncAdminRoute
-import com.sumizuri.app.feature.settings.look.AppIconRoute
 import com.sumizuri.app.feature.widget.WidgetsRoute
-import com.sumizuri.app.feature.settings.look.NavTabsRoute
 
-// The page a target of the settings stands for, for the targets that have no page of their own above. A page that leads on to another asks for it with onOpen, the page of the controls opens one of them with onOpenControls, and the page of the missing sources moves a title with onMove.
+// The page a target of the settings stands for, for the targets that have no page of their own above. A page that leads on to another asks for it with onOpen, the page of the controls opens one of them with onOpenControls, the page of the missing sources moves a title with onMove, and the page of downloads opens one with onOpenTitle.
 @Composable
-fun SettingsTargetRoute(target: SettingsTarget, onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit, onMove: (Long) -> Unit, onMigrate: (List<Long>) -> Unit, onEditTheme: (String) -> Unit, onOpenControls: (ControlsPage) -> Unit) {
+fun SettingsTargetRoute(target: SettingsTarget, onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit, onMove: (Long) -> Unit, onMigrate: (List<Long>) -> Unit, onEditTheme: (String) -> Unit, onOpenTitle: (Long) -> Unit, onOpenControls: (ControlsPage) -> Unit) {
     when (target) {
         SettingsTarget.Controls -> ControlsHubRoute(onBack, onOpenControls)
         SettingsTarget.Appearance -> AppearanceRoute(onBack, onEditTheme)
         SettingsTarget.AppIcon -> AppIconRoute(onBack)
         SettingsTarget.Widgets -> WidgetsRoute(onBack)
-        SettingsTarget.Layout -> LayoutRoute(onBack, { onOpen(SettingsTarget.LibraryDisplay) }) { onOpen(SettingsTarget.Tabs) }
+        SettingsTarget.Layout -> LayoutRoute(onBack, { onOpen(SettingsTarget.LibraryDisplay) }, { onOpen(SettingsTarget.Languages) }) { onOpen(SettingsTarget.Tabs) }
+        SettingsTarget.Languages -> LanguagesRoute(onBack) { onOpen(SettingsTarget.Translate) }
+        SettingsTarget.Translate -> TranslateRoute(onBack)
         SettingsTarget.Tabs -> NavTabsRoute(onBack)
         SettingsTarget.LibraryUpdates -> LibraryUpdatesRoute(onBack) { onOpen(SettingsTarget.Shelves) }
         SettingsTarget.MissingSources -> MissingSourcesRoute(onBack, onMove, onMigrate)
@@ -77,8 +82,9 @@ fun SettingsTargetRoute(target: SettingsTarget, onBack: () -> Unit, onOpen: (Set
         SettingsTarget.StorageImages -> StorageImagesRoute(onBack)
         SettingsTarget.StorageReader -> StorageReaderRoute(onBack)
         SettingsTarget.StorageData -> StorageDataRoute(onBack)
-        SettingsTarget.Downloads -> DownloadsRoute(onBack) { onOpen(SettingsTarget.DownloadOptions) }
-        SettingsTarget.DownloadOptions -> DownloadSettingsRoute(onBack) { onOpen(SettingsTarget.Downloads) }
+        SettingsTarget.Locations -> LocationsRoute(onBack)
+        SettingsTarget.Downloads -> DownloadsRoute(onBack, { onOpen(SettingsTarget.Locations) }, onOpenTitle) { onOpen(SettingsTarget.DownloadOptions) }
+        SettingsTarget.DownloadOptions -> DownloadSettingsRoute(onBack, { onOpen(SettingsTarget.Locations) }) { onOpen(SettingsTarget.Downloads) }
         SettingsTarget.Sync -> SyncRoute(onBack, onOpen)
         SettingsTarget.SyncLink -> SyncLinkRoute(onBack)
         SettingsTarget.SyncServer -> SyncServerRoute(onBack)

@@ -22,7 +22,9 @@ import com.sumizuri.app.data.model.reader.ReaderQuality
 import com.sumizuri.app.data.model.reader.ReaderScale
 import com.sumizuri.app.data.model.reader.ReaderSettings
 import com.sumizuri.app.data.model.reader.ReaderTextAlign
+import com.sumizuri.app.data.model.reader.ReaderWide
 import com.sumizuri.app.data.model.reader.ReaderZoomStart
+import com.sumizuri.app.feature.reader.controls.CountsAtSetting
 import com.sumizuri.app.feature.reader.controls.PageTurnSetting
 import com.sumizuri.app.feature.reader.controls.stripWidth
 import com.sumizuri.app.feature.settings.GlobalReaderViewModel
@@ -47,6 +49,8 @@ import com.sumizuri.app.shared.resources.reader_crop_borders
 import com.sumizuri.app.shared.resources.reader_crop_borders_hint
 import com.sumizuri.app.shared.resources.reader_default_mode
 import com.sumizuri.app.shared.resources.reader_dual
+import com.sumizuri.app.shared.resources.reader_dual_wide
+import com.sumizuri.app.shared.resources.reader_dual_wide_hint
 import com.sumizuri.app.shared.resources.reader_font
 import com.sumizuri.app.shared.resources.reader_gap
 import com.sumizuri.app.shared.resources.reader_grayscale
@@ -73,8 +77,11 @@ import com.sumizuri.app.shared.resources.reader_scale
 import com.sumizuri.app.shared.resources.reader_text_align
 import com.sumizuri.app.shared.resources.reader_text_size
 import com.sumizuri.app.shared.resources.reader_warmth
+import com.sumizuri.app.shared.resources.reader_wide
 import com.sumizuri.app.shared.resources.reader_wpm
 import com.sumizuri.app.shared.resources.reader_zoom_start
+import com.sumizuri.app.shared.resources.reader_zoom_steps
+import com.sumizuri.app.shared.resources.reader_zoom_steps_hint
 import com.sumizuri.app.shared.resources.reading_group_screen
 import com.sumizuri.app.shared.resources.reading_group_scroll
 import com.sumizuri.app.shared.resources.reading_group_speed
@@ -87,9 +94,9 @@ import com.sumizuri.app.ui.kit.setting.ChoiceSetting
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.kit.setting.SliderSetting
 import com.sumizuri.app.ui.kit.setting.SwitchSetting
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.text.percentText
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 // The parts of the page of the reader, one under the other with pills that jump to each.
@@ -150,6 +157,7 @@ private fun GeneralPart(settings: ReaderSettings, model: GlobalReaderViewModel) 
                 { on -> model.update { it.copy(inlineNext = on) } },
             )
         }
+        padded { CountsAtSetting(settings.countsAt) { value -> model.update { it.copy(countsAt = value) } } }
         padded {
             SliderSetting(Res.string.reader_auto_speed, settings.autoSpeed.toFloat(), 20f..600f, {
                 it.roundToInt().toString()
@@ -266,9 +274,22 @@ private fun MangaPart(settings: ReaderSettings, model: GlobalReaderViewModel) {
             }) { value -> model.update { it.copy(scale = value) } }
         }
         padded {
+            ChoiceSetting(Res.string.reader_wide, ReaderWide.entries, settings.wide, {
+                stringResource(it.label)
+            }) { value -> model.update { it.copy(wide = value) } }
+        }
+        padded {
             ChoiceSetting(Res.string.reader_dual, ReaderDual.entries, settings.dual, {
                 stringResource(it.label)
             }) { value -> model.update { it.copy(dual = value) } }
+        }
+        // Only dual page pairs pages, so the choice shows with it.
+        if (settings.dual != ReaderDual.Off) {
+            padded {
+                SwitchSetting(Res.string.reader_dual_wide, settings.dualWideAlone, { value ->
+                    model.update { it.copy(dualWideAlone = value) }
+                }, Res.string.reader_dual_wide_hint)
+            }
         }
         padded {
             ChoiceSetting(Res.string.reader_gap, ReaderGap.entries, settings.gap, {
@@ -280,6 +301,11 @@ private fun MangaPart(settings: ReaderSettings, model: GlobalReaderViewModel) {
             ChoiceSetting(Res.string.reader_zoom_start, ReaderZoomStart.entries, settings.zoomStart, {
                 stringResource(it.label)
             }) { value -> model.update { it.copy(zoomStart = value) } }
+        }
+        padded {
+            SwitchSetting(Res.string.reader_zoom_steps, settings.zoomSteps, { on ->
+                model.update { it.copy(zoomSteps = on) }
+            }, Res.string.reader_zoom_steps_hint)
         }
         padded {
             SwitchSetting(Res.string.reader_panel_zoom, settings.panelZoom, { on ->

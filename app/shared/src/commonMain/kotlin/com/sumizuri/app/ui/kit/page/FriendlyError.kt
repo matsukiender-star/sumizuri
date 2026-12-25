@@ -63,7 +63,7 @@ import com.sumizuri.app.ui.kit.input.ActionButton
 import com.sumizuri.app.ui.kit.input.rememberCopyText
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // Maps raw technical errors into a human-friendly icon, title and explanation.
 internal data class FriendlyErrorInfo(

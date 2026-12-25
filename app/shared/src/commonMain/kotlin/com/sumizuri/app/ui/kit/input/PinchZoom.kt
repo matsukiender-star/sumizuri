@@ -14,9 +14,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.graphicsLayer
@@ -25,12 +27,15 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.motionMs
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.ceil
 import kotlin.math.exp
 
 // Under this the content counts as not zoomed, so it snaps back and a single finger scrolls it again.
@@ -44,41 +49,76 @@ private const val DoubleTapGap = 300L
 private const val DoubleTapReach = 48
 private const val DoubleTapScale = 2.5f
 
-// Two fingers zoom and move what is under them, and with the control key the mouse wheel zooms. While zoomed one finger moves it too. Fingers are taken before the content under them, and only while zoomed or with two fingers down.
-// Suki: widen is asked first on each notch of the wheel, so the content grows sharp before it is magnified, and is undone after the zoom on the way back. Centered, the wheel zooms to the middle of the window instead of the pointer.
-@Composable
-fun Modifier.pinchZoom(maxScale: Float = 5f, widen: ((grow: Boolean) -> Boolean)? = null, centered: Boolean = false): Modifier {
-    val latestWiden by rememberUpdatedState(widen)
-    val latestCentered by rememberUpdatedState(centered)
-    var scale by remember { mutableFloatStateOf(1f) }
-    var offset by remember { mutableStateOf(Offset.Zero) }
-    val scope = rememberCoroutineScope()
-    var glide by remember { mutableStateOf<Job?>(null) }
-    val glideMs by rememberUpdatedState(motionMs(AppMotion.Page))
+// How much of the window one step across a zoomed page moves, so a strip of what was seen stays in sight.
+private const val StepShare = 0.85f
+
+// The zoom of what is under the fingers, kept outside of it so the content can ask how far it is zoomed, find where a tap lands on the window, and step across it.
+class PinchZoomState internal constructor(private val scope: CoroutineScope, private val maxScale: Float) {
+    var scale by mutableFloatStateOf(1f)
+        private set
+    var offset by mutableStateOf(Offset.Zero)
+        private set
+    internal var size by mutableStateOf(IntSize.Zero)
+    internal var glideMs = 0
+    private var glide: Job? = null
+    private var glideEnd = Offset.Zero
+
+    // How large the picture is before the zoom, in the middle of the window, or null when it fills it. The view stays on the picture and never stops on the empty space around it.
+    internal var picture: Size? = null
+
+    val zoomed: Boolean get() = scale > Snap
+
+    // Where a point of the content is drawn on the window, which is where a finger has to go to reach it.
+    fun onWindow(point: Offset): Offset {
+        val middle = Offset(size.width / 2f, size.height / 2f)
+        return (point - middle) * scale + middle + offset
+    }
+
+    // How far the offset can go each way before the picture leaves the window. A side that fits in the window stays in the middle.
+    private fun limits(at: Float = scale): Offset {
+        val width = picture?.width ?: size.width.toFloat()
+        val height = picture?.height ?: size.height.toFloat()
+        return Offset(((width * at - size.width) / 2f).coerceAtLeast(0f), ((height * at - size.height) / 2f).coerceAtLeast(0f))
+    }
+
+    // Brings the view back onto the picture after another one took its place.
+    internal fun settle() {
+        if (!zoomed || glide?.isActive == true) return
+        val limit = limits()
+        offset = Offset(offset.x.coerceIn(-limit.x, limit.x), offset.y.coerceIn(-limit.y, limit.y))
+    }
+
+    // Takes the zoom off at once.
+    fun reset() {
+        glide?.cancel()
+        scale = 1f
+        offset = Offset.Zero
+    }
 
     // Where a zoom by the factor around the focus ends: the point under it stays where it is, and the content never leaves the window.
-    fun zoomed(focus: Offset, size: IntSize, factor: Float, pan: Offset): Pair<Float, Offset>? {
+    internal fun zoomed(focus: Offset, factor: Float, pan: Offset): Pair<Float, Offset>? {
         // A gesture with no finger that was already down gives no centroid, and one NaN in the scale or offset leaves the content drawn nowhere.
         if (!focus.isSpecified || !pan.isSpecified || !factor.isFinite() || !focus.x.isFinite() || !focus.y.isFinite() || !pan.x.isFinite() || !pan.y.isFinite()) return null
         val next = (scale * factor).coerceIn(1f, maxScale)
         if (next < Snap) return 1f to Offset.Zero
         val from = focus - Offset(size.width / 2f, size.height / 2f)
         val moved = from - (from - offset) * (next / scale) + pan
-        val limitX = size.width * (next - 1f) / 2f
-        val limitY = size.height * (next - 1f) / 2f
-        return next to Offset(moved.x.coerceIn(-limitX, limitX), moved.y.coerceIn(-limitY, limitY))
+        val limit = limits(next)
+        return next to Offset(moved.x.coerceIn(-limit.x, limit.x), moved.y.coerceIn(-limit.y, limit.y))
     }
 
     // Fingers and the wheel move the zoom at once, and take over from a glide that is still going.
-    fun zoomAt(focus: Offset, size: IntSize, factor: Float, pan: Offset) {
-        val (next, moved) = zoomed(focus, size, factor, pan) ?: return
+    internal fun zoomAt(focus: Offset, factor: Float, pan: Offset) {
+        // A finger that only rests on the page does not stop a step that is still going.
+        if (factor == 1f && pan == Offset.Zero) return
+        val (next, moved) = zoomed(focus, factor, pan) ?: return
         glide?.cancel()
         scale = next
         offset = moved
     }
 
-    // A double tap glides to its zoom, unless the person asked for less motion.
-    fun glideTo(target: Float, to: Offset) {
+    // A double tap and a step glide to where they go, unless the person asked for less motion.
+    internal fun glideTo(target: Float, to: Offset) {
         glide?.cancel()
         if (glideMs <= 0) {
             scale = target
@@ -87,6 +127,7 @@ fun Modifier.pinchZoom(maxScale: Float = 5f, widen: ((grow: Boolean) -> Boolean)
         }
         val fromScale = scale
         val fromOffset = offset
+        glideEnd = to
         glide = scope.launch {
             animate(0f, 1f, animationSpec = tween(glideMs, easing = AppMotion.Entrance)) { t, _ ->
                 scale = fromScale + (target - fromScale) * t
@@ -95,8 +136,70 @@ fun Modifier.pinchZoom(maxScale: Float = 5f, widen: ((grow: Boolean) -> Boolean)
         }
     }
 
+    // Moves a zoomed view one step on in reading order: across the row the way the page reads, then down a row starting again at its first side. Back goes the other way. Says false when the view is already at the end that way, or not zoomed, so the page can turn instead.
+    fun step(forward: Boolean, rightToLeft: Boolean): Boolean {
+        if (!zoomed) return false
+        val limit = limits()
+        val across = evenStep(limit.x * 2f, size.width * StepShare)
+        val down = evenStep(limit.y * 2f, size.height * StepShare)
+        // A larger offset shows more of the left of the content, so reading right to left moves it up.
+        val onward = if (rightToLeft == forward) 1f else -1f
+        val rowStart = if (rightToLeft == forward) -limit.x else limit.x
+        // A tap that comes before the last step has settled goes on from where that step ends.
+        val from = if (glide?.isActive == true) glideEnd else offset
+        val x = from.x
+        val y = from.y
+        val edge = 0.5f
+        val target = when {
+            if (onward > 0) x < limit.x - edge else x > -limit.x + edge ->
+                Offset((x + onward * across).coerceIn(-limit.x, limit.x), y)
+
+            if (forward) y > -limit.y + edge else y < limit.y - edge ->
+                Offset(rowStart, (y + if (forward) -down else down).coerceIn(-limit.y, limit.y))
+
+            else -> return false
+        }
+        glideTo(scale, target)
+        return true
+    }
+
+    // The way there cut into steps of one size, none longer than the most, so the last one is not a tiny move.
+    private fun evenStep(way: Float, most: Float): Float = if (way <= 0f || most <= 0f) 0f else way / ceil(way / most)
+
+    // Puts a zoomed view at the start of a page, or at its end when going back, for the page a step turned to.
+    fun toPageEdge(start: Boolean, rightToLeft: Boolean) {
+        if (!zoomed) return
+        val limit = limits()
+        val x = if (rightToLeft == start) -limit.x else limit.x
+        glide?.cancel()
+        offset = Offset(x, if (start) limit.y else -limit.y)
+    }
+}
+
+// The zoom of the reader around its pages, for the pages to step across while zoomed. Null where nothing is zoomed.
+val LocalPinchZoom = staticCompositionLocalOf<PinchZoomState?> { null }
+
+@Composable
+fun rememberPinchZoomState(maxScale: Float = 5f): PinchZoomState {
+    val scope = rememberCoroutineScope()
+    return remember(maxScale) { PinchZoomState(scope, maxScale) }
+}
+
+// Two fingers zoom and move what is under them, and with the control key the mouse wheel zooms. While zoomed one finger moves it too. Fingers are taken before the content under them, and only while zoomed or with two fingers down.
+// Suki: widen is asked first on each notch of the wheel, so the content grows sharp before it is magnified, and is undone after the zoom on the way back. Centered keeps the wheel zoom on the middle of the window, as on a computer.
+@Composable
+fun Modifier.pinchZoom(
+    state: PinchZoomState = rememberPinchZoomState(),
+    widen: ((grow: Boolean) -> Boolean)? = null,
+    centered: Boolean = false,
+): Modifier {
+    val latestWiden by rememberUpdatedState(widen)
+    val latestCentered by rememberUpdatedState(centered)
+    val glideMs by rememberUpdatedState(motionMs(AppMotion.Page))
+    state.glideMs = glideMs
     return this
-        .pointerInput(Unit) {
+        .onSizeChanged { state.size = it }
+        .pointerInput(state) {
             var lastTapAt = -DoubleTapGap
             var lastTapPosition = Offset.Zero
             awaitEachGesture {
@@ -104,8 +207,8 @@ fun Modifier.pinchZoom(maxScale: Float = 5f, widen: ((grow: Boolean) -> Boolean)
                 var tap = true
                 do {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
-                    if (event.changes.count { it.pressed } >= 2 || scale > Snap) {
-                        zoomAt(event.calculateCentroid(useCurrent = false), size, event.calculateZoom(), event.calculatePan())
+                    if (event.changes.count { it.pressed } >= 2 || state.zoomed) {
+                        state.zoomAt(event.calculateCentroid(useCurrent = false), event.calculateZoom(), event.calculatePan())
                         event.changes.forEach { if (it.positionChanged()) it.consume() }
                     }
                     if (event.changes.size > 1 || event.changes.any { (it.position - down.position).getDistance() > viewConfiguration.touchSlop }) tap = false
@@ -115,10 +218,10 @@ fun Modifier.pinchZoom(maxScale: Float = 5f, widen: ((grow: Boolean) -> Boolean)
                             // The second tap is taken here, so what is under it does not act on it too.
                             up.consume()
                             lastTapAt = -DoubleTapGap
-                            if (scale > Snap) {
-                                glideTo(1f, Offset.Zero)
+                            if (state.zoomed) {
+                                state.glideTo(1f, Offset.Zero)
                             } else {
-                                zoomed(up.position, size, DoubleTapScale, Offset.Zero)?.let { (next, moved) -> glideTo(next, moved) }
+                                state.zoomed(up.position, DoubleTapScale, Offset.Zero)?.let { (next, moved) -> state.glideTo(next, moved) }
                             }
                         } else {
                             lastTapAt = up.uptimeMillis
@@ -127,26 +230,26 @@ fun Modifier.pinchZoom(maxScale: Float = 5f, widen: ((grow: Boolean) -> Boolean)
                     }
                 } while (event.changes.any { it.pressed })
             }
-        }.pointerInput(Unit) {
+        }.pointerInput(state) {
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     if (event.type == PointerEventType.Scroll && event.keyboardModifiers.isCtrlPressed) {
                         val change = event.changes.first()
                         val grow = change.scrollDelta.y < 0f
-                        val widened = change.scrollDelta.y != 0f && (grow || scale <= 1f) && latestWiden?.invoke(grow) == true
+                        val widened = change.scrollDelta.y != 0f && (grow || !state.zoomed) && latestWiden?.invoke(grow) == true
                         if (!widened) {
                             val focus = if (latestCentered) Offset(size.width / 2f, size.height / 2f) else change.position
-                            zoomAt(focus, size, exp(-change.scrollDelta.y * WheelStep), Offset.Zero)
+                            state.zoomAt(focus, exp(-change.scrollDelta.y * WheelStep), Offset.Zero)
                         }
                         change.consume()
                     }
                 }
             }
         }.graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-            translationX = offset.x
-            translationY = offset.y
+            scaleX = state.scale
+            scaleY = state.scale
+            translationX = state.offset.x
+            translationY = state.offset.y
         }
 }

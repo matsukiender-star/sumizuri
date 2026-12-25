@@ -94,7 +94,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.decodeToImageBitmap
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // Suki: a color and an icon of the person's choice for each folder, so folders full of look-alike sources tell apart, and the full name of a source or a folder in a tip when the page has to cut it.
 

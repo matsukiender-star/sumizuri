@@ -21,6 +21,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,13 +49,16 @@ import com.sumizuri.app.feature.title.info.TitleHeading
 import com.sumizuri.app.feature.title.info.TitleSummary
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.title_continue_next
+import com.sumizuri.app.ui.kit.glass.LocalGlass
+import com.sumizuri.app.ui.kit.glass.glassSource
+import com.sumizuri.app.ui.kit.glass.rememberGlassSource
 import com.sumizuri.app.ui.kit.page.LoadStatus
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.keptNavigationBars
 import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
 import com.sumizuri.app.ui.motion.Rise
 import com.sumizuri.app.ui.text.displayName
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // How far down the screen the cover reaches, and how much of it shows before the page starts over it. The cover is the backdrop of the page, so a good part of it shows above the name and the buttons.
 private const val Reach = 0.68f
@@ -83,22 +87,15 @@ internal fun PhoneTitle(
     val model = rememberChapterListModel(state, openSeason)
     val reach = height * Reach
     val bar = titleBarRoom()
-    val scroll by remember {
-        derivedStateOf {
-            if (list.firstVisibleItemIndex ==
-                0
-            ) {
-                list.firstVisibleItemScrollOffset
-            } else {
-                Int.MAX_VALUE / 4
-            }
-        }
-    }
+    val scroll by rememberTitleScroll(list)
     // Once the name and the buttons have scrolled away, a small continue button waits at the bottom.
     val past by remember { derivedStateOf { list.firstVisibleItemIndex > 1 } }
     val barAt = with(LocalDensity.current) { (if (beside) BesideReach * 0.5f else reach * 0.6f).toPx() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = maxOf(2, ((maxWidth - PageGutter * 2) / CellWidth).toInt())
+        val glass = rememberGlassSource()
+        // The page is what the bar and the picking bar see through when they are glass.
+        Box(Modifier.fillMaxSize().glassSource(glass)) {
         if (beside) {
             TitleBackdrop(title, bar + BesideReach, state.focus) { scroll }
         } else {
@@ -172,6 +169,7 @@ internal fun PhoneTitle(
                 chaptersWait()
             }
         }
+        }
         // Once the continue button has scrolled away with the banner, a smaller one waits at the bottom, so going on never needs a scroll back up.
         val target = state.target
         Rise(
@@ -193,10 +191,12 @@ internal fun PhoneTitle(
                 )
             }
         }
+        CompositionLocalProvider(LocalGlass provides glass) {
         if (state.selecting) {
             SelectionBar(
                 state.selected.size,
                 model.shown.size,
+                title.kind,
                 calls.selection,
                 Modifier.align(Alignment.TopCenter),
                 calls.downloads,
@@ -208,6 +208,7 @@ internal fun PhoneTitle(
                 calls.onBack,
                 Modifier.align(Alignment.TopCenter),
             ) { shade -> TitleBarActions(state, title, calls, onBackground, shade) }
+        }
         }
     }
 }

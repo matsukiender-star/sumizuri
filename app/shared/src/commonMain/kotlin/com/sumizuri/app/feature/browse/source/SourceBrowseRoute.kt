@@ -49,6 +49,7 @@ fun SourceBrowseRoute(
                 ?: BrowseStyle.Grid
         }
     }.collectAsStateWithLifecycle(BrowseStyle.Grid)
+    val tags by remember { container.settings.flag(SettingKey.BrowseTags, false) }.collectAsStateWithLifecycle(false)
     val scope = rememberCoroutineScope()
     // A title of the same name in the library is asked about before the cover adds another.
     val guard = rememberDuplicateGuard(onOpen = onOpenSaved)
@@ -80,6 +81,7 @@ fun SourceBrowseRoute(
             onFetchDetails = viewModel::fetchDetails,
             onImport = viewModel::onImport,
             onStyle = { scope.launch { container.settings.setText(SettingKey.BrowseStyle, it.name) } },
+            onTags = { scope.launch { container.settings.setFlag(SettingKey.BrowseTags, it) } },
             onRemove = viewModel::onRemove,
             onConfirmRemove = viewModel::onConfirmRemove,
             onCancelRemove = viewModel::onCancelRemove,
@@ -91,5 +93,5 @@ fun SourceBrowseRoute(
             container.manager.open(viewModel.state.value.source).valueOrNull()
         }
     }
-    SourceBrowseScreen(state, style, actions, selection, onEditTitle)
+    SourceBrowseScreen(state, style, actions, selection, onEditTitle, tags)
 }

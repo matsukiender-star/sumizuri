@@ -8,6 +8,26 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +52,19 @@ import com.sumizuri.app.feature.browse.manage.SourceCalls
 import com.sumizuri.app.feature.lists.libraryGrid
 import com.sumizuri.app.feature.share.ShareDialog
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.browse_add_section
+import com.sumizuri.app.shared.resources.browse_arrange
+import com.sumizuri.app.shared.resources.browse_edit
+import com.sumizuri.app.shared.resources.browse_edit_copy
+import com.sumizuri.app.shared.resources.browse_edit_done
+import com.sumizuri.app.shared.resources.browse_edit_reset
+import com.sumizuri.app.shared.resources.browse_edit_share
+import com.sumizuri.app.shared.resources.browse_look_to_sources
+import com.sumizuri.app.shared.resources.browse_manage
+import com.sumizuri.app.shared.resources.browse_refresh
+import com.sumizuri.app.shared.resources.browse_title
+import com.sumizuri.app.shared.resources.discover_show_hidden
+import com.sumizuri.app.shared.resources.global_search_title
 import com.sumizuri.app.shared.resources.more
 import com.sumizuri.app.shared.resources.share_kind_browse
 import com.sumizuri.app.shared.resources.share_title
@@ -42,8 +75,10 @@ import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageList
 import com.sumizuri.app.ui.kit.page.ReadableColumn
+import com.sumizuri.app.ui.language.pluralStringResource
+import com.sumizuri.app.ui.language.stringResource
 import kotlinx.coroutines.flow.distinctUntilChanged
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // What the Browse page can ask for.
 internal class DiscoverCalls(
@@ -66,6 +101,8 @@ internal class DiscoverCalls(
     val onShowHidden: () -> Unit = {},
     // Suki: adds a suggestion to the library from its menu.
     val onAdd: (Pick) -> Unit = {},
+    // Turns Browse into the list of the sources.
+    val onShowSources: () -> Unit = {},
 )
 
 // What changes the parts of the page.
@@ -151,7 +188,7 @@ private fun DiscoverPage(state: DiscoverState, calls: DiscoverCalls) {
                 },
             ) {
                 if (editing && arranging) {
-                    ArrangeList(state.sections, calls.layout) { changing = it }
+                    ArrangeList(kind, state.sections, calls.layout) { changing = it }
                     return@HidingBarFrame
                 }
                 // Each choice has its own place on the page, so a new choice starts at its top.
@@ -171,6 +208,7 @@ private fun DiscoverPage(state: DiscoverState, calls: DiscoverCalls) {
                                 item(key = "bar:$id") {
                                     SectionBar(
                                         slice.section,
+                                        kind,
                                         movesOf(sections, id, calls.layout) { changing = id },
                                         Modifier.animateItem(),
                                     )
@@ -196,6 +234,7 @@ private fun DiscoverPage(state: DiscoverState, calls: DiscoverCalls) {
         val section = sections.firstOrNull { it.id == id } ?: return@let
         SectionSheet(
             section,
+            kind,
             state.strip,
             state.mixCount to calls.layout.onMix,
             { calls.layout.onSections(sections.changed(id) { _ -> it }) },
@@ -214,7 +253,7 @@ private fun DiscoverPage(state: DiscoverState, calls: DiscoverCalls) {
         ) { sharing = false }
     }
     if (adding) {
-        AddSectionSheet(sections.any { it.content == SectionContent.Strip }, { content ->
+        AddSectionSheet(kind, sections.any { it.content == SectionContent.Strip }, { content ->
             adding = false
             val made = newSection(newSectionId(), content)
             calls.layout.onSections(sections.withNew(made))
@@ -235,5 +274,13 @@ private fun EndlessMore(list: LazyListState, slices: List<Slice>, calls: Discove
             val near = (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - MoreWithin
             near to info.totalItemsCount
         }.distinctUntilChanged().collect { (near, _) -> if (near) latest?.let(calls.onMore) }
+    }
+}
+
+
+private fun open(calls: DiscoverCalls): (Shown) -> Unit = { shown ->
+    when (shown) {
+        is Pick -> calls.onOpenEntry(shown.source, shown.entry)
+        is Held -> calls.onOpenSaved(shown.title.id)
     }
 }

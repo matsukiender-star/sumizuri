@@ -76,6 +76,13 @@ interface TitleDao {
     @Query("SELECT id FROM title WHERE inLibrary = 1 AND status = :status")
     suspend fun libraryIdsWithStatus(status: Int): List<Long>
 
+    // The shows of the library whose source lists several seasons as one title.
+    @Query(
+        "SELECT t.id FROM title t JOIN chapter c ON c.titleId = t.id WHERE t.inLibrary = 1 AND t.kind = 2 " +
+            "GROUP BY t.id HAVING COUNT(c.season) > 0 AND COUNT(DISTINCT IFNULL(c.season, '')) > 1",
+    )
+    suspend fun libraryShowsWithSeasons(): List<Long>
+
     // The titles of the library of which no chapter is read.
     @Query("SELECT id FROM title t WHERE inLibrary = 1 AND NOT EXISTS (SELECT 1 FROM progress p WHERE p.titleId = t.id AND p.read = 1)")
     suspend fun libraryIdsNeverRead(): List<Long>
@@ -116,6 +123,13 @@ interface TitleDao {
     // The names of the library, to warn before the same title is saved twice.
     @Query("SELECT id, name, kind, sourceId, altNames FROM title WHERE inLibrary = 1")
     suspend fun libraryNames(): List<TitleName>
+
+    // The covers of the library that come from the web, the newest title first.
+    @Query("SELECT coverUrl, sourceId FROM title WHERE inLibrary = 1 AND coverUrl LIKE 'http%' ORDER BY addedAt DESC")
+    fun observeLibraryCovers(): Flow<List<CoverRow>>
+
+    @Query("SELECT id FROM title WHERE inLibrary = 1")
+    suspend fun libraryIds(): List<Long>
 
     // The entries of one source that are in the library, read from the index alone.
     @Query("SELECT externalId FROM title WHERE sourceId = :sourceId AND inLibrary = 1")

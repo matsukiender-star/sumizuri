@@ -15,6 +15,6 @@ enum class QuickFilter(val label: StringResource) {
     Completed(Res.string.filter_completed),
     Favorite(Res.string.filter_favorite),
 
-    // Suki: only the titles with chapters saved on this device.
+    // Titles with something to read or watch without a connection.
     Downloaded(Res.string.filter_downloaded),
 }

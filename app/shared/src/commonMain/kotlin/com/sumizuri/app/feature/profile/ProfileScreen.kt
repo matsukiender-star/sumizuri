@@ -42,8 +42,8 @@ import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.TopBarButton
 import com.sumizuri.app.ui.kit.page.pageScroll
 import com.sumizuri.app.ui.kit.setting.SettingsSection
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.pluralStringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // The windows the page can open over itself. Editing carries the profile being edited, and null makes a new one.
 private sealed interface Window {

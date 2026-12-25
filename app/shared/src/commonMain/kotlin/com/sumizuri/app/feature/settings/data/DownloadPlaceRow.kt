@@ -37,7 +37,7 @@ import com.sumizuri.app.ui.kit.setting.SettingIcon
 import com.sumizuri.app.ui.kit.setting.SettingRow
 import kotlinx.coroutines.launch
 import okio.Path
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // Where downloads, backups and updates go, for every profile of this device: any folder on a computer, the phone or one of its cards on a phone. Changing it moves what is there.
 @Composable

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.model.FeedItem
 import com.sumizuri.app.data.model.library.LibrarySection
 import com.sumizuri.app.data.model.library.ShelfStyle
+import com.sumizuri.app.data.model.library.continueLabel
 import com.sumizuri.app.feature.library.LibraryCalls
 import com.sumizuri.app.feature.library.LibraryState
 import com.sumizuri.app.feature.library.tile.scaled
@@ -43,11 +44,11 @@ import com.sumizuri.app.ui.kit.card.AppSectionLabel
 import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.scroll.ArrowLazyRow
 import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.motion.entrance
 import com.sumizuri.app.ui.motion.feedbackScale
 import com.sumizuri.app.ui.text.displayName
 import com.sumizuri.app.ui.text.numberedUnit
-import org.jetbrains.compose.resources.stringResource
 
 // One part of the top of the library, with its heading, a link to the whole page and a button that hides it.
 @Composable
@@ -88,7 +89,15 @@ private fun LibraryPart(
 ) {
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { AppSectionLabel(stringResource(section.label)) }
+            // A row that holds nothing but videos is named for watching.
+            val label = if (section ==
+                LibrarySection.Continue
+            ) {
+                continueLabel(items.map { it.title.kind })
+            } else {
+                section.label
+            }
+            Column(Modifier.weight(1f)) { AppSectionLabel(stringResource(label)) }
             TextButton(
                 onSeeAll,
             ) { Text(stringResource(Res.string.display_see_all), style = MaterialTheme.typography.labelMedium) }

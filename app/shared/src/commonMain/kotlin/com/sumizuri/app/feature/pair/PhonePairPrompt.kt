@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.homeserver.withHomeCode
 import com.sumizuri.app.data.model.Kind
+import com.sumizuri.app.data.net.HomeAccess
 import com.sumizuri.app.data.pair.PairLink
 import com.sumizuri.app.data.pair.PairPackage
 import com.sumizuri.app.data.pair.PairSource
@@ -55,9 +54,10 @@ import com.sumizuri.app.ui.kit.dialog.AppDialog
 import com.sumizuri.app.ui.kit.dialog.CancelButton
 import com.sumizuri.app.ui.kit.input.AppTextField
 import com.sumizuri.app.ui.kit.input.CheckRow
+import com.sumizuri.app.ui.kit.scroll.panelScroll
+import com.sumizuri.app.ui.language.pluralStringResource
+import com.sumizuri.app.ui.language.stringResource
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 
 // How far sending to a TV has got.
 private enum class Sending { Ready, Busy, Sent, Failed }
@@ -115,6 +115,7 @@ private fun PhonePairDialog(link: PairLink, onClose: () -> Unit) {
             trackers = if (withTrackers) trackers.mapKeys { it.key.id } else emptyMap(),
         )
         scope.launch {
+            HomeAccess.reach(link.address.substringBeforeLast(':'))
             // Suki: with the code of the home computer, when the phone syncs with one.
             val sealed = runCatching {
                 pack.withHomeCode(account?.takeIf { withSync }, libraryId?.toLongOrNull())
@@ -127,7 +128,7 @@ private fun PhonePairDialog(link: PairLink, onClose: () -> Unit) {
         title = { Text(stringResource(Res.string.pair_title)) },
         text = {
             Column(
-                Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                Modifier.heightIn(max = 460.dp).panelScroll(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (!home) {

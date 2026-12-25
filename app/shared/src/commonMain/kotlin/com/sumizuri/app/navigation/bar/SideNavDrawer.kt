@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -53,7 +52,7 @@ internal fun SideNavDrawer(
     marker.Follow(tabs.indexOf(selected), vertical = true)
     val fill = softFill(strong = true)
     val ring = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
-    Surface(Modifier.fillMaxHeight().width(DrawerWidth).sideEdge(), color = Color.Transparent) {
+    Surface(Modifier.sideBody(DrawerWidth), color = Color.Transparent) {
         Column(
             Modifier
                 .fillMaxHeight()

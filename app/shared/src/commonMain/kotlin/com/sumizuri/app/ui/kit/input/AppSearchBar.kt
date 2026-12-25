@@ -38,8 +38,9 @@ import com.sumizuri.app.navigation.LocalTabShown
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.clear
 import com.sumizuri.app.ui.kit.card.softFill
+import com.sumizuri.app.ui.kit.glass.glassPane
+import com.sumizuri.app.ui.language.stringResource
 import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.milliseconds
 
 // The texts the field passed on that the page has not given back yet are kept up to this many.
@@ -92,6 +93,7 @@ fun AppSearchBar(
     // Also on while one of the kept searches has the focus. Pressing one with a mouse takes the focus from the field, and they would be gone before the press is let go.
     var inside by remember { mutableStateOf(false) }
     val requester = remember { FocusRequester() }
+    val closeKeyboard = rememberCloseKeyboard()
     // Listed while it is on screen, so the shortcut for the search can put the cursor here. A bar on a kept tab out of sight is not.
     val inSight = LocalTabShown.current
     DisposableEffect(requester, inSight) {
@@ -100,7 +102,7 @@ fun AppSearchBar(
     }
     Column(modifier.fillMaxWidth().onFocusChanged { inside = it.hasFocus }) {
         Surface(
-            Modifier.fillMaxWidth().heightIn(min = 44.dp),
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).glassPane(MaterialTheme.shapes.small),
             shape = MaterialTheme.shapes.small,
             color = softFill(lit = focused),
         ) {
@@ -112,19 +114,19 @@ fun AppSearchBar(
                         .weight(1f)
                         .padding(horizontal = 10.dp)
                         .focusRequester(requester)
-                        .onFocusChanged { focused = it.isFocused },
+                        .onFocusChanged {
+                            focused = it.isFocused
+                            SearchFocus.moved(requester, it.isFocused)
+                        },
                     lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    // A field that keeps its searches keeps one at once when the search key is pressed.
-                    keyboardOptions = if (history ==
-                        null
-                    ) {
-                        KeyboardOptions.Default
-                    } else {
-                        KeyboardOptions(imeAction = ImeAction.Search)
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    // The search key closes the keyboard, and a field that keeps its searches keeps this one at once.
+                    onKeyboardAction = KeyboardActionHandler {
+                        history?.keep(text)
+                        closeKeyboard()
                     },
-                    onKeyboardAction = history?.let { kept -> KeyboardActionHandler { kept.keep(text) } },
                     decorator = TextFieldDecorator { field ->
                         Box(contentAlignment = Alignment.CenterStart) {
                             if (text.isEmpty()) {

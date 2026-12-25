@@ -38,10 +38,10 @@ import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.more
 import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.motion.feedbackScale
 import com.sumizuri.app.ui.theme.colorScheme
 import com.sumizuri.app.ui.theme.spec.AppThemeSpec
-import org.jetbrains.compose.resources.stringResource
 
 // A theme in the gallery: a small drawing of a page in its colors and corners, its name and who made it, a mark when it is the one in use and a menu of what can be done with it.
 @Composable

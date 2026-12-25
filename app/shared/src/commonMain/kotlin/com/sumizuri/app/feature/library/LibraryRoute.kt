@@ -14,15 +14,15 @@ import com.sumizuri.app.data.model.library.LibrarySection
 import kotlinx.coroutines.launch
 
 @Composable
-fun LibraryRoute(kind: Kind?, onOpenTitle: (Long) -> Unit, onOpenChapter: (Long) -> Unit, onOpenShelves: () -> Unit, onMove: (Long) -> Unit, onMigrate: (List<Long>) -> Unit, onSeeAll: (LibrarySection) -> Unit, onOpenMissing: () -> Unit, onOpenDownloads: () -> Unit, onSearchSources: (String) -> Unit, showLive: Boolean = false, onOpenLive: () -> Unit = {}, onPlayLive: (String, String) -> Unit = { _, _ -> }, onOpenPreview: (InstalledSource, SourceEntry) -> Unit = { _, _ -> }, onOpenSync: () -> Unit = {}) {
+fun LibraryRoute(kind: Kind?, onOpenTitle: (Long) -> Unit, onOpenChapter: (Long) -> Unit, onOpenShelves: () -> Unit, onMove: (Long) -> Unit, onMigrate: (List<Long>) -> Unit, onSeeAll: (LibrarySection) -> Unit, onOpenMissing: () -> Unit, onOpenDownloads: () -> Unit, onSearchSources: (String) -> Unit, onOpenYear: (Int) -> Unit, showLive: Boolean = false, onOpenLive: () -> Unit = {}, onPlayLive: (String, String) -> Unit = { _, _ -> }, onOpenPreview: (InstalledSource, SourceEntry) -> Unit = { _, _ -> }, onOpenSync: () -> Unit = {}) {
     val container = LocalAppContainer.current
     // Each tab of a split library has a model of its own, so the kinds keep their own place.
     val viewModel = viewModel(key = "library-" + (kind?.name ?: "all")) {
-        LibraryViewModel(container.library, container.session, container.libraryPrefs, container.categories, container.sources, container.sync, kind)
+        LibraryViewModel(container.library, container.session, container.libraryPrefs, container.categories, container.sources, container.sync, container.downloads, container.autoDownloads, kind)
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val calls = remember(viewModel, onOpenTitle, onOpenChapter, onOpenShelves, onMove, onMigrate, onSeeAll, onOpenMissing, onOpenDownloads, onSearchSources, showLive, onOpenLive, onPlayLive, onOpenPreview, onOpenSync) {
+    val calls = remember(viewModel, onOpenTitle, onOpenChapter, onOpenShelves, onMove, onMigrate, onSeeAll, onOpenMissing, onOpenDownloads, onSearchSources, onOpenYear, showLive, onOpenLive, onPlayLive, onOpenPreview, onOpenSync) {
         LibraryCalls(
             onQuery = viewModel::onQuery,
             onKind = viewModel::onKind,
@@ -30,14 +30,18 @@ fun LibraryRoute(kind: Kind?, onOpenTitle: (Long) -> Unit, onOpenChapter: (Long)
             onPrefs = viewModel::onPrefs,
             onShelfRule = viewModel::onShelfRule,
             onSelect = viewModel::onSelect,
+            onPick = viewModel::onPick,
             onClearSelection = viewModel::onClearSelection,
             onSelectAll = viewModel::onSelectAll,
             onInvert = viewModel::onInvertSelection,
             onMarkRead = viewModel::onMarkRead,
             onFavorite = viewModel::onFavorite,
+            onDownloadUnread = viewModel::onDownloadUnread,
+            onUndoDownload = viewModel::onUndoDownload,
             onRemove = viewModel::onRemove,
             onShelves = viewModel::onShelves,
             onDropOnShelf = viewModel::onDropOnShelf,
+            onUndoDrop = viewModel::onUndoDrop,
             onCreateShelf = viewModel::onCreateShelf,
             onOpenTitle = onOpenTitle,
             onOpenShelves = onOpenShelves,
@@ -50,6 +54,7 @@ fun LibraryRoute(kind: Kind?, onOpenTitle: (Long) -> Unit, onOpenChapter: (Long)
             onRandom = { viewModel.randomTitle()?.let(onOpenTitle) },
             onOpenMissing = onOpenMissing,
             onOpenDownloads = onOpenDownloads,
+            onOpenYear = onOpenYear,
             onSearchEverywhere = viewModel::onSearchEverywhere,
             onSearchSources = onSearchSources,
             onContinue = { id -> scope.launch { continueChapterOf(container.library, id)?.let(onOpenChapter) ?: onOpenTitle(id) } },

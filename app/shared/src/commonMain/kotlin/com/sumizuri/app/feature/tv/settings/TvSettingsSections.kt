@@ -32,6 +32,7 @@ import com.sumizuri.app.feature.tv.onboarding.WatchingRows
 import com.sumizuri.app.feature.tv.profile.TvPanel
 import com.sumizuri.app.feature.tv.profile.WhoAsked
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.profile_pin
 import com.sumizuri.app.shared.resources.settings_about
 import com.sumizuri.app.shared.resources.settings_logs
 import com.sumizuri.app.shared.resources.settings_mode
@@ -54,12 +55,12 @@ import com.sumizuri.app.shared.resources.tv_profile_trackers_value
 import com.sumizuri.app.shared.resources.tv_settings_check
 import com.sumizuri.app.shared.resources.tv_settings_skip_done
 import com.sumizuri.app.shared.resources.tv_settings_skip_new
+import com.sumizuri.app.ui.language.pluralStringResource
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.theme.ThemeMode
 import com.sumizuri.app.ui.tv.TvChoiceRow
 import com.sumizuri.app.ui.tv.TvLinkRow
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 
 // The settings of one part, the first of which the focus goes to when the remote moves into the part.
 @Composable
@@ -155,6 +156,7 @@ private fun AccountRows(first: FocusRequester, onPanel: (TvPanel) -> Unit, onOpe
         { onPanel(TvPanel.Sync) },
         Modifier.focusRequester(first),
     )
+    TvLinkRow(stringResource(Res.string.profile_pin), null, { onPanel(TvPanel.Pin) })
     TvLinkRow(stringResource(Res.string.tv_library_phone), stringResource(Res.string.tv_profile_phone_value), {
         onPanel(TvPanel.Phone)
     })

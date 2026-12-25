@@ -45,21 +45,40 @@ internal fun TileCover(
                 aspect = aspect,
                 alignment = if (aspect > 1f) BiasAlignment(0f, -0.6f) else Alignment.Center,
             )
+            val bottomMarks = marks && hasBottomMarks(title, context)
             if (nameOver) {
-                Text(
-                    title.displayName(),
+                Column(
                     Modifier
                         .align(Alignment.BottomStart)
                         .fillMaxWidth()
                         .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f))))
-                        .padding(start = 8.dp, end = 8.dp, top = 22.dp, bottom = if (progress != null) 10.dp else 6.dp),
-                    style = MaterialTheme.typography.labelMedium.scaled(context.nameScale),
-                    color = Color.White,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                        .padding(
+                            start = 8.dp,
+                            end = 8.dp,
+                            top = if (bottomMarks) 6.dp else 22.dp,
+                            bottom = if (progress != null) 10.dp else 6.dp,
+                        ),
+                ) {
+                    // The marks stand over the name, so neither hides the other.
+                    if (bottomMarks) BottomMarks(title, context, Modifier.padding(bottom = 4.dp))
+                    Text(
+                        title.displayName(),
+                        style = MaterialTheme.typography.labelMedium.scaled(context.nameScale),
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            } else if (bottomMarks) {
+                // The bar of progress runs along the bottom edge, so the marks sit above it.
+                val lift = if (context.showProgress) 3.dp else 0.dp
+                BottomMarks(
+                    title,
+                    context,
+                    Modifier.align(Alignment.BottomStart).padding(start = 6.dp, end = 6.dp, bottom = 6.dp + lift),
                 )
             }
-            if (marks) CoverMarks(title, context, pick.picking)
+            if (marks) TopMarks(title, context, pick.picking)
             // Suki: the trackers the title is on, in a corner the other marks leave free.
             val trackerCorner = if (marks && !pick.picking) freeTrackerCorner(title, context, nameOver) else null
             if (trackerCorner != null) {

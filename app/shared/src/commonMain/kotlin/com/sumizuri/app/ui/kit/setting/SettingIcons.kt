@@ -16,10 +16,14 @@ import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.DensitySmall
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.DownloadDone
+import androidx.compose.material.icons.outlined.DynamicFeed
+import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.FastForward
 import androidx.compose.material.icons.outlined.FiberNew
 import androidx.compose.material.icons.outlined.FilterAlt
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FormatListNumbered
+import androidx.compose.material.icons.outlined.Gradient
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.HorizontalSplit
 import androidx.compose.material.icons.outlined.HourglassEmpty
@@ -33,10 +37,13 @@ import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.NoPhotography
 import androidx.compose.material.icons.outlined.NotStarted
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Opacity
 import androidx.compose.material.icons.outlined.OpenInBrowser
+import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.RocketLaunch
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SdStorage
@@ -54,6 +61,7 @@ import androidx.compose.material.icons.outlined.ViewModule
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.browse_look
 import com.sumizuri.app.shared.resources.chapter_filter_bookmarked
 import com.sumizuri.app.shared.resources.chapter_filter_downloaded
 import com.sumizuri.app.shared.resources.chapter_filter_unread
@@ -64,6 +72,7 @@ import com.sumizuri.app.shared.resources.chapter_list_pictures
 import com.sumizuri.app.shared.resources.chapter_sort_title
 import com.sumizuri.app.shared.resources.download_ahead
 import com.sumizuri.app.shared.resources.download_ahead_saved
+import com.sumizuri.app.shared.resources.download_chapters_at_once
 import com.sumizuri.app.shared.resources.download_delete_after
 import com.sumizuri.app.shared.resources.download_delete_on_mark
 import com.sumizuri.app.shared.resources.download_keep_bookmarked
@@ -72,13 +81,17 @@ import com.sumizuri.app.shared.resources.download_new_limit
 import com.sumizuri.app.shared.resources.download_new_started
 import com.sumizuri.app.shared.resources.download_pages_at_once
 import com.sumizuri.app.shared.resources.download_pause
+import com.sumizuri.app.shared.resources.download_place
+import com.sumizuri.app.shared.resources.download_try_again
 import com.sumizuri.app.shared.resources.download_wifi_only
+import com.sumizuri.app.shared.resources.filter_unwatched
 import com.sumizuri.app.shared.resources.incognito_mode
 import com.sumizuri.app.shared.resources.lock_after
 import com.sumizuri.app.shared.resources.lock_on
 import com.sumizuri.app.shared.resources.opening_style
 import com.sumizuri.app.shared.resources.page_motion
 import com.sumizuri.app.shared.resources.page_stagger
+import com.sumizuri.app.shared.resources.profile_pin
 import com.sumizuri.app.shared.resources.reader_skip_filtered
 import com.sumizuri.app.shared.resources.reader_skip_read
 import com.sumizuri.app.shared.resources.scroll_arrow
@@ -86,6 +99,11 @@ import com.sumizuri.app.shared.resources.scroll_page
 import com.sumizuri.app.shared.resources.scroll_tap
 import com.sumizuri.app.shared.resources.secure_screen
 import com.sumizuri.app.shared.resources.settings_compact_lists
+import com.sumizuri.app.shared.resources.settings_glass
+import com.sumizuri.app.shared.resources.settings_glass_blur
+import com.sumizuri.app.shared.resources.settings_glass_glow
+import com.sumizuri.app.shared.resources.settings_glass_level
+import com.sumizuri.app.shared.resources.settings_glass_solid
 import com.sumizuri.app.shared.resources.settings_language
 import com.sumizuri.app.shared.resources.settings_mode
 import com.sumizuri.app.shared.resources.settings_nav_labels
@@ -126,6 +144,8 @@ fun settingIconOf(title: StringResource): ImageVector? = rowSettingIconOf(title)
 
     Res.string.settings_nav_swipe -> Icons.Outlined.Swipe
 
+    Res.string.browse_look -> Icons.Outlined.Explore
+
     Res.string.settings_reopen_place -> Icons.Outlined.History
 
     Res.string.web_in_app -> Icons.Outlined.OpenInBrowser
@@ -143,6 +163,14 @@ fun settingIconOf(title: StringResource): ImageVector? = rowSettingIconOf(title)
 
     Res.string.settings_oled -> Icons.Outlined.DarkMode
 
+    Res.string.settings_glass, Res.string.settings_glass_blur -> Icons.Outlined.BlurOn
+
+    Res.string.settings_glass_level -> Icons.Outlined.Layers
+
+    Res.string.settings_glass_solid -> Icons.Outlined.Opacity
+
+    Res.string.settings_glass_glow -> Icons.Outlined.Gradient
+
     Res.string.settings_oled_glow -> Icons.Outlined.BlurOn
 
     // Downloads
@@ -151,6 +179,10 @@ fun settingIconOf(title: StringResource): ImageVector? = rowSettingIconOf(title)
     Res.string.download_wifi_only -> Icons.Outlined.Wifi
 
     Res.string.download_pages_at_once -> Icons.Outlined.Layers
+
+    Res.string.download_chapters_at_once -> Icons.Outlined.DynamicFeed
+
+    Res.string.download_try_again -> Icons.Outlined.Replay
 
     Res.string.download_new -> Icons.Outlined.NewReleases
 
@@ -207,7 +239,7 @@ fun settingIconOf(title: StringResource): ImageVector? = rowSettingIconOf(title)
 
     Res.string.chapter_list_duplicates -> Icons.Outlined.ContentCopy
 
-    Res.string.chapter_filter_unread -> Icons.Outlined.FiberNew
+    Res.string.chapter_filter_unread, Res.string.filter_unwatched -> Icons.Outlined.FiberNew
 
     Res.string.chapter_filter_downloaded -> Icons.Outlined.DownloadDone
 
@@ -230,6 +262,10 @@ fun settingIconOf(title: StringResource): ImageVector? = rowSettingIconOf(title)
 
     // Security
     Res.string.lock_on -> Icons.Outlined.Lock
+
+    Res.string.profile_pin -> Icons.Outlined.Password
+
+    Res.string.download_place -> Icons.Outlined.Folder
 
     Res.string.lock_after -> Icons.Outlined.Timer
 

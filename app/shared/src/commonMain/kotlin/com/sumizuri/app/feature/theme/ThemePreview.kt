@@ -63,15 +63,15 @@ import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.cover.ReadProgress
 import com.sumizuri.app.ui.kit.cover.badge.UnreadBadge
 import com.sumizuri.app.ui.kit.input.AppSwitch
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.theme.LocalThemeSpec
 import com.sumizuri.app.ui.theme.SumizuriTheme
 import com.sumizuri.app.ui.theme.ThemeMode
 import com.sumizuri.app.ui.theme.background.ambientBackground
 import com.sumizuri.app.ui.theme.spec.AppThemeSpec
-import org.jetbrains.compose.resources.stringResource
 
 // Titles made up for the preview of an empty library, with some read and some unread. A phone shows the first three and a desktop as many as its rows of covers hold.
-private val Samples = listOf(
+internal val Samples = listOf(
     Title(1, "Moonlit Garden", Kind.Manga, null, 3, Status.Ongoing, "", inLibrary = true, chapterCount = 20),
     Title(2, "Paper Lanterns", Kind.Manga, null, 8, Status.Ongoing, "", inLibrary = true, chapterCount = 24),
     Title(3, "The Quiet Tide", Kind.Manga, null, 0, Status.Completed, "", inLibrary = true, chapterCount = 12),

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.FileOpen
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +29,7 @@ import com.sumizuri.app.feature.share.ShareDialog
 import com.sumizuri.app.feature.theme.panel.CardAction
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.editor_copy_suffix
+import com.sumizuri.app.shared.resources.settings_theme
 import com.sumizuri.app.shared.resources.share_action
 import com.sumizuri.app.shared.resources.share_title
 import com.sumizuri.app.shared.resources.theme_customize
@@ -40,13 +40,15 @@ import com.sumizuri.app.shared.resources.theme_import
 import com.sumizuri.app.shared.resources.theme_mine
 import com.sumizuri.app.shared.resources.theme_new
 import com.sumizuri.app.shared.resources.theme_ready_made
-import com.sumizuri.app.ui.kit.card.AppListRow
 import com.sumizuri.app.ui.kit.input.rememberFilePicker
+import com.sumizuri.app.ui.kit.setting.SettingIcon
+import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsHeading
+import com.sumizuri.app.ui.kit.setting.SettingsSection
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.theme.spec.AppThemeSpec
 import com.sumizuri.app.ui.theme.spec.ThemePresets
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
 
 // The gallery of themes: the ones that come with the app and the ones a person made, each drawn in its own colors. Tapping one uses it. A menu on each customizes, duplicates, shares or removes it, and a row makes a new theme from the one in use or reads one from a file.
 @Composable
@@ -77,16 +79,22 @@ internal fun ColumnScope.ThemeGallery(onEdit: (String) -> Unit) {
             if (theme != null) model.save(theme.copy(id = AppThemeSpec.CustomPrefix + newThemeId()))
         }
     }
-    AppListRow(
-        stringResource(Res.string.theme_new),
-        leading = { Icon(Icons.Outlined.Add, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-        onClick = { onEdit(active.id) },
-    )
-    AppListRow(
-        stringResource(Res.string.theme_import),
-        leading = { Icon(Icons.Outlined.FileOpen, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-        onClick = pickFile,
-    )
+    SettingsSection(Res.string.settings_theme) {
+        row {
+            SettingRow(
+                stringResource(Res.string.theme_new),
+                leading = { SettingIcon(Icons.Outlined.Add) },
+                onClick = { onEdit(active.id) },
+            )
+        }
+        row {
+            SettingRow(
+                stringResource(Res.string.theme_import),
+                leading = { SettingIcon(Icons.Outlined.FileOpen) },
+                onClick = pickFile,
+            )
+        }
+    }
     if (mine.isNotEmpty()) {
         SettingsHeading(stringResource(Res.string.theme_mine))
         Grid(mine) { theme ->

@@ -11,6 +11,7 @@ import com.sumizuri.app.data.profile.LocalProfiles
 @Composable
 fun ProfileRoute(
     onOpenSettings: () -> Unit,
+    onOpenPin: () -> Unit,
     onOpenSync: () -> Unit,
     onOpenTrackers: () -> Unit,
     onOpenLists: () -> Unit,
@@ -28,6 +29,7 @@ fun ProfileRoute(
         remember(
             viewModel,
             onOpenSettings,
+            onOpenPin,
             onOpenSync,
             onOpenTrackers,
             onOpenLists,
@@ -39,6 +41,7 @@ fun ProfileRoute(
         ) {
             ProfileCalls(
                 onOpenSettings = onOpenSettings,
+                onOpenPin = onOpenPin,
                 onOpenSync = onOpenSync,
                 onOpenTrackers = onOpenTrackers,
                 onOpenLists = onOpenLists,

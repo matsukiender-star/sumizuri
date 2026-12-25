@@ -28,6 +28,8 @@ import coil3.request.SuccessResult
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.feature.reader.PageLoad
+import com.sumizuri.app.feature.reader.translate.page.draw.pageWordsPainter
+import com.sumizuri.app.feature.reader.translate.page.points.color
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.reader_page_failed
 import com.sumizuri.app.source.model.Descramble
@@ -43,12 +45,12 @@ import com.sumizuri.app.ui.kit.image.forgetFailedPicture
 import com.sumizuri.app.ui.kit.image.onGraphicsMemory
 import com.sumizuri.app.ui.kit.image.release
 import com.sumizuri.app.ui.kit.image.sliceTall
+import com.sumizuri.app.ui.language.stringResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.stringResource
 
 // No slice is taller than this many pixels, which every graphics card can hold.
 private const val SliceHeight = 2048
@@ -104,7 +106,7 @@ fun PageImage(
         }
 
         is PageLoad.Ready -> {
-            SlicedImage(state.slices, modifier, fit, bias, visibleRangePx)
+            SlicedImage(state.slices, modifier, fit, bias, visibleRangePx, pageWordsPainter(panelKey(url, crop)))
             LaunchedEffect(
                 state,
             ) { onShape?.invoke(state.slices.sumOf { it.height }.toFloat() / state.slices.first().width) }
@@ -201,6 +203,32 @@ private suspend fun readNow(
     descramble: Descramble?,
     crop: Boolean,
 ): List<ImageBitmap>? {
+    val slices = readSlices(context, url, headers, maxWidth, descramble, crop) ?: return null
+    if (slices.isEmpty()) return null
+    val ready = withContext(Dispatchers.Default) {
+        slices
+            // The panels are found while the picture can still be read, for the panel by panel reading.
+            .also { cut ->
+                if (PagePanels.wanted &&
+                    cut.size == 1
+                ) {
+                    PagePanels.put(panelKey(url, crop), runCatching { findPanels(cut[0]) }.getOrDefault(emptyList()))
+                }
+            }.onGraphicsMemory()
+    }
+    PageCache.put(key, ready, nowMillis())
+    return ready
+}
+
+// Reads a page and cuts it into slices that can still be read point by point, without keeping it anywhere. Null when it could not be read.
+suspend fun readSlices(
+    context: PlatformContext,
+    url: String,
+    headers: Map<String, String>,
+    maxWidth: Int?,
+    descramble: Descramble?,
+    crop: Boolean,
+): List<ImageBitmap>? {
     val limit = if (descramble == null) maxWidth else null
     // The whole picture is not kept in the memory cache, because the slices are what the page keeps.
     val request = buildImageRequest(context, url, headers, original = true, maxWidth = limit)
@@ -217,7 +245,7 @@ private suspend fun readNow(
         )
     }
     val result = answer as? SuccessResult ?: return null
-    val slices = withContext(Dispatchers.Default) {
+    return withContext(Dispatchers.Default) {
         result.image
             .sliceTall(SliceHeight, descramble)
             .let { cut ->
@@ -233,18 +261,7 @@ private suspend fun readNow(
                     cut
                 }
             }
-            // The panels are found while the picture can still be read, for the panel by panel reading.
-            .also { cut ->
-                if (PagePanels.wanted &&
-                    cut.size == 1
-                ) {
-                    PagePanels.put(panelKey(url, crop), runCatching { findPanels(cut[0]) }.getOrDefault(emptyList()))
-                }
-            }.onGraphicsMemory()
     }
-    if (slices.isEmpty()) return null
-    PageCache.put(key, slices, nowMillis())
-    return slices
 }
 
 // A page in a long scroll waits in a box of fixed height, or in the height it is known to have, and a page of its own screen waits in the whole screen.

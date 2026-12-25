@@ -54,7 +54,7 @@ import com.sumizuri.app.ui.tv.TvShape
 import com.sumizuri.app.ui.tv.TvTextEntry
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // Suki: the video sources of Browse on a TV, one row per folder with its name above. The first tile of the first row takes the focus.
 internal fun LazyListScope.tvFolderRows(

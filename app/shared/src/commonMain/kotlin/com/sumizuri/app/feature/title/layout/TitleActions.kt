@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.DownloadForOffline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.PlaylistRemove
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.RemoveDone
@@ -31,6 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sumizuri.app.data.download.Online
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.feature.lists.AddToListDialog
 import com.sumizuri.app.feature.title.TitleCallbacks
@@ -46,6 +49,7 @@ import com.sumizuri.app.shared.resources.download_all
 import com.sumizuri.app.shared.resources.download_delete_all
 import com.sumizuri.app.shared.resources.download_title
 import com.sumizuri.app.shared.resources.download_unread
+import com.sumizuri.app.shared.resources.library_remove
 import com.sumizuri.app.shared.resources.list_add_to
 import com.sumizuri.app.shared.resources.refresh
 import com.sumizuri.app.shared.resources.title_action_background
@@ -64,9 +68,11 @@ import com.sumizuri.app.ui.kit.menu.AppMenuDivider
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
 import com.sumizuri.app.ui.kit.menu.AppMenuLabel
 import com.sumizuri.app.ui.kit.web.LocalOpenSite
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.text.displayName
+import com.sumizuri.app.ui.text.forKind
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // The buttons at the right of the bar of a title page, the same on a phone and a computer: ask the source again, the options of the chapter list, and one menu with the things to do with all the chapters and then with the title itself. Each sits on the same round shade as the back arrow, so it reads over the cover.
 @Composable
@@ -85,6 +91,7 @@ internal fun RowScope.TitleBarActions(
     val share = rememberTextSharer()
     val scope = rememberCoroutineScope()
     val name = title.displayName()
+    val online by Online.state.collectAsStateWithLifecycle()
     if (state.readable) {
         IconButton(calls.onRefresh, enabled = !state.loading, colors = shade) {
             Icon(Icons.Outlined.Refresh, stringResource(Res.string.refresh))
@@ -114,18 +121,18 @@ internal fun RowScope.TitleBarActions(
                 }, danger = danger)
             // A preview has nothing to mark, pick or save.
             if (!state.preview) {
-                AppMenuLabel(stringResource(Res.string.title_view_chapters))
+                AppMenuLabel(stringResource(Res.string.title_view_chapters.forKind(title.kind)))
                 item(
                     stringResource(Res.string.chapter_menu_select_all),
                     Icons.Outlined.Checklist,
                     action = calls.selection.onSelectAll,
                 )
                 item(
-                    stringResource(Res.string.chapter_menu_mark_all_read),
+                    stringResource(Res.string.chapter_menu_mark_all_read.forKind(title.kind)),
                     Icons.Outlined.DoneAll,
                 ) { calls.onMarkAll(true) }
                 item(
-                    stringResource(Res.string.chapter_menu_mark_all_unread),
+                    stringResource(Res.string.chapter_menu_mark_all_unread.forKind(title.kind)),
                     Icons.Outlined.RemoveDone,
                 ) { calls.onMarkAll(false) }
                 calls.downloads?.let { downloads ->
@@ -135,7 +142,10 @@ internal fun RowScope.TitleBarActions(
                         AppMenuLabel(stringResource(Res.string.download_title))
                     }
                     start?.let {
-                        item(stringResource(Res.string.download_unread), Icons.Outlined.Download) { it(true) }
+                        item(
+                            stringResource(Res.string.download_unread.forKind(title.kind)),
+                            Icons.Outlined.Download,
+                        ) { it(true) }
                         item(stringResource(Res.string.download_all), Icons.Outlined.DownloadForOffline) { it(false) }
                     }
                     if (state.downloads.isNotEmpty()) {
@@ -174,10 +184,8 @@ internal fun RowScope.TitleBarActions(
                 }
             }
             item(stringResource(Res.string.list_add_to), Icons.AutoMirrored.Outlined.PlaylistAdd) { lists = true }
-            // A title that cannot be reached has a button for moving it of its own.
-            if (!state.preview &&
-                state.readable
-            ) {
+            // A title that cannot be reached has a button for moving it of its own, and moving needs a connection.
+            if (!state.preview && state.readable && online) {
                 item(stringResource(Res.string.title_action_move), Icons.Outlined.SwapHoriz, action = calls.onMigrate)
             }
             if (!state.preview && !title.coverUrl.isNullOrBlank()) {
@@ -185,6 +193,14 @@ internal fun RowScope.TitleBarActions(
                     stringResource(Res.string.title_action_background),
                     Icons.Outlined.CenterFocusStrong,
                     action = onBackground,
+                )
+            }
+            if (!state.preview && title.inLibrary) {
+                item(
+                    stringResource(Res.string.library_remove),
+                    Icons.Outlined.PlaylistRemove,
+                    danger = true,
+                    action = calls.onToggleLibrary,
                 )
             }
         }

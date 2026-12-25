@@ -25,7 +25,7 @@ import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.notice_channel_checking
 import com.sumizuri.app.shared.resources.notice_channel_new
-import org.jetbrains.compose.resources.getString
+import com.sumizuri.app.ui.language.getString
 import java.util.concurrent.TimeUnit
 
 // The name the planned check goes by, so planning it again replaces it.
@@ -66,12 +66,12 @@ actual object UpdatePlatform {
         )
     }
 
-    actual suspend fun showNews(news: List<ChapterNews>) {
+    actual suspend fun showNews(news: List<ChapterNews>, hideNames: Boolean) {
         if (news.isEmpty()) return
         val context = AndroidApp.context
         if (!canNotify(context)) return
         makeChannels(context)
-        val (head, lines) = newsWords(news)
+        val (head, lines) = newsWords(news, hideNames)
         val style = NotificationCompat.InboxStyle().setBigContentTitle(head)
         lines.forEach { style.addLine(it) }
         val notice = NotificationCompat
@@ -85,8 +85,14 @@ actual object UpdatePlatform {
             .setGroupSummary(true)
             .setAutoCancel(true)
             .build()
-        showTitleNews(context, news)
+        if (!hideNames) showTitleNews(context, news)
         NotificationManagerCompat.from(context).notify(NewsNotice, notice)
+    }
+
+    actual fun clearNews() {
+        val context = AndroidApp.context
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        manager.activeNotifications.filter { it.notification.group == NewsGroup }.forEach { manager.cancel(it.id) }
     }
 }
 

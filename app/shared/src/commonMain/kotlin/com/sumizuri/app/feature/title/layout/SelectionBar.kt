@@ -20,7 +20,6 @@ import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,12 +28,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.feature.title.DownloadCalls
 import com.sumizuri.app.feature.title.SelectionCallbacks
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.chapter_menu_more
+import com.sumizuri.app.shared.resources.download_choose_selected
 import com.sumizuri.app.shared.resources.download_delete_selected
 import com.sumizuri.app.shared.resources.download_selected
 import com.sumizuri.app.shared.resources.selection_all
@@ -46,22 +48,25 @@ import com.sumizuri.app.shared.resources.selection_mark_below
 import com.sumizuri.app.shared.resources.selection_mark_read
 import com.sumizuri.app.shared.resources.selection_mark_unread
 import com.sumizuri.app.shared.resources.selection_unbookmark
+import com.sumizuri.app.ui.kit.glass.FloatSurface
 import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.pluralStringResource
+import com.sumizuri.app.ui.language.stringResource
+import com.sumizuri.app.ui.text.forKind
 
 // The bar that takes the place of the top bar while chapters are picked, with what can be done to them.
 @Composable
 internal fun SelectionBar(
     count: Int,
     total: Int,
+    kind: Kind,
     calls: SelectionCallbacks,
     modifier: Modifier = Modifier,
     downloads: DownloadCalls? = null,
 ) {
     var open by remember { mutableStateOf(false) }
-    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    FloatSurface(RectangleShape, modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .windowInsetsPadding(
@@ -91,10 +96,10 @@ internal fun SelectionBar(
             IconButton(calls.onInvert) { Icon(Icons.Outlined.FlipToBack, stringResource(Res.string.selection_invert)) }
             IconButton(
                 { calls.onMarkRead(true) },
-            ) { Icon(Icons.Outlined.DoneAll, stringResource(Res.string.selection_mark_read)) }
+            ) { Icon(Icons.Outlined.DoneAll, stringResource(Res.string.selection_mark_read.forKind(kind))) }
             IconButton({
                 calls.onMarkRead(false)
-            }) { Icon(Icons.Outlined.RemoveDone, stringResource(Res.string.selection_mark_unread)) }
+            }) { Icon(Icons.Outlined.RemoveDone, stringResource(Res.string.selection_mark_unread.forKind(kind))) }
             // The menu opens under the button, so the two are together in one box.
             Box {
                 IconButton(
@@ -109,7 +114,7 @@ internal fun SelectionBar(
                         open = false
                         calls.onBookmark(false)
                     })
-                    AppMenuItem({ Text(stringResource(Res.string.selection_mark_below)) }, {
+                    AppMenuItem({ Text(stringResource(Res.string.selection_mark_below.forKind(kind))) }, {
                         open = false
                         calls.onMarkBelowRead()
                     })
@@ -118,6 +123,12 @@ internal fun SelectionBar(
                             AppMenuItem({ Text(stringResource(Res.string.download_selected)) }, {
                                 open = false
                                 start()
+                            })
+                        }
+                        downloads.onChooseSelected?.let { choose ->
+                            AppMenuItem({ Text(stringResource(Res.string.download_choose_selected)) }, {
+                                open = false
+                                choose()
                             })
                         }
                         AppMenuItem({ Text(stringResource(Res.string.download_delete_selected)) }, {

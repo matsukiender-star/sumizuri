@@ -35,8 +35,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
-import org.jetbrains.compose.resources.getString
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.getString
+import com.sumizuri.app.ui.language.stringResource
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread

@@ -22,7 +22,7 @@ import com.sumizuri.app.shared.resources.pair_joined_already
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.dialog.AppDialog
 import com.sumizuri.app.ui.kit.dialog.CancelButton
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // A scanned code never links by itself: anyone can make a link, and a library would go to whoever made it.
 @Composable

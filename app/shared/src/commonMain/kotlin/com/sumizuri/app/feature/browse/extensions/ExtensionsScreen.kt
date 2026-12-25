@@ -22,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,14 +60,19 @@ import com.sumizuri.app.source.repo.repoKey
 import com.sumizuri.app.source.repo.repoPlaceOf
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.kit.card.SectionHead
+import com.sumizuri.app.ui.kit.glass.LocalGlass
+import com.sumizuri.app.ui.kit.glass.glassSource
+import com.sumizuri.app.ui.kit.glass.rememberGlassSource
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.PageList
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableWidth
 import com.sumizuri.app.ui.kit.page.keptNavigationBars
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.pluralStringResource
+import com.sumizuri.app.ui.language.stringResource
+import com.sumizuri.app.ui.language.pluralStringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // The sources under one heading: a repo with what was installed from it, or the ones added by hand or on the device.
 private class Shelf(val key: String, val repo: Repo?, val sources: List<InstalledSource>)
@@ -116,8 +122,10 @@ internal fun ReposScreen(
         },
         onSet = { picked = it },
     )
+    // The list is what the dock of picked sources sees through when it is glass.
+    val glass = rememberGlassSource()
     HidingBarFrame(top = { Bar(state, installed.any { it.repoUrl != null }, calls, folders) { picking = true } }) {
-        PageList(gap = 14.dp) {
+        PageList(Modifier.glassSource(glass), gap = 14.dp) {
             item(key = "find") {
                 AppSearchBar(
                     query,
@@ -240,10 +248,12 @@ internal fun ReposScreen(
             enter = fadeIn() + slideInVertically { it / 2 },
             exit = fadeOut() + slideOutVertically { it / 2 },
         ) {
-            SourcePickDock(picked, shown, pinned, updates, calls, {
-                picked = it
-                if (it.isEmpty()) picking = false
-            })
+            CompositionLocalProvider(LocalGlass provides glass) {
+                SourcePickDock(picked, shown, pinned, updates, calls, {
+                    picked = it
+                    if (it.isEmpty()) picking = false
+                })
+            }
         }
     }
 }

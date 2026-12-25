@@ -22,8 +22,8 @@ import com.sumizuri.app.feature.tv.onboarding.firstFocus
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.tv_off
 import com.sumizuri.app.shared.resources.tv_on
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.tv.TvRow
-import org.jetbrains.compose.resources.stringResource
 
 // A page of the settings of a TV: its name and a line about it, then its rows, which scroll to follow the focus. The first row takes the focus.
 @Composable
@@ -64,6 +64,7 @@ internal fun TvInfoRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     valueColor: Color = Color.Unspecified,
+    lines: Int = 2,
 ) {
     val colors = MaterialTheme.colorScheme
     TvRow(onClick, modifier) {
@@ -74,7 +75,7 @@ internal fun TvInfoRow(
                     it,
                     fontSize = 14.sp,
                     color = colors.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = lines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

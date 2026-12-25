@@ -41,7 +41,7 @@ import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.text.displayName
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // Delay before showing the hover panel or asking the source for missing details.
 internal const val HoverPreviewDelayMs = 320L

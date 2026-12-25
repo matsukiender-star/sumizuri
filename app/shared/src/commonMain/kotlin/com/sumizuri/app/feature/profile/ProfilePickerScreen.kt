@@ -51,7 +51,7 @@ import com.sumizuri.app.ui.theme.ThemeMode
 import com.sumizuri.app.ui.theme.spec.ThemePresets
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // Process-scoped set of ProfileHost instances that already resolved the startup picker, surviving Activity recreations.
 private val resolvedStartupHosts = HashSet<ProfileHost>()

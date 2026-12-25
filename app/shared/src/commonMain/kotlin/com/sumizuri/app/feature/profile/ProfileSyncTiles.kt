@@ -42,9 +42,12 @@ import com.sumizuri.app.shared.resources.sync_title
 import com.sumizuri.app.shared.resources.trackers_hint
 import com.sumizuri.app.shared.resources.trackers_title
 import com.sumizuri.app.ui.kit.card.PageTile
+import com.sumizuri.app.ui.kit.card.softPress
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.text.agoText
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.StringResource
+import com.sumizuri.app.ui.language.pluralStringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // Suki: the ways to sync, the trackers, the lists and the nearby devices, as tiles. The sync tile says how the sync of this profile stands, the trackers tile who is signed in where, the lists tile how many lists there are, and the nearby tile how many devices are paired.
 @Composable

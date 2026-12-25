@@ -3,11 +3,13 @@ package com.sumizuri.app.data.profile
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.account.SyncAccountStore
+import com.sumizuri.app.data.language.Languages
 import com.sumizuri.app.data.nearby.NearbyHub
 import com.sumizuri.app.data.nearby.NearbyStore
 import com.sumizuri.app.data.nearby.nearbySupported
 import com.sumizuri.app.data.net.Network
 import com.sumizuri.app.data.storage.DownloadRoot
+import com.sumizuri.app.data.sync.UpdatePlatform
 import com.sumizuri.app.data.text.nowMillis
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -45,11 +47,15 @@ class ProfileHost(val registry: ProfileRegistry, private val open: (Path) -> App
         Network.load(registry.networkFile)
         // Suki: the place the person chose for downloads, backups and updates.
         DownloadRoot.load(registry.downloadsFile)
+        Languages.open(registry.languagesFolder)
     }
 
     // The sync account, one for the whole app, shared by the profile page and the sync page so both always agree. It comes before the first container, which is given it.
     val syncAccounts: SyncAccountStore by lazy { SyncAccountStore(registry.syncFile) }
-    private val mutable = MutableStateFlow(opened(registry.fileOf(registry.state.value.active)))
+
+    // The PINs that keep others out of a profile. They come before the first container too, which starts locked when its profile has one.
+    val pins: ProfilePins by lazy { ProfilePins(registry.pinsFile) }
+    private val mutable = MutableStateFlow(opened(registry.state.value.active))
     val container: StateFlow<AppContainer> = mutable
     val state: StateFlow<RegistryState> = registry.state
 
@@ -68,13 +74,15 @@ class ProfileHost(val registry: ProfileRegistry, private val open: (Path) -> App
         }
     }
 
-    // A container gets the sync account of the app, since one account serves every profile.
-    private fun opened(file: Path): AppContainer = open(file).also {
+    // A container gets the sync account of the app, since one account serves every profile, and the lock of its own profile.
+    private fun opened(profile: Profile): AppContainer = open(registry.fileOf(profile)).also {
         it.librarySync.accounts = syncAccounts
+        it.lock.profile = ProfileLock(profile.id, pins)
         // Suki: a change also goes to the paired devices nearby, when they sync by themselves.
         if (nearbySupported) it.syncOnChange.nearby = { if (nearby.book.value.auto) nearby.syncAll() }
     }
 
+    // Opens another profile. One with a PIN opens locked, however it was asked for, and the one left is locked again too, as its lock ends with it.
     fun switchTo(id: Long) {
         scope.launch {
             lock.withLock {
@@ -83,7 +91,10 @@ class ProfileHost(val registry: ProfileRegistry, private val open: (Path) -> App
                 if (target.id == now.activeId) return@withLock
                 val old = mutable.value
                 registry.setActive(id)
-                mutable.value = opened(registry.fileOf(target))
+                mutable.value = opened(target)
+                // The notices are about titles of the profile that was left, and so are the lines of the log.
+                UpdatePlatform.clearNews()
+                if (pins.has(now.activeId)) AppLog.forget()
                 AppLog.info("profile", "switched to ${target.name}")
                 delay(LetGoMs.milliseconds)
                 old.close()
@@ -132,6 +143,8 @@ class ProfileHost(val registry: ProfileRegistry, private val open: (Path) -> App
             purgeLock.withLock {
                 if (!lock.withLock { registry.doom(id) }) return
                 val gone = withContext(Dispatchers.IO) { registry.purge(id) }
+                // Suki: the PIN of a profile goes with it once its files are gone.
+                if (gone) pins.remove(id)
                 AppLog.info(
                     "profile",
                     "deleted profile $id from the trash, ${if (gone) "all gone" else "to be tried again"}",

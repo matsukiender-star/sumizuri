@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
@@ -34,15 +33,18 @@ import com.sumizuri.app.shared.resources.undo
 import com.sumizuri.app.shared.resources.updates_cleared
 import com.sumizuri.app.shared.resources.updates_empty
 import com.sumizuri.app.shared.resources.updates_marked
+import com.sumizuri.app.ui.kit.glass.NoticeHost
 import com.sumizuri.app.ui.kit.page.ListWithSide
 import com.sumizuri.app.ui.kit.page.LocalBottomClearance
 import com.sumizuri.app.ui.kit.page.PageGrid
 import com.sumizuri.app.ui.kit.page.fullSpan
 import com.sumizuri.app.ui.kit.page.sideFits
 import com.sumizuri.app.ui.kit.scroll.PullRefresh
+import com.sumizuri.app.ui.language.getString
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.motion.entrance
+import com.sumizuri.app.ui.text.forKind
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
 
 // The windows the page can open over itself.
 private enum class Window { None, Display, Failures, Upcoming }
@@ -59,7 +61,6 @@ internal fun UpdatesScreen(
     var window by remember { mutableStateOf(Window.None) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val marked = stringResource(Res.string.updates_marked)
     val cleared = stringResource(Res.string.updates_cleared)
     val undo = stringResource(Res.string.undo)
     val prefs = state.prefs
@@ -67,11 +68,17 @@ internal fun UpdatesScreen(
     // With nothing to swipe between, rows keep their swipe to mark read.
     val rowSwipe = prefs.swipeMarksRead || state.tabs.size < 2
 
+    // A step of the check for new chapters changes the state but not the list, so a long list is not grouped again at every step.
+    val groups = remember(state.items, grid, state.now) { groupByHeading(state.items, grid, state.now) }
+
     // Marks the items read and offers to take that back for a moment.
     fun markRead(items: List<UpdateItem>) {
         calls.onMarkRead(items, true)
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
+            // Named for watching when all of them are videos.
+            val kind = items.map { it.title.kind }.distinct().singleOrNull()
+            val marked = getString(Res.string.updates_marked.forKind(kind))
             if (snackbar.showSnackbar(marked, undo) == SnackbarResult.ActionPerformed) calls.onMarkRead(items, false)
         }
     }
@@ -155,7 +162,7 @@ internal fun UpdatesScreen(
                                 )
                             }
                         }
-                        for ((index, day) in groupByHeading(state.items, grid, state.now).withIndex()) {
+                        for ((index, day) in groups.withIndex()) {
                             val (heading, group) = day
                             // Every style can mark a whole day or week read from its heading.
                             // Suki: while there are updates not seen, the newest heading marks them seen first, which clears the badge and leaves the chapters unread. A second press marks that day read.
@@ -185,7 +192,7 @@ internal fun UpdatesScreen(
                 }
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBottomClearance.current))
+        NoticeHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = LocalBottomClearance.current))
     }
     val close = { window = Window.None }
     when (window) {

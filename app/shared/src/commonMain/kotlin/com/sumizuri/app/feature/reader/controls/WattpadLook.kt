@@ -11,7 +11,7 @@ import com.sumizuri.app.data.model.reader.ReaderTextAlign
 import com.sumizuri.app.data.model.reader.ReaderWidth
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.reader_wattpad_look
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // Suki: sets the words the way reading sites like Wattpad do, a plain face a little big with air between lines and paragraphs, in a column of a comfortable width. Every value can still be moved after.
 @Composable

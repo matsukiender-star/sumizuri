@@ -1,11 +1,10 @@
 package com.sumizuri.app.feature.settings.data
 
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.MaterialTheme
@@ -15,11 +14,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil3.SingletonImageLoader
 import coil3.compose.LocalPlatformContext
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.storage.removablePlaces
@@ -32,11 +29,14 @@ import com.sumizuri.app.shared.resources.settings_storage_hint
 import com.sumizuri.app.shared.resources.storage_clear_all
 import com.sumizuri.app.shared.resources.storage_downloads_none
 import com.sumizuri.app.shared.resources.storage_downloads_summary
+import com.sumizuri.app.shared.resources.storage_group_paths
 import com.sumizuri.app.shared.resources.storage_library_data
 import com.sumizuri.app.shared.resources.storage_library_data_hint
+import com.sumizuri.app.shared.resources.storage_part_covers
 import com.sumizuri.app.shared.resources.storage_part_downloads
 import com.sumizuri.app.shared.resources.storage_part_images
 import com.sumizuri.app.shared.resources.storage_part_reader
+import com.sumizuri.app.shared.resources.storage_paths_hint
 import com.sumizuri.app.shared.resources.storage_usage
 import com.sumizuri.app.shared.resources.suki_storage_keep_covers
 import com.sumizuri.app.shared.resources.suki_storage_keep_covers_hint
@@ -45,14 +45,15 @@ import com.sumizuri.app.ui.kit.card.TileGrid
 import com.sumizuri.app.ui.kit.image.LibraryCovers
 import com.sumizuri.app.ui.kit.image.PageCache
 import com.sumizuri.app.ui.kit.setting.SettingIcon
+import com.sumizuri.app.ui.kit.setting.SettingLinkRow
 import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.kit.setting.SwitchSetting
+import com.sumizuri.app.ui.language.pluralStringResource
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.motion.entrance
 import com.sumizuri.app.ui.text.byteSizeText
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 
 // The home of the storage: a bar of what the app takes on the drive, a tile for each kind that opens its own page, a button that clears every cache, and the folders folded at the end.
 @Composable
@@ -66,17 +67,7 @@ fun StorageRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
     val places = remember { removablePlaces() }
     // Counted again after each clear.
     var round by remember { mutableIntStateOf(0) }
-    val (images, data, saved, downloads, pages, free) = rememberStorageCounts(round, diskMb)
-    val database = container.databasePath
-    val imageFolder = remember(diskMb) {
-        SingletonImageLoader
-            .get(context)
-            .diskCache
-            ?.directory
-            ?.toString()
-            .orEmpty()
-    }
-    val dataFolder = remember(database) { database.substringBeforeLast('/', database.substringBeforeLast('\\', "")) }
+    val (images, data, saved, downloads, pages, free, covers) = rememberStorageCounts(round, diskMb)
     val colors = MaterialTheme.colorScheme
     val downloadsLabel = stringResource(Res.string.storage_part_downloads)
     val imagesLabel = stringResource(Res.string.storage_part_images)
@@ -89,6 +80,7 @@ fun StorageRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
                 UsePart(downloadsLabel, downloads, colors.primary),
                 UsePart(imagesLabel, images, colors.tertiary),
                 UsePart(dataLabel, data.databaseBytes, colors.primary.copy(alpha = 0.45f)),
+                UsePart(stringResource(Res.string.storage_part_covers), covers, colors.primary.copy(alpha = 0.25f)),
             ),
             free,
         )
@@ -103,49 +95,31 @@ fun StorageRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
             stringResource(Res.string.storage_usage, byteSizeText(pages), byteSizeText(pageMb * 1024L * 1024L))
         val dataLine = byteSizeText(data.databaseBytes) + ", " +
             stringResource(Res.string.storage_library_data_hint, data.titles, data.chapters)
-        BoxWithConstraints(Modifier.fillMaxWidth().entrance()) {
-            TileGrid(
-                if (this.maxWidth >= 440.dp) 2 else 1,
-                listOf(
-                    {
-                        PageTile(
-                            Icons.Outlined.Download,
-                            downloadsLabel,
-                            downloadsLine,
-                            { onOpen(SettingsTarget.StorageDownloads) },
-                            it,
-                        )
-                    },
-                    {
-                        PageTile(
-                            Icons.Outlined.Image,
-                            imagesLabel,
-                            imagesLine,
-                            { onOpen(SettingsTarget.StorageImages) },
-                            it,
-                        )
-                    },
-                    {
-                        PageTile(
-                            Icons.AutoMirrored.Outlined.MenuBook,
-                            stringResource(Res.string.storage_part_reader),
-                            readerLine,
-                            { onOpen(SettingsTarget.StorageReader) },
-                            it,
-                        )
-                    },
-                    {
-                        PageTile(
-                            Icons.Outlined.Storage,
-                            dataLabel,
-                            dataLine,
-                            { onOpen(SettingsTarget.StorageData) },
-                            it,
-                        )
-                    },
-                ),
-            )
+        SettingsSection {
+            row {
+                SettingLinkRow(
+                    Icons.Outlined.Download,
+                    downloadsLabel,
+                    downloadsLine,
+                ) { onOpen(SettingsTarget.StorageDownloads) }
+            }
+            row {
+                SettingLinkRow(
+                    Icons.Outlined.Image,
+                    imagesLabel,
+                    imagesLine,
+                ) { onOpen(SettingsTarget.StorageImages) }
+            }
+            row {
+                SettingLinkRow(
+                    Icons.AutoMirrored.Outlined.MenuBook,
+                    stringResource(Res.string.storage_part_reader),
+                    readerLine,
+                ) { onOpen(SettingsTarget.StorageReader) }
+            }
+            row { SettingLinkRow(Icons.Outlined.Storage, dataLabel, dataLine) { onOpen(SettingsTarget.StorageData) } }
         }
+        // Suki: the folders are chosen with the rows of Suki below, so the page of places of Sumizuri is not linked until it is looked over.
         SettingsSection {
             row {
                 SettingRow(
@@ -180,6 +154,5 @@ fun StorageRoute(onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit) {
                 )
             }
         }
-        LocationsFold(database, dataFolder, imageFolder)
     }
 }

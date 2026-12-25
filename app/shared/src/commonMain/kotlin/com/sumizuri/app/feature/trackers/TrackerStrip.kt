@@ -35,7 +35,7 @@ import com.sumizuri.app.shared.resources.trackers_title
 import com.sumizuri.app.ui.kit.card.CardButton
 import com.sumizuri.app.ui.kit.card.StripAction
 import com.sumizuri.app.ui.kit.page.AppSheet
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // How many logos the button stacks, and how far each moves over the one before it.
 private const val LogosShown = 3
@@ -81,7 +81,7 @@ internal fun RowScope.TrackersAction(title: Title, ink: Color) {
     if (listing) {
         AppSheet({ listing = false }, spacing = 8.dp, title = stringResource(Res.string.trackers_title)) {
             for (tracker in shown) {
-                TrackerRow(tracker, links.firstOrNull { it.tracker == tracker.id }, accounts[tracker]) {
+                TrackerRow(tracker, title.id, links.filter { it.tracker == tracker.id }, accounts[tracker]) {
                     listing = false
                     open = tracker
                 }
@@ -93,8 +93,22 @@ internal fun RowScope.TrackersAction(title: Title, ink: Color) {
 
 // One tracker in the list: its logo, its name and how the title stands there, or that it is not linked yet.
 @Composable
-private fun TrackerRow(tracker: TrackerId, link: TrackerLinkEntity?, account: TrackerAccount?, onClick: () -> Unit) {
+private fun TrackerRow(
+    tracker: TrackerId,
+    titleId: Long,
+    links: List<TrackerLinkEntity>,
+    account: TrackerAccount?,
+    onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
+    val sync = LocalAppContainer.current.trackerSync
+    val show by remember(titleId) { sync.seasonsOf(titleId) }.collectAsStateWithLifecycle(null)
+    // A show with seasons says how the season watched last stands, or else one that is linked.
+    val place = show?.let { seasons ->
+        val places = seasonPlaces(seasons, links)
+        openPlace(seasons, places).takeIf { it.link != null } ?: places.lastOrNull { it.link != null }
+    }
+    val link = if (show == null) links.firstOrNull() else place?.link
     CardButton(onClick, Modifier.fillMaxWidth()) {
         Row(
             Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp),
@@ -106,7 +120,10 @@ private fun TrackerRow(tracker: TrackerId, link: TrackerLinkEntity?, account: Tr
             Column(Modifier.weight(1f)) {
                 Text(tracker.label, style = MaterialTheme.typography.labelLarge)
                 Text(
-                    link?.let { linkLine(it, tracker, account?.scoreFormat) }
+                    link?.let { found ->
+                        val line = linkLine(found, tracker, account?.scoreFormat)
+                        place?.let { "${placeName(it)} · $line" } ?: line
+                    }
                         ?: stringResource(Res.string.tracker_track_hint, tracker.label),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (link?.gone == true) colors.error else colors.onSurfaceVariant,

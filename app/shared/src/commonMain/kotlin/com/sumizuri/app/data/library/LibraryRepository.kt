@@ -59,9 +59,6 @@ private const val ReadingsLimit = 400
 // Ids are sent to the database in parts, since a query takes only so many.
 private const val BulkChunk = 500
 
-// How many chapters the updates page reads, before the ones of a day are folded together.
-private const val UpdatesLimit = 200
-
 // A chapter opened again after this long counts as read again, and moves up the history.
 private const val ReadAgainMs = 30 * 60 * 1000L
 
@@ -74,7 +71,11 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
 
     val suki = SukiLibrary(db) // Suki: what only the Suki reads of the library.
 
+    // The read, bookmark and cleared marks of the chapters.
+    val marks = ChapterMarks(db) { suki.onChanged?.invoke() }
+
     private val counts = UnreadCounts(db)
+    private val news = NewChapters(db, counts)
 
     // Titles load alone and the unread counts join in later, so the grid never waits for the counts.
     private val unread: Flow<Map<Long, UnreadCount>> = counts.all.shareHere()
@@ -118,9 +119,17 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
         combine(db.titles().observeLibraryOfSources(groups.map { it.sourceId }), look) { rows, on -> rows.map { toTitle(it, null, on) } }
     }
 
+    // A show whose source lists all its seasons as one title has the status of only one of them, so a finished first season says nothing of the season that is airing. Such a show is still asked, unless the person marked it completed.
+    private suspend fun completedTitles(): List<Long> {
+        val completed = db.titles().libraryIdsWithStatus(Status.Completed.code)
+        if (completed.isEmpty()) return completed
+        val shows = db.titles().libraryShowsWithSeasons().toSet()
+        return completed.filter { it !in shows || edits.hasOwnStatus(it) }
+    }
+
     // The titles the person asked to leave out of the check for new chapters: the finished ones, the ones not started, and the ones with chapters still to read.
     suspend fun leftOutOfUpdate(completed: Boolean, notStarted: Boolean, unread: Boolean = false): Set<Long> = buildSet {
-        if (completed) addAll(db.titles().libraryIdsWithStatus(Status.Completed.code))
+        if (completed) addAll(completedTitles())
         if (notStarted) addAll(db.titles().libraryIdsNeverRead())
         if (unread) addAll(counts.withUnread())
     }
@@ -187,17 +196,17 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
 
     val updates: Flow<List<FeedItem>> = feed(db.chapters().observeUpdates(FeedLimit))
 
-    // The newest chapters that are not read, for the updates page, of the titles whose source can be asked.
-    val unreadUpdates: Flow<List<UpdateRow>> = counts.shown(db.chapters().observeUnreadUpdates(UpdatesLimit))
+    // The new chapters that are not read, for the updates page, of the titles whose source can be asked.
+    val unreadUpdates: Flow<List<UpdateRow>> = news.rows
 
     // How many titles with chapters not read the updates page leaves out, because their source is missing or off.
     val unreachableUnreadTitles: Flow<Int> = db.chapters().observeUnreachableUnreadTitles()
 
     // The number for the badge of the updates tab, counted the way the page shows them.
-    val unreadUpdateCount: Flow<Int> = counts.shownNumber(db.chapters().observeUnreadUpdateCount()).shareHere()
+    val unreadUpdateCount: Flow<Int> = news.count.shareHere()
 
     // The badge number on a TV, which counts the new episodes of videos only.
-    val unreadVideoUpdateCount: Flow<Int> = counts.shownNumber(db.chapters().observeUnreadUpdateCountOfKind(Kind.Anime.code), Kind.Anime.code).shareHere()
+    val unreadVideoUpdateCount: Flow<Int> = news.videoCount.shareHere()
 
     val history: Flow<List<FeedItem>> = feed(db.progress().observeHistory(FeedLimit))
 
@@ -317,14 +326,20 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
     suspend fun chapterPlace(chapterId: Long): ChapterPlace? = places.of(chapterId)
 
     // Keeps how far a chapter was read. A chapter that was read to its end stays read when it is opened again. The time it was read is when it was finished, or for a chapter still being read, when it was opened, so the history shows it from the start. While the chapter is read the time stays as it is, so the lists that watch reading are not worked out again at every save, and it is set again only when the chapter is finished or opened after a long while.
-    suspend fun saveProgress(titleId: Long, chapterId: Long, position: Double, finished: Boolean) {
+    suspend fun saveProgress(titleId: Long, chapterId: Long, position: Double?, finished: Boolean, part: Double? = null) {
         val now = nowMillis()
         val was = db.progress().get(chapterId)
         val read = finished || was?.read == true
         val kept = was?.readAt?.takeIf { now - it < ReadAgainMs }
         val readAt = if (finished && was?.read != true) now else kept ?: now
-        db.progress().put(ProgressEntity(chapterId, titleId, read = read, readAt = readAt, position = position))
+        db.progress().put(ProgressEntity(chapterId, titleId, read, readAt, position, part))
         onReading?.invoke()
+    }
+
+    // Counts a chapter as read and leaves its place as it is.
+    suspend fun countRead(titleId: Long, chapterId: Long) {
+        val was = db.progress().get(chapterId)
+        saveProgress(titleId, chapterId, was?.position, finished = true, part = was?.part)
     }
 
     // Told each time a place in a chapter is kept, so sync can follow reading.
@@ -339,41 +354,7 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
         if (!inLibrary) onRemoved?.invoke(listOf(id)) else onAdded?.invoke(listOf(id))
     }
 
-    suspend fun setBookmarked(chapterId: Long, bookmarked: Boolean) = db.chapters().setBookmarked(chapterId, bookmarked).also { suki.onChanged?.invoke() }
-
-    suspend fun setBookmarkedMany(chapterIds: Collection<Long>, bookmarked: Boolean) = chapterIds.chunked(BulkChunk).forEach { db.chapters().setBookmarkedMany(it, bookmarked) }.also { suki.onChanged?.invoke() }
-
-    // Marks many chapters read or unread at once. One read already keeps the time it was read. Unread forgets the place in the chapter too.
-    suspend fun setReadMany(titleId: Long, chapterIds: Collection<Long>, read: Boolean) {
-        val now = nowMillis().also { suki.onChanged?.invoke() }
-        for (part in chapterIds.chunked(BulkChunk)) {
-            if (read) {
-                val fresh = part - db.progress().readAmong(part).toSet()
-                db.progress().putAll(fresh.map { ProgressEntity(it, titleId, read = true, readAt = now, position = null) })
-            } else {
-                db.progress().clearMany(part)
-            }
-        }
-    }
-
-    // Takes chapters off the updates page without reading them, or puts them back for the undo.
-    suspend fun setUpdatesCleared(chapterIds: Collection<Long>, cleared: Boolean) {
-        for (part in chapterIds.chunked(BulkChunk)) db.chapters().setUpdateCleared(part, cleared)
-    }
-
-    // Takes every new chapter off the updates page and gives back which ones, for the undo.
-    suspend fun clearAllUpdates(): List<Long> = db.chapters().unreadUpdateIds().also { setUpdatesCleared(it, true) }
-
     suspend fun chapterIds(titleId: Long): List<Long> = db.chapters().idsOf(titleId)
-
-    suspend fun setRead(titleId: Long, chapterId: Long, read: Boolean) {
-        if (read) {
-            db.progress().put(ProgressEntity(chapterId, titleId, read = true, readAt = nowMillis(), position = null))
-        } else {
-            db.progress().clear(chapterId)
-        }
-        suki.onChanged?.invoke()
-    }
 
     private fun <T> Flow<T>.shareHere(): Flow<T> = shareIn(scope, SharingStarted.WhileSubscribed(ShareKeepMs.milliseconds), replay = 1)
 

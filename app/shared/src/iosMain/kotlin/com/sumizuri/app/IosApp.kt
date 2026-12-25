@@ -2,6 +2,9 @@
 
 package com.sumizuri.app
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeUIViewController
 import com.sumizuri.app.core.AppBuild
 import com.sumizuri.app.core.log.AppLog
@@ -10,6 +13,7 @@ import com.sumizuri.app.core.log.IosLogSink
 import com.sumizuri.app.core.log.LogFile
 import com.sumizuri.app.core.log.StartGuard
 import com.sumizuri.app.core.perf.PerfWatch
+import com.sumizuri.app.core.perf.markUiThread
 import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.db.databaseBuilder
 import com.sumizuri.app.data.profile.ProfileHost
@@ -74,7 +78,7 @@ object IosApp {
             UIInterfaceOrientationMaskAllButUpsideDown
         }
 
-    // The sides the screen may take now, which the delegate of the app answers iOS with. A video that holds the screen on its side narrows them.
+    // The sides the screen may take now, which the delegate of the app answers iOS with. ScreenTurn narrows them for the reader and the player.
     var screenSides: ULong = freeSides
 
     val profiles: ProfileHost by lazy {
@@ -90,6 +94,20 @@ object IosApp {
 
     // Set by the Swift side, which can ask iOS 16 and newer to turn the screen without breaking the start of the app on iOS 15.
     var turnScreen: () -> Unit = {}
+
+    // Set by the Swift side, which hides the bars of the iPhone or shows them again.
+    var barsChanged: () -> Unit = {}
+
+    private var fullPages = 0
+
+    // Whether the clock and the line at the bottom are out of the way, for the reader and the player.
+    val barsHidden: Boolean get() = fullPages > 0
+
+    // Counted, since a chapter opens before the one it takes the place of has gone.
+    fun hideBars(hide: Boolean) {
+        fullPages += if (hide) 1 else -1
+        barsChanged()
+    }
 
     // Set by the Swift side when the app was started from the safe mode action of its icon on the home screen.
     var askedSafe = false
@@ -145,6 +163,7 @@ object IosApp {
     fun start() {
         if (started) return
         started = true
+        markUiThread()
         // The log also goes to a file, so what happened can be read when the phone was not on a computer.
         val logFile = LogFile(appFolder().toPath(), IosLogSink())
         AppLog.sink = logFile
@@ -213,8 +232,20 @@ object IosApp {
     }
 }
 
-// The screen the project in iosApp shows.
+// Hides the bars of the iPhone for as long as this is on the page.
+@Composable
+internal fun HidesBars() {
+    DisposableEffect(Unit) {
+        IosApp.hideBars(true)
+        onDispose { IosApp.hideBars(false) }
+    }
+}
+
+// The screen the project in iosApp shows. Each frame is put together for the graphics chip on a thread of its own, which leaves the main thread more of each frame. A start that opens on the rescue page, asked for or after the app ended early three times, draws the plain way, in case that ever goes wrong on some iPhone.
+@OptIn(ExperimentalComposeUiApi::class)
 fun MainViewController(): UIViewController {
     IosApp.start()
-    return ComposeUIViewController { StartGate { App(IosApp.profiles) } }
+    return ComposeUIViewController(configure = { parallelRendering = !StartGuard.holding.value }) {
+        StartGate { App(IosApp.profiles) }
+    }
 }

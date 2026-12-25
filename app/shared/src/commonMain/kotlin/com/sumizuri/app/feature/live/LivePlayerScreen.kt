@@ -79,7 +79,7 @@ import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 import kotlin.time.Duration.Companion.seconds
 
 // Dedicated live stream player: no seek bar, no episode progress/history, clear error recovery and clean engine release.

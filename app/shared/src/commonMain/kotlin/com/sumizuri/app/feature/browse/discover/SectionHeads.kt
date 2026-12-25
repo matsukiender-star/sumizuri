@@ -15,7 +15,7 @@ import com.sumizuri.app.shared.resources.browse_popular
 import com.sumizuri.app.shared.resources.browse_popular_on
 import com.sumizuri.app.shared.resources.browse_search_row
 import com.sumizuri.app.shared.resources.browse_top_count
-import org.jetbrains.compose.resources.stringResource
+import com.sumizuri.app.ui.language.stringResource
 
 // The heading of a part: its title and the line under it. The page itself goes on as it is scrolled, so a heading has no way to a page of all.
 internal class HeadText(val title: String, val note: String?)
@@ -46,7 +46,7 @@ internal fun headOf(slice: Slice, state: DiscoverState): HeadText {
 
         SectionContent.Search -> stringResource(Res.string.browse_search_row, section.query.trim())
 
-        else -> stringResource(section.content.label())
+        else -> stringResource(section.content.label(state.kind))
     }
     val note = when {
         section.content == SectionContent.ForYou && state.genres.size >= 2 ->

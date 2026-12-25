@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.ui.kit.card.softFill
+import com.sumizuri.app.ui.kit.glass.glassPane
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.motionMs
 import kotlin.math.roundToInt
@@ -66,11 +67,12 @@ fun <T> PartTabs(
     icon: ((T) -> ImageVector)? = null,
     // A choice of a setting marks the chosen one in the main color, as the panels of the reader do, and the parts of a page in a lighter gray.
     accent: Boolean = false,
+    // What is behind the tabs, which a choice inside a row of the settings has without a color of its own.
+    track: Color = softFill(),
     onSelect: (T) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     // The track is the light wash of the soft cards, and the chosen one a stronger wash with its words in the accent, or the solid accent for a choice of a setting.
-    val track = softFill()
     val mark = if (accent) colors.primary else softFill(strong = true)
     val chosen = parts.indexOf(selected).coerceAtLeast(0)
     val slide by animateFloatAsState(chosen.toFloat(), tween(motionMs(AppMotion.Fast)), label = "tabs")
@@ -79,6 +81,7 @@ fun <T> PartTabs(
             .fillMaxWidth()
             .height(height)
             .background(track, TrackShape)
+            .glassPane(TrackShape)
             .padding(TrackInset),
     ) {
         val each = maxWidth / parts.size.coerceAtLeast(1)

@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sumizuri.app.core.flow.atMostEvery
 import com.sumizuri.app.core.perf.timed
+import com.sumizuri.app.data.download.AutoDownloads
+import com.sumizuri.app.data.download.Downloader
 import com.sumizuri.app.data.library.CategoryRepository
 import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.library.youngestAge
@@ -29,6 +31,7 @@ import com.sumizuri.app.feature.library.top.sukiSettled
 import com.sumizuri.app.source.model.AgeLimit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -57,8 +60,8 @@ internal class Around(
     val updates: List<FeedItem>,
     // How many titles the last check left unchecked because the connection was lost.
     val unchecked: Int,
-    // Suki: the titles with chapters saved on this device.
-    val downloaded: Set<Long> = emptySet(),
+    // The titles with something saved on the device.
+    val saved: Set<Long>,
 )
 
 // The choices and the shelves as they are now, with the titles of the library.
@@ -89,6 +92,8 @@ class LibraryViewModel(
     private val shelves: CategoryRepository,
     sources: SourceRepository,
     private val sync: TitleSync,
+    private val downloads: Downloader,
+    private val auto: AutoDownloads,
     private val only: Kind? = null,
 ) : ViewModel() {
     private val look = MutableStateFlow(Look())
@@ -130,10 +135,10 @@ class LibraryViewModel(
         combine(
             sources.installed,
             sync.progress,
-            combine(sync.failures, sync.unchecked, ::Pair),
+            combine(sync.failures, sync.unchecked, downloads.savedTitles, ::Triple),
             library.history,
-            combine(library.updates, library.suki.downloaded, ::Pair),
-        ) { installed, progress, (failures, unchecked), history, (updates, downloaded) ->
+            library.updates,
+        ) { installed, progress, (failures, unchecked, saved), history, updates ->
             Around(
                 installed.associate { it.id to SourceBrief(it.name, it.lang) },
                 progress,
@@ -141,7 +146,7 @@ class LibraryViewModel(
                 history,
                 updates,
                 unchecked,
-                downloaded,
+                saved,
             )
         }
 
@@ -299,6 +304,8 @@ class LibraryViewModel(
         )
     }
 
+    fun onPick(id: Long) = look.update { it.copy(selected = it.selected + id) }
+
     fun onClearSelection() = look.update { it.copy(selected = emptySet()) }
 
     // Picks every title shown, or none when all of them are picked already.
@@ -319,7 +326,7 @@ class LibraryViewModel(
     fun onMarkRead(read: Boolean) {
         val ids = look.value.selected
         viewModelScope.launch {
-            for (id in ids) library.setReadMany(id, library.chapterIds(id), read)
+            library.marks.setReadIn(ids.map { it to library.chapterIds(it) }, read)
             onClearSelection()
         }
     }
@@ -330,6 +337,17 @@ class LibraryViewModel(
             library.setFavorite(ids, favorite)
             onClearSelection()
         }
+    }
+
+    // Saves the unread chapters of the picked titles, also when the page is left before all of them are in the queue.
+    suspend fun onDownloadUnread(): List<Long> {
+        val ids = look.value.selected
+        onClearSelection()
+        return viewModelScope.async { auto.saveUnread(library.library.first().filter { it.id in ids }) }.await()
+    }
+
+    fun onUndoDownload(chapterIds: List<Long>) {
+        viewModelScope.launch { downloads.remove(chapterIds) }
     }
 
     fun onRemove() {
@@ -349,12 +367,19 @@ class LibraryViewModel(
         }
     }
 
-    // Puts titles dragged onto a shelf there, and lets the picked ones go.
-    fun onDropOnShelf(titles: Set<Long>, shelf: Long) {
-        viewModelScope.launch {
-            shelves.change(titles, setOf(shelf), emptySet())
-            onClearSelection()
-        }
+    // Puts titles dragged onto a shelf there, also when the page is left meanwhile, and lets the picked ones go.
+    suspend fun onDropOnShelf(titles: Set<Long>, shelf: Long): Set<Long> {
+        onClearSelection()
+        return viewModelScope
+            .async {
+                val fresh = titles - shelves.titlesOn(shelf)
+                shelves.change(fresh, setOf(shelf), emptySet())
+                fresh
+            }.await()
+    }
+
+    fun onUndoDrop(titles: Set<Long>, shelf: Long) {
+        viewModelScope.launch { shelves.change(titles, emptySet(), setOf(shelf)) }
     }
 
     // Makes a shelf, and gives its id so the dialog can tick it, or null when the name is not usable.

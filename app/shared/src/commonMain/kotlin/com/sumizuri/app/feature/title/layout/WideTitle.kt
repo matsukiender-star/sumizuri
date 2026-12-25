@@ -11,9 +11,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,9 +34,13 @@ import com.sumizuri.app.feature.title.chapter.rememberChapterListModel
 import com.sumizuri.app.feature.title.chapter.rememberOpenSeason
 import com.sumizuri.app.feature.title.info.AboutPanel
 import com.sumizuri.app.feature.title.info.SourceNotice
+import com.sumizuri.app.ui.kit.glass.LocalGlass
+import com.sumizuri.app.ui.kit.glass.glassSource
+import com.sumizuri.app.ui.kit.glass.rememberGlassSource
 import com.sumizuri.app.ui.kit.page.LoadStatus
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
+import com.sumizuri.app.ui.kit.scroll.panelScroll
 import com.sumizuri.app.ui.kit.scroll.scrollFrom
 import com.sumizuri.app.ui.text.displayName
 import kotlin.math.max
@@ -83,14 +86,7 @@ internal fun WideTitle(
     var bannerPx by remember {
         mutableIntStateOf(lastBannerPx.takeIf { it > 0 } ?: with(density) { LikelyBanner.roundToPx() })
     }
-    // How far the page has scrolled while the banner is in sight, and a great deal once it is out of it. Item offsets begin under the room of the bar.
-    val scrolled by remember {
-        derivedStateOf {
-            list.layoutInfo.visibleItemsInfo
-                .firstOrNull { it.index == 0 }
-                ?.let { -it.offset } ?: Int.MAX_VALUE / 4
-        }
-    }
+    val scrolled by rememberTitleScroll(list)
     // Where the bottom of the banner is on the screen, or the top of the room under the bar once it has gone.
     val panelTop by remember {
         derivedStateOf {
@@ -106,82 +102,89 @@ internal fun WideTitle(
     }
     val inset = PanelWidth + PageGutter * 2
     Box(Modifier.fillMaxSize().scrollFrom { list }) {
-        TitleBackdrop(title, bar + with(density) { bannerPx.toDp() } + BackdropExtra, state.focus) { scrolled }
-        BoxWithConstraints(Modifier.widthIn(max = ContentWidth).fillMaxSize().align(Alignment.TopCenter)) {
-            val columns = maxOf(2, ((maxWidth - PageGutter * 2 - inset) / CellWidth).toInt())
-            LazyColumn(
-                Modifier.fillMaxSize().mouseDragScroll(list),
-                state = list,
-                contentPadding = titleListPadding(),
-            ) {
-                item(key = "banner") {
-                    Box(
-                        Modifier.padding(bottom = ItemGap).onSizeChanged {
-                            bannerPx = it.height
-                            lastBannerPx = it.height
-                        },
-                    ) { WideBanner(state, title, calls, onPreview) }
-                }
-                item(key = "notices") {
-                    Column(
-                        Modifier.padding(end = inset - PageGutter, bottom = ItemGap),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        SourceNotice(state, calls)
-                        LoadStatus(
-                            false,
-                            state.error,
-                            calls.onRefresh,
-                            onSolve = calls.onSolve.takeIf {
-                                state.challengeUrl !=
-                                    null
+        val glass = rememberGlassSource()
+        // The page is what the bar and the picking bar see through when they are glass.
+        Box(Modifier.fillMaxSize().glassSource(glass)) {
+            TitleBackdrop(title, bar + with(density) { bannerPx.toDp() } + BackdropExtra, state.focus) { scrolled }
+            BoxWithConstraints(Modifier.widthIn(max = ContentWidth).fillMaxSize().align(Alignment.TopCenter)) {
+                val columns = maxOf(2, ((maxWidth - PageGutter * 2 - inset) / CellWidth).toInt())
+                LazyColumn(
+                    Modifier.fillMaxSize().mouseDragScroll(list),
+                    state = list,
+                    contentPadding = titleListPadding(),
+                ) {
+                    item(key = "banner") {
+                        Box(
+                            Modifier.padding(bottom = ItemGap).onSizeChanged {
+                                bannerPx = it.height
+                                lastBannerPx = it.height
                             },
+                        ) { WideBanner(state, title, calls, onPreview) }
+                    }
+                    item(key = "notices") {
+                        Column(
+                            Modifier.padding(end = inset - PageGutter, bottom = ItemGap),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            SourceNotice(state, calls)
+                            LoadStatus(
+                                false,
+                                state.error,
+                                calls.onRefresh,
+                                onSolve = calls.onSolve.takeIf {
+                                    state.challengeUrl !=
+                                        null
+                                },
+                            )
+                        }
+                    }
+                    if (settled) {
+                        chapterSection(
+                            state,
+                            calls,
+                            model,
+                            columns,
+                            endInset = inset - PageGutter,
+                            onSeason = { openSeason = it },
                         )
+                    } else {
+                        chaptersWait()
                     }
                 }
-                if (settled) {
-                    chapterSection(
-                        state,
-                        calls,
-                        model,
-                        columns,
-                        endInset = inset - PageGutter,
-                        onSeason = { openSeason = it },
-                    )
-                } else {
-                    chaptersWait()
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset { IntOffset(0, panelTop) }
+                        .width(PanelWidth + PageGutter)
+                        .roomUnder { panelTop }
+                        .panelScroll()
+                        .padding(end = PageGutter),
+                ) {
+                    if (settled) AboutPanel(state, title, panel = true)
                 }
             }
-            Box(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .offset { IntOffset(0, panelTop) }
-                    .width(PanelWidth + PageGutter)
-                    .roomUnder { panelTop }
-                    .verticalScroll(rememberScrollState())
-                    .padding(end = PageGutter),
-            ) {
-                if (settled) AboutPanel(state, title, panel = true)
-            }
         }
-        if (state.selecting) {
-            SelectionBar(
-                state.selected.size,
-                model.shown.size,
-                calls.selection,
-                Modifier.align(Alignment.TopCenter),
-                calls.downloads,
-            )
-        } else {
-            // The name of the title takes the place of the banner in the bar once the banner has scrolled out of sight.
-            val after = with(density) { 40.dp.roundToPx() }
-            val named by remember(after) { derivedStateOf { scrolled > bannerPx - after } }
-            TitleBar(
-                if (named) title.displayName() else "",
-                { (scrolled / BarFade).coerceIn(0f, 1f) },
-                calls.onBack,
-                Modifier.align(Alignment.TopCenter),
-            ) { shade -> TitleBarActions(state, title, calls, onBackground, shade) }
+        CompositionLocalProvider(LocalGlass provides glass) {
+            if (state.selecting) {
+                SelectionBar(
+                    state.selected.size,
+                    model.shown.size,
+                    title.kind,
+                    calls.selection,
+                    Modifier.align(Alignment.TopCenter),
+                    calls.downloads,
+                )
+            } else {
+                // The name of the title takes the place of the banner in the bar once the banner has scrolled out of sight.
+                val after = with(density) { 40.dp.roundToPx() }
+                val named by remember(after) { derivedStateOf { scrolled > bannerPx - after } }
+                TitleBar(
+                    if (named) title.displayName() else "",
+                    { (scrolled / BarFade).coerceIn(0f, 1f) },
+                    calls.onBack,
+                    Modifier.align(Alignment.TopCenter),
+                ) { shade -> TitleBarActions(state, title, calls, onBackground, shade) }
+            }
         }
     }
 }

@@ -37,7 +37,7 @@ import com.sumizuri.app.data.text.numberText
 import com.sumizuri.app.feature.reader.controls.DockPanel
 import com.sumizuri.app.feature.reader.controls.PagePreview
 import com.sumizuri.app.feature.reader.controls.ReaderIsland
-import com.sumizuri.app.feature.reader.translate.NovelTranslator
+import com.sumizuri.app.feature.reader.translate.ReaderTranslator
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.reader_latest
 import com.sumizuri.app.shared.resources.reader_minutes_left
@@ -47,9 +47,9 @@ import com.sumizuri.app.ui.kit.dock.DockMargin
 import com.sumizuri.app.ui.kit.dock.IslandWidth
 import com.sumizuri.app.ui.kit.dock.WideIslandWidth
 import com.sumizuri.app.ui.kit.dock.keepTaps
+import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.text.unitCount
 import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.milliseconds
 
 // From this width of room the island lays its rows out in one.
@@ -87,8 +87,8 @@ internal class ChromeCalls(
     // Makes a mode the default of every title without a mode of its own.
     val onDefaultMode: (ReaderMode) -> Unit,
     val preview: (Int) -> PagePreview?,
-    // Translates the words of a novel, or null for a chapter of pictures.
-    val translator: NovelTranslator? = null,
+    // Translates the chapter, or null where it cannot be.
+    val translator: ReaderTranslator? = null,
 )
 
 // The controls over the pages as one floating island at the bottom or the top that touches no edge of the screen, with an optional track down the side. With them hidden only a small page pill is left, when the person keeps it.
