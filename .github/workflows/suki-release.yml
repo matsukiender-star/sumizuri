@@ -46,7 +46,7 @@ jobs:
       - name: Pick the version
         id: version
         run: |
-          git fetch -q --tags https://github.com/not-akari/sumizuri.git main:refs/remotes/akari/main || true
+          git fetch -q --tags https://github.com/Sumizuri/sumizuri.git main:refs/remotes/akari/main || true
           if [[ "${GITHUB_REF:-}" == refs/tags/* ]]; then
             tag="${GITHUB_REF_NAME#v}"
           else
@@ -64,7 +64,7 @@ jobs:
           # The patches of this build, so a release never goes out without notes. The full notes in Spanish are written over them by hand.
           {
             echo "notes<<NOTES_EOF"
-            echo "Versión Suki de Sumizuri sobre la ${tag%%-*} de Akari ([not-akari/sumizuri](https://github.com/not-akari/sumizuri))."
+            echo "Versión Suki de Sumizuri sobre la ${tag%%-*} de Sumizuri ([Sumizuri/sumizuri](https://github.com/Sumizuri/sumizuri))."
             echo
             echo "## Cambios de los parches"
             git log --no-merges --format='- %s' akari/main..HEAD -- . ':!app/shared/src/commonMain/composeResources/values-*' | grep -v 'chore(l10n)' || true
