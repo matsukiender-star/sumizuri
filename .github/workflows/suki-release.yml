@@ -316,6 +316,8 @@ jobs:
             // Suki: the notes in Spanish written for this version, when there are, take the place of the list of patches.
             const fs = require("fs");
             if (fs.existsSync(".github/suki-notes.md")) {
-              await github.rest.repos.updateRelease({ ...context.repo, release_id: Number(process.env.ID), body: fs.readFileSync(".github/suki-notes.md", "utf8") });
+              // The tag goes with the change, as a draft that is changed without it loses its tag.
+              const { data } = await github.rest.repos.getRelease({ ...context.repo, release_id: Number(process.env.ID) });
+              await github.rest.repos.updateRelease({ ...context.repo, release_id: data.id, tag_name: data.tag_name, target_commitish: data.target_commitish, body: fs.readFileSync(".github/suki-notes.md", "utf8") });
             }
             await require("./scripts/release-assets.js").publish({ github, ...context.repo, id: Number(process.env.ID) })

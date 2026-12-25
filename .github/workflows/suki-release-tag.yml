@@ -1,0 +1,29 @@
+name: Suki release tag
+
+# Suki: puts a release back on its tag, for a release that lost it when its notes were changed.
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: Id of the release
+        type: string
+        required: true
+      tag:
+        description: Tag it should have, such as 0.6.0-suki.1
+        type: string
+        required: true
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/github-script@v8
+        env:
+          ID: ${{ inputs.id }}
+          TAG: ${{ inputs.tag }}
+        with:
+          script: |
+            const { data } = await github.rest.repos.getRelease({ ...context.repo, release_id: Number(process.env.ID) });
+            await github.rest.repos.updateRelease({ ...context.repo, release_id: data.id, tag_name: process.env.TAG, target_commitish: data.target_commitish, make_latest: "true" });
