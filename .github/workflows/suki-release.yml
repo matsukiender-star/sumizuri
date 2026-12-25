@@ -20,7 +20,7 @@ on:
       smoke_new:
         description: Release installed over it
         type: string
-        default: 0.6.0-suki.1
+        default: 0.6.0-suki.2
   push:
     branches: [suki]
     tags: ["*-suki*"]
@@ -342,6 +342,8 @@ jobs:
     if: ${{ inputs.smoke }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
       - name: Let the emulator use KVM
@@ -355,8 +357,14 @@ jobs:
           OLD: ${{ inputs.smoke_old }}
           NEW: ${{ inputs.smoke_new }}
         run: |
-          gh release download "$OLD" -R "$GITHUB_REPOSITORY" -p "Sumizuri-$OLD-x86_64.apk" -O old.apk
-          gh release download "$NEW" -R "$GITHUB_REPOSITORY" -p "Sumizuri-$NEW-x86_64.apk" -O new.apk
+          # A draft is found in the list of releases, which shows drafts to this run.
+          get() {
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq ".[] | select(.tag_name == \"$1\") | .assets[] | select(.name == \"Sumizuri-$1-x86_64.apk\") | .id" | head -1)
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$2"
+            ls -l "$2"
+          }
+          get "$OLD" old.apk
+          get "$NEW" new.apk
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

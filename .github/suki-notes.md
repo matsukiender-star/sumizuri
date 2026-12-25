@@ -1,5 +1,8 @@
 Versión Suki de Sumizuri sobre la 0.6.0 de Sumizuri ([Sumizuri/sumizuri](https://github.com/Sumizuri/sumizuri)).
 
+## Arreglo de la 0.6.0-suki.2
+- La app ya abre otra vez en Android. La 0.6.0-suki.1 se cerraba al iniciar porque un texto (el filtro Descargados) estaba repetido entre Sumizuri y la suki.
+
 ## Lo nuevo de Sumizuri 0.6.0
 - Lector: vuelve al punto exacto donde ibas, tocar recorre una página con zoom, el doble toque aleja y las páginas anchas pueden ir solas o ajustadas. El swipe de atrás ya no congela la página.
 - Descargas: siguen donde se quedaron, puedes elegir la calidad del episodio y bajar los capítulos no leídos de los títulos que marques.
