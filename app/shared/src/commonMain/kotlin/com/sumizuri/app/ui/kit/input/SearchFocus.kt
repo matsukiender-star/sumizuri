@@ -36,6 +36,9 @@ object SearchFocus {
     // Takes the cursor out of the field that has it.
     fun leave() = quietly { home?.requestFocus() }
 
+    // Holds the focus again if nothing does, as it goes away with a page or a button that is gone, and the keys would reach nothing.
+    fun keep() = quietly { home?.let { if (!it.saveFocusedChild()) it.requestFocus() } }
+
     // Says whether there was a field to take the focus.
     fun request(): Boolean {
         val field = fields.lastOrNull() ?: return false

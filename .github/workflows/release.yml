@@ -272,22 +272,14 @@ jobs:
             org.gradle.jvmargs=-Xmx6g -XX:+UseParallelGC -Dfile.encoding=UTF-8
             kotlin.daemon.jvmargs=-Xmx1g
             native.profilePhases=true
+            native.fullSpeed=true
       # Homebrew would update its whole list first, which takes minutes, and XcodeGen does not need the newest one.
       - name: Install XcodeGen
         env:
           HOMEBREW_NO_AUTO_UPDATE: 1
           HOMEBREW_NO_INSTALL_CLEANUP: 1
         run: brew install xcodegen
-      # The framework is built here first, so its progress shows in the log as it goes instead of all at once when Xcode ends. Xcode then finds it built and only copies it in.
-      - name: Build the Kotlin framework
-        run: |
-          # The free memory and the swap of the Mac once a minute, to see whether the build runs short of memory.
-          ( while sleep 60; do echo "memory: $(memory_pressure | tail -1), swap: $(sysctl -n vm.swapusage)"; done ) &
-          watch=$!
-          status=0
-          ./gradlew :app:shared:linkReleaseFrameworkIosArm64 --console=plain || status=$?
-          kill "$watch"
-          exit "$status"
+      # Xcode builds the Kotlin framework itself. Building it on its own first only doubled the wait, as Xcode built it again.
       - name: Build the app
         working-directory: iosApp
         env:
@@ -296,8 +288,14 @@ jobs:
         run: |
           code=$(echo "$ARGS" | sed -E 's/.*app.versionCode=([0-9]+).*/\1/')
           xcodegen
+          # The free memory and the swap of the Mac once a minute, to see whether the build runs short of memory.
+          ( while sleep 60; do echo "memory: $(memory_pressure | tail -1), swap: $(sysctl -n vm.swapusage)"; done ) &
+          watch=$!
+          status=0
           xcodebuild -project Sumizuri.xcodeproj -scheme Sumizuri -configuration Release -sdk iphoneos -destination "generic/platform=iOS" -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" MARKETING_VERSION="${VERSION%%-*}" CURRENT_PROJECT_VERSION="$code" build
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" MARKETING_VERSION="${VERSION%%-*}" CURRENT_PROJECT_VERSION="$code" build || status=$?
+          kill "$watch"
+          exit "$status"
       - name: Pack the .ipa
         run: |
           rm -rf Payload

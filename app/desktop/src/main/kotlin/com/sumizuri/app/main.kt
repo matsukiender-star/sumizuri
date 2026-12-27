@@ -59,6 +59,7 @@ import com.sumizuri.app.source.browser.page.DesktopRenderPageFactory
 import com.sumizuri.app.source.browser.page.EdgeChallengeSolver
 import com.sumizuri.app.source.browser.page.EdgeRenderPageFactory
 import com.sumizuri.app.source.browser.page.edgeHelperFor
+import com.sumizuri.app.ui.kit.input.SearchFocus
 import com.sumizuri.app.ui.kit.web.DesktopWeb
 import com.sumizuri.app.ui.kit.window.WindowBar
 import com.sumizuri.app.ui.kit.window.appIcon
@@ -211,6 +212,11 @@ fun main(args: Array<String>) {
             state = state,
             undecorated = AppDrawnBar,
             resizable = true,
+            // Before each key, so the shortcuts work whatever was just closed.
+            onPreviewKeyEvent = {
+                SearchFocus.keep()
+                false
+            },
         ) {
             val usualMinimum = remember { Dimension(MinWidth, MinHeight) }
             LaunchedEffect(window) { window.minimumSize = usualMinimum }
