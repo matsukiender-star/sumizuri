@@ -90,11 +90,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
-// The windows the page can open over itself.
 // The widest a row of the list styles may be before a second column of them starts, and the space between rows.
 private val RowWidth = 620.dp
 private val RowGap = SoftGap
 
+// The windows the page can open over itself.
 private enum class Window { None, Sort, Display, Failures, Shelves, Lists, Remove }
 
 // The library. A bar on top, which becomes the bar of the picked titles. Under it the notes about titles that cannot be reached, the search, the shelves as tabs, a row of chips for the order, the kinds and the filters, the titles read last, and the covers. Pulling the page down checks the library for new chapters, and a swipe sideways changes the shelf.
@@ -379,10 +379,7 @@ internal fun LibraryScreen(
 
         Window.Lists -> AddToListDialog(
             remember(state.titles, state.selected) {
-                state.titles.filter { it.id in state.selected }.map {
-                    it.name to
-                        it.kind
-                }
+                state.titles.filter { it.id in state.selected }.map { it.name to it.kind }
             },
             onDismiss = close,
         )

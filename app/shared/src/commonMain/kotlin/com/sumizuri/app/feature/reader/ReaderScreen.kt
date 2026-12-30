@@ -13,7 +13,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,12 +27,10 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import coil3.compose.LocalPlatformContext
 import com.sumizuri.app.data.model.ChapterPlace
 import com.sumizuri.app.data.model.controls.TapLayout
 import com.sumizuri.app.data.model.reader.ReaderLookup
 import com.sumizuri.app.data.model.reader.ReaderMode
-import com.sumizuri.app.data.model.reader.ReaderWidth
 import com.sumizuri.app.feature.elsewhere.ElsewhereNote
 import com.sumizuri.app.feature.reader.controls.ChaptersPanel
 import com.sumizuri.app.feature.reader.controls.DockPanel
@@ -43,10 +40,9 @@ import com.sumizuri.app.feature.reader.controls.ReaderLight
 import com.sumizuri.app.feature.reader.controls.ReaderSettingsPanel
 import com.sumizuri.app.feature.reader.controls.fill
 import com.sumizuri.app.feature.reader.controls.rememberBedtime
-import com.sumizuri.app.feature.reader.lookup.DictionaryClient
 import com.sumizuri.app.feature.reader.lookup.LocalWordLookup
-import com.sumizuri.app.feature.reader.lookup.LookupResult
 import com.sumizuri.app.feature.reader.lookup.WordLookupPanel
+import com.sumizuri.app.feature.reader.lookup.rememberWordLookup
 import com.sumizuri.app.feature.reader.lookup.webSearchFor
 import com.sumizuri.app.feature.reader.novel.NovelPagedReader
 import com.sumizuri.app.feature.reader.translate.NovelTranslator
@@ -70,8 +66,6 @@ import com.sumizuri.app.ui.kit.glass.LocalGlass
 import com.sumizuri.app.ui.kit.glass.glassSource
 import com.sumizuri.app.ui.kit.glass.rememberGlassSource
 import com.sumizuri.app.ui.kit.image.LocalPageFilter
-import com.sumizuri.app.ui.kit.image.PageSnapshots
-import com.sumizuri.app.ui.kit.image.pageFilterOf
 import com.sumizuri.app.ui.kit.input.LocalPinchZoom
 import com.sumizuri.app.ui.kit.input.pinchZoom
 import com.sumizuri.app.ui.kit.input.rememberPinchZoomState
@@ -177,18 +171,12 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Reade
     var warmth by remember(settings.warmth) { mutableFloatStateOf(settings.warmth) }
     val openSite = LocalOpenSite.current
     // The word that was held down, and what the dictionary said to it.
-    var looked by remember { mutableStateOf<String?>(null) }
-    val dictionary = remember { DictionaryClient() }
-    DisposableEffect(dictionary) { onDispose { dictionary.close() } }
-    val meaning by produceState<LookupResult?>(null, looked, settings.lookup) {
-        value = null
-        looked?.let { value = dictionary.look(it, settings.lookup) }
-    }
+    val words = rememberWordLookup(settings.lookup)
     val lookup: ((String) -> Unit)? = if (state.isText &&
         settings.lookup != ReaderLookup.Off
     ) {
         { word ->
-            looked = word
+            words.word = word
             show(DockPanel.Lookup)
         }
     } else {
@@ -245,15 +233,8 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Reade
         )
     }
     val minutesLeft = rememberMinutesLeft(state, shownPage, total)
-    // A small picture of the page the person rests on is kept for the cards that ask them to go on, unless they read without leaving a trace.
-    val imageContext = LocalPlatformContext.current
     val restingOn = state.pages.getOrNull(page)?.imageUrl
-    LaunchedEffect(restingOn, state.titleId) {
-        val url = restingOn ?: return@LaunchedEffect
-        if (state.titleId == 0L || settings.incognito) return@LaunchedEffect
-        delay(SnapshotAfterMs.milliseconds)
-        PageSnapshots.save(imageContext, state.titleId, url, state.imageHeaders)
-    }
+    KeepRestingPage(state, restingOn)
     LaunchedEffect(page) { actions.onActive(page) }
     // A chapter of pictures is translated from the page in view on, and its words are drawn over the pages.
     val pageTranslator = translator as? PageTranslator
@@ -262,10 +243,7 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Reade
 
     ReaderSystemUi(settings.hideSystemBars, settings.keepScreenOn, settings.orientation)
     val pdfDark = settings.pdfDark && restingOn?.startsWith("sumizuri-local://pdf/") == true
-    val pageFilter =
-        remember(settings.grayscale, settings.invertColors, settings.sepia, settings.contrast, pdfDark) {
-            pageFilterOf(settings.grayscale, settings.invertColors, settings.sepia, settings.contrast, pdfDark)
-        }
+    val pageFilter = rememberPageFilter(settings, pdfDark)
     CompositionLocalProvider(
         LocalWordLookup provides lookup,
         LocalPageFilter provides pageFilter,
@@ -293,9 +271,9 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Reade
                     onDismiss = close,
                 )
 
-                DockPanel.Lookup -> looked?.let { word ->
-                    WordLookupPanel(word, meaning, onSearchWeb = { openSite(webSearchFor(word)) }, onDismiss = {
-                        looked = null
+                DockPanel.Lookup -> words.word?.let { word ->
+                    WordLookupPanel(word, words.meaning, onSearchWeb = { openSite(webSearchFor(word)) }, onDismiss = {
+                        words.word = null
                         close()
                     })
                 }
@@ -335,32 +313,13 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Reade
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 // Suki: in the long scroll the wheel with the control key widens the column first, and only then zooms. On a computer the zoom stays centered.
-                val window = maxWidth.value.toInt()
-                val widen: ((Boolean) -> Boolean)? = if (state.mode != ReaderMode.Continuous || !settings.wheelWidens) {
-                    null
-                } else {
-                    { grow ->
-                        val next = ReaderWidth.nextStripWidth(
-                            settings.width.widest(settings.customWidth) ?: window,
-                            grow,
-                            window,
-                        )
-                        next?.let { actions.onSettings(settings.copy(width = ReaderWidth.Custom, customWidth = it)) }
-                        next != null
-                    }
-                }
+                val widen = wheelWidening(state, maxWidth.value.toInt(), actions.onSettings)
                 // The page and its light are what the controls see through when the theme has glass.
                 val glass = rememberGlassSource()
                 val fill = settings.background.fill()
                 Box(
                     Modifier.fillMaxSize().glassSource(glass).then(
-                        if (glass ==
-                            null
-                        ) {
-                            Modifier
-                        } else {
-                            Modifier.background(fill)
-                        },
+                        if (glass == null) Modifier else Modifier.background(fill),
                     ),
                 ) {
                     // A new chapter, mode, or page pairing starts the viewer at the right place and takes the zoom off.
@@ -438,7 +397,3 @@ private fun Reader(state: ReaderState, actions: ReaderActions, translator: Reade
         }
     }
 }
-
-// The styles that open a panel at the side of a wide window.
-// How long a page must stay on the screen before its picture is kept as the place to go on from.
-private const val SnapshotAfterMs = 1500L

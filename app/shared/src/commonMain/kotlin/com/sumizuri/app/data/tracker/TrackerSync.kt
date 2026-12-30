@@ -25,8 +25,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.WhileSubscribed
 
@@ -38,9 +36,6 @@ private const val AfterReadingMs = 30_000L
 // A change made by hand is sent this soon.
 private const val AfterChangeMs = 2_000L
 
-// The log of each tracker is kept on this device only, as everything of sync that belongs to one device is.
-private const val LogPrefix = "sync.trackerLog."
-private const val LogKept = 30
 private const val ConflictsKept = 20
 
 // The order the entries of a list are shown in.
@@ -60,8 +55,7 @@ class TrackerSync(
     private val runs = MutableStateFlow<Map<TrackerId, TrackerRun>>(emptyMap())
     val run: StateFlow<Map<TrackerId, TrackerRun>> = runs
     private var soon: Job? = null
-    private val json = Json { ignoreUnknownKeys = true }
-    private val logSerializer = ListSerializer(TrackerLogEntry.serializer())
+    private val logs = TrackerLogs(settings, scope)
 
     // The links of each tracker are read once and shared by its card, its page and its sheets, while one of them watches.
     private val linkFlows = TrackerId.entries.associateWith { tracker ->
@@ -84,14 +78,7 @@ class TrackerSync(
     fun seasonsOf(titleId: Long): Flow<ShowSeasons?> =
         db.trackerLinks().observeSeasonsOf(titleId).map { ShowSeasons.of(it) }.distinctUntilChanged()
 
-    // The log of each tracker is read once and shared by the pages that show it, while one does.
-    private var logs: Map<TrackerId, Flow<List<TrackerLogEntry>>> = emptyMap()
-
-    fun log(tracker: TrackerId): Flow<List<TrackerLogEntry>> = logs[tracker] ?: settings
-        .text(LogPrefix + tracker.id)
-        .map { text -> text?.let { runCatching { json.decodeFromString(logSerializer, it) }.getOrNull() }.orEmpty() }
-        .shareIn(scope, SharingStarted.WhileSubscribed(KeepMs.milliseconds), replay = 1)
-        .also { logs = logs + (tracker to it) }
+    fun log(tracker: TrackerId): Flow<List<TrackerLogEntry>> = logs.of(tracker)
 
     suspend fun search(tracker: TrackerId, name: String, kind: Kind): List<TrackerMedia> {
         val account = accounts.signedIn(tracker)
@@ -267,7 +254,7 @@ class TrackerSync(
         try {
             val done = once(tracker, whole)
             set(tracker, done)
-            record(
+            logs.record(
                 tracker,
                 TrackerLogEntry(
                     done.at,
@@ -288,7 +275,7 @@ class TrackerSync(
             // The login ended, so the syncs that run by themselves leave this tracker alone until the person signs in again.
             if (problem == TrackerProblem.Refused) accounts.markEnded(tracker)
             set(tracker, TrackerRun.Failed(problem))
-            record(tracker, TrackerLogEntry(nowMillis(), ok = false, message = problem.message.orEmpty()))
+            logs.record(tracker, TrackerLogEntry(nowMillis(), ok = false, message = problem.message.orEmpty()))
             throw problem
         }
     }
@@ -393,15 +380,4 @@ class TrackerSync(
 
 
     private fun set(tracker: TrackerId, run: TrackerRun) = runs.update { it + (tracker to run) }
-
-    private suspend fun record(tracker: TrackerId, entry: TrackerLogEntry) {
-        // Read from the settings themselves, as the shared log may still hold what it was a moment ago.
-        val before = settings.textNow(LogPrefix + tracker.id)
-            ?.let { runCatching { json.decodeFromString(logSerializer, it) }.getOrNull() }
-            .orEmpty()
-        settings.setText(
-            LogPrefix + tracker.id,
-            json.encodeToString(logSerializer, (listOf(entry) + before).take(LogKept)),
-        )
-    }
 }

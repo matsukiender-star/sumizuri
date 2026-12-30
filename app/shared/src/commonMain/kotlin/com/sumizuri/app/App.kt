@@ -1,19 +1,10 @@
 package com.sumizuri.app
 
-import com.sumizuri.app.data.library.UpdatesSeen
-import com.sumizuri.app.data.settings.Experiment
-import com.sumizuri.app.data.settings.experiment
-import com.sumizuri.app.feature.profile.StartupProfileGate
-import com.sumizuri.app.ui.kit.glass.LocalGlass
-import com.sumizuri.app.ui.kit.glass.glassSource
-import com.sumizuri.app.ui.kit.glass.rememberGlassSource
-import com.sumizuri.app.core.quietly
-import androidx.compose.foundation.layout.Box
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -39,8 +30,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,11 +45,13 @@ import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
 import coil3.compose.LocalPlatformContext
 import com.sumizuri.app.core.log.StartGuard
-import com.sumizuri.app.core.perf.PerfOverlay
 import com.sumizuri.app.core.perf.PerfWatch
 import com.sumizuri.app.core.perf.reportActivity
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.LocalAppContainer
+import com.sumizuri.app.data.library.UpdatesSeen
+import com.sumizuri.app.data.local.FetchedBooks
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.controls.AppShortcut
 import com.sumizuri.app.data.model.controls.NavDoubleTapAction
@@ -65,49 +59,48 @@ import com.sumizuri.app.data.model.library.LibraryPrefs
 import com.sumizuri.app.data.profile.LocalProfiles
 import com.sumizuri.app.data.profile.ProfileHost
 import com.sumizuri.app.data.profile.profileOwner
-
+import com.sumizuri.app.data.settings.Experiment
 import com.sumizuri.app.data.settings.SettingKey
+import com.sumizuri.app.data.settings.experiment
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.feature.appupdate.AppUpdateNotices
 import com.sumizuri.app.feature.library.continueChapterOf
+import com.sumizuri.app.feature.onboarding.CoverWhileShown
 import com.sumizuri.app.feature.onboarding.OnboardingScreen
 import com.sumizuri.app.feature.profile.ProfileLockScreen
-import com.sumizuri.app.feature.tv.onboarding.TvOnboardingScreen
-import com.sumizuri.app.ui.kit.page.SystemBarsFollower
-import com.sumizuri.app.ui.tv.LocalTv
-import com.sumizuri.app.ui.tv.isTvDevice
-import com.sumizuri.app.ui.tv.keyboardOverOnTv
+import com.sumizuri.app.feature.profile.StartupProfileGate
 import com.sumizuri.app.feature.settings.SettingsTarget
 import com.sumizuri.app.feature.settings.SettingsViewModel
 import com.sumizuri.app.feature.settings.controls.ControlsViewModel
-import com.sumizuri.app.feature.settings.system.perfDetails
+import com.sumizuri.app.feature.settings.system.PerfOverlayBox
 import com.sumizuri.app.feature.sync.HandoffNotice
-import com.sumizuri.app.navigation.AppPrompts
-import com.sumizuri.app.playback.LocalFullscreen
 import com.sumizuri.app.feature.theme.ThemeViewModel
+import com.sumizuri.app.feature.tv.onboarding.TvOnboardingScreen
 import com.sumizuri.app.navigation.AppLinkEffects
+import com.sumizuri.app.navigation.AppPrompts
 import com.sumizuri.app.navigation.Destination
 import com.sumizuri.app.navigation.KeptTabs
 import com.sumizuri.app.navigation.LocalNavTabs
-import com.sumizuri.app.navigation.NavTabs
-import com.sumizuri.app.navigation.goTo
-import com.sumizuri.app.navigation.navTabs
+import com.sumizuri.app.navigation.LocalSearchSources
 import com.sumizuri.app.navigation.LocalSideNavWidth
 import com.sumizuri.app.navigation.MainScaffold
+import com.sumizuri.app.navigation.NavTabs
 import com.sumizuri.app.navigation.NavigationViewModel
-import com.sumizuri.app.navigation.LocalSearchSources
 import com.sumizuri.app.navigation.Page
 import com.sumizuri.app.navigation.PageBack
-import com.sumizuri.app.navigation.SideNav
-import com.sumizuri.app.navigation.fullWindow
-import com.sumizuri.app.navigation.shownNavStyle
-import com.sumizuri.app.navigation.sideNavWidth
 import com.sumizuri.app.navigation.PageStack
 import com.sumizuri.app.navigation.ShortcutActions
 import com.sumizuri.app.navigation.ShortcutsDialog
+import com.sumizuri.app.navigation.SideNav
 import com.sumizuri.app.navigation.bar.NavAvatar
+import com.sumizuri.app.navigation.fullWindow
+import com.sumizuri.app.navigation.goTo
+import com.sumizuri.app.navigation.navTabs
 import com.sumizuri.app.navigation.rememberBackInput
 import com.sumizuri.app.navigation.runShortcut
+import com.sumizuri.app.navigation.shownNavStyle
+import com.sumizuri.app.navigation.sideNavWidth
+import com.sumizuri.app.playback.LocalFullscreen
 import com.sumizuri.app.ui.UiRefreshRate
 import com.sumizuri.app.ui.controls.LocalAppGestures
 import com.sumizuri.app.ui.controls.LocalKeyBinds
@@ -116,13 +109,17 @@ import com.sumizuri.app.ui.controls.appShortcuts
 import com.sumizuri.app.ui.kit.cover.CoverFlight
 import com.sumizuri.app.ui.kit.cover.CoverFlightLayer
 import com.sumizuri.app.ui.kit.cover.LocalCoverFlight
-import com.sumizuri.app.data.local.FetchedBooks
+import com.sumizuri.app.ui.kit.glass.GlassWindow
+import com.sumizuri.app.ui.kit.glass.LocalGlass
+import com.sumizuri.app.ui.kit.glass.glassSource
+import com.sumizuri.app.ui.kit.glass.rememberGlassSource
 import com.sumizuri.app.ui.kit.image.PageCache
 import com.sumizuri.app.ui.kit.image.PageImages
 import com.sumizuri.app.ui.kit.image.coverImageLoader
 import com.sumizuri.app.ui.kit.image.pageImageLoader
 import com.sumizuri.app.ui.kit.input.SearchFocus
 import com.sumizuri.app.ui.kit.input.closesKeyboard
+import com.sumizuri.app.ui.kit.page.SystemBarsFollower
 import com.sumizuri.app.ui.kit.scroll.ScrollTops
 import com.sumizuri.app.ui.kit.web.LocalOpenSite
 import com.sumizuri.app.ui.language.applyAppLanguage
@@ -134,18 +131,19 @@ import com.sumizuri.app.ui.security.closed
 import com.sumizuri.app.ui.theme.LocalCompactLists
 import com.sumizuri.app.ui.theme.LocalReduceMotion
 import com.sumizuri.app.ui.theme.SumizuriTheme
-import com.sumizuri.app.ui.kit.glass.GlassWindow
 import com.sumizuri.app.ui.theme.background.BackdropSlot
 import com.sumizuri.app.ui.theme.background.LocalBackdropCovers
 import com.sumizuri.app.ui.theme.background.LocalBackdropSlot
 import com.sumizuri.app.ui.theme.background.ambientBackground
 import com.sumizuri.app.ui.theme.spec.BackgroundStyle
+import com.sumizuri.app.ui.tv.LocalTv
+import com.sumizuri.app.ui.tv.isTvDevice
+import com.sumizuri.app.ui.tv.keyboardOverOnTv
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import androidx.compose.ui.draw.drawWithContent
-import com.sumizuri.app.feature.onboarding.CoverWhileShown
+
 
 // Two taps on a tab this close together are a double tap.
 private const val DoubleTapMs = 400L
@@ -192,10 +190,6 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
     LaunchedEffect(pageMemoryMb, pageKeepMinutes) { PageCache.configure(pageMemoryMb * 1024L * 1024L, pageKeepMinutes * 60_000L) }
     LaunchedEffect(booksKept) { FetchedBooks.kept = booksKept }
     AppBackgroundWork(container, loader)
-    val perfOverlay by remember(container) { container.settings.flag(SettingKey.PerfOverlay, false) }.collectAsStateWithLifecycle(false)
-    val perfAdvanced by remember(container) { container.settings.text(SettingKey.PerfOverlayLevel) }.collectAsStateWithLifecycle(null)
-    val perfAt by remember(container) { container.settings.text(SettingKey.PerfOverlayAt) }.collectAsStateWithLifecycle(null)
-    val perfLines = remember(container, context, perfAdvanced) { if (perfAdvanced == "advanced") perfDetails(container, context) else null }
     val webInApp by remember(container) { container.settings.flag(SettingKey.WebInApp, true) }.collectAsStateWithLifecycle(true)
     // Whether the first steps after installing were gone through, null until it is read, so neither they nor the library flash before the other.
     val onboardingDone by remember(container) { container.settings.flag(SettingKey.OnboardingDone, false).map<Boolean, Boolean?> { it } }.collectAsStateWithLifecycle(null)
@@ -382,15 +376,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
                                         CompositionLocalProvider(LocalGlass provides behind) { com.sumizuri.app.feature.greeting.SeasonParticles(onboardingDone == true && place.top !is Page.Reader && place.top !is Page.Year && !LocalTv.current, if (sideNavWidth(shownNav) > 0.dp || place.top != null) 0.dp else 80.dp) }
                                         // Prompts over everything, even the first steps: trackers of titles just removed, sending to a TV, and who is watching on a TV.
                                         AppPrompts(onOpenSettings = { navigation.push(Page.SettingsPage(it)) })
-                                        if (perfOverlay) {
-                                            // The box stays where it was dragged to, and starts in a corner that suits the screen.
-                                            val place = perfAt
-                                                ?.split(",")
-                                                ?.mapNotNull { it.toFloatOrNull() }
-                                                ?.takeIf { it.size == 2 }
-                                                ?.let { Offset(it[0], it[1]) }
-                                            PerfOverlay(perfLines, place, { at -> scope.launch { container.settings.setText(SettingKey.PerfOverlayAt, "${at.x},${at.y}") } }, Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(8.dp))
-                                        }
+                                        PerfOverlayBox(container)
                                     }
                                 }
                             }
