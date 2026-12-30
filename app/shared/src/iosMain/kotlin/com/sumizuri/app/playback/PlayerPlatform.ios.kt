@@ -73,6 +73,8 @@ actual fun PlayerSurface(engine: PlayerEngine, aspect: AspectMode, modifier: Mod
         AVPlayerViewController().apply {
             player = av.player
             showsPlaybackControls = false
+            // The app tells the lock screen itself, with the title, the cover and the next episode.
+            updatesNowPlayingInfoCenter = false
         }
     }
     val cue by av.cue.collectAsState()

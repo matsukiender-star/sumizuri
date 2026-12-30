@@ -169,19 +169,35 @@ internal class TreeFiles(private val context: () -> Context) : ForwardingFileSys
         if (treeOf(source) != treeOf(target)) throw IOException("files go between picked folders only as copies")
         val old = metadataOrNull(source) ?: throw FileNotFoundException("$source")
         if (source.parent != target.parent) throw IOException("files go between folders only as copies")
-        // A file takes the place of one with its name, as it does everywhere else.
-        if (exists(target)) {
-            if (old.isDirectory) throw IOException("$target already exists")
-            delete(target)
+        // A file takes the place of one with its name, as it does everywhere else. The one before steps aside first, so it is still there when the move fails.
+        val taken = exists(target)
+        if (taken && old.isDirectory) throw IOException("$target already exists")
+        val aside = if (taken) stepAside(target) else null
+        try {
+            guarded { rename(source, target) }
+        } catch (error: IOException) {
+            aside?.let { quietly { DocumentsContract.renameDocument(resolver, it, target.name) } }
+            throw error
         }
-        guarded {
-            val made = DocumentsContract.renameDocument(resolver, addressOf(source), target.name)
-            val id = made?.let(DocumentsContract::getDocumentId)
-            if (id != null && id != DocumentsContract.getDocumentId(addressOf(target))) {
-                quietly { DocumentsContract.renameDocument(resolver, made, source.name) }
-                throw IOException("the system gave ${target.name} another name")
-            }
+        aside?.let { quietly { DocumentsContract.deleteDocument(resolver, it) } }
+    }
+
+    private fun rename(source: Path, target: Path) {
+        val made = DocumentsContract.renameDocument(resolver, addressOf(source), target.name)
+        val id = made?.let(DocumentsContract::getDocumentId)
+        if (id != null && id != DocumentsContract.getDocumentId(addressOf(target))) {
+            quietly { DocumentsContract.renameDocument(resolver, made, source.name) }
+            throw IOException("the system gave ${target.name} another name")
         }
+    }
+
+    // Gives a file another name so a new one can take its place, and gives the address it has then. A file the system does not rename is deleted, as there is no other way to make room.
+    private fun stepAside(path: Path): Uri? {
+        val moved = runCatching {
+            DocumentsContract.renameDocument(resolver, addressOf(path), "${path.name}.old")
+        }.getOrNull()
+        if (moved == null) delete(path)
+        return moved
     }
 
     override fun delete(path: Path, mustExist: Boolean) {

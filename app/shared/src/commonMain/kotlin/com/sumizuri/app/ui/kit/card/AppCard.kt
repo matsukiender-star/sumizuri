@@ -10,7 +10,6 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.shape.CornerBasedShape
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -19,20 +18,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
-import com.sumizuri.app.ui.kit.glass.glassLight
-import com.sumizuri.app.ui.kit.glass.glassOn
 import com.sumizuri.app.ui.kit.glass.glassPane
 import com.sumizuri.app.ui.motion.feedbackScale
 
-// The corners of every card, the small ones of the theme like the soft cards, unless a theme of its own has others.
+// The corners of every card, the ones the theme gives cards.
 val CardShape: CornerBasedShape
-    @Composable get() = MaterialTheme.shapes.small.takeUnless { it.topStart == PillCorner }
-        ?: MaterialTheme.shapes.medium
-
-// Suki: a theme with buttons round at the ends gives them half the height as corners, which turns a tall card into an oval, so its cards take the corners it gives cards.
-private val PillCorner = CornerSize(50)
+    @Composable get() = MaterialTheme.shapes.medium
 
 // How long a card takes to brighten under the mouse, quick enough to follow a pointer moving down a list.
 private const val HoverMs = 120
@@ -41,24 +33,7 @@ private const val HoverMs = 120
 @Composable
 internal fun darkPage(): Boolean = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
-// How every card is filled, the same in every theme but for its colors: one flat color a step off the page, a little lighter under the mouse. A little of what is behind shows through: very little on a dark page, where more would look like glass, and a bit more on a light one.
-@Composable
-fun cardFill(lit: Boolean = false): Color {
-    val colors = MaterialTheme.colorScheme
-    if (glassOn) return glassLight().compositeOver(softFill(lit))
-    return if (darkPage()) {
-        if (lit) colors.surfaceContainerHighest.copy(alpha = 0.9f) else colors.surfaceContainerHigh.copy(alpha = 0.85f)
-    } else {
-        colors.surfaceContainerHigh.copy(alpha = if (lit) 0.75f else 0.55f)
-    }
-}
-
-// The light border of every card, firmer under the mouse.
-@Composable
-fun cardEdge(lit: Boolean = false): Color =
-    MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (lit) 0.9f else 0.5f)
-
-// A card, the base of every list row, in the soft look: a light wash of the accent with no border. One that can be tapped brightens under the mouse and gives under a press. It never grows or rises under the mouse, which would cover the cards beside it and blur its words.
+// A card, the base of every list row, in the look of the settings: a light plain wash with no border. One that can be tapped brightens under the mouse and gives under a press. It never grows or rises under the mouse, which would cover the cards beside it and blur its words.
 @Composable
 fun AppCard(
     modifier: Modifier = Modifier,
@@ -69,7 +44,7 @@ fun AppCard(
 ) {
     if (onClick == null) {
         Surface(
-            modifier.background(softFill(), CardShape).glassPane(CardShape),
+            modifier.background(plateFill(), CardShape).glassPane(CardShape),
             CardShape,
             Color.Transparent,
         ) {
@@ -78,7 +53,7 @@ fun AppCard(
     } else {
         val source = remember { MutableInteractionSource() }
         val hovered by source.collectIsHoveredAsState()
-        val fill by animateColorAsState(softFill(lit = hovered), tween(HoverMs), label = "fill")
+        val fill by animateColorAsState(plateFill(lit = hovered), tween(HoverMs), label = "fill")
         if (onLongClick != null) {
             Surface(
                 modifier

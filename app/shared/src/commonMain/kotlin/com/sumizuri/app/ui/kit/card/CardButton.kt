@@ -31,7 +31,7 @@ import com.sumizuri.app.ui.motion.motionMs
 // The space between soft cards in a list, so each stands on its own like the tracker rows.
 val SoftGap = 6.dp
 
-// The fill of the soft cards, the look of the tracker rows of a title: a wash of the accent over the page, a little stronger under the mouse, and stronger again for the one that stands out, such as the next chapter.
+// A wash of the accent, for the parts that are used or picked: text fields, chips, tracks and the card that stands out, such as the next chapter.
 @Composable
 fun softFill(lit: Boolean = false, strong: Boolean = false): Color = MaterialTheme.colorScheme.primary.copy(
     alpha = when {
@@ -41,14 +41,31 @@ fun softFill(lit: Boolean = false, strong: Boolean = false): Color = MaterialThe
     },
 )
 
-// Draws a part as a soft card, whose fill moves to a new state.
+// The fill of every card: a light wash without a color of its own, so a card stays as clear over the waves of the page as over its plain part, and a bit stronger under the mouse. The one that stands out has the accent.
 @Composable
-fun Modifier.softCard(
-    lit: Boolean = false,
-    strong: Boolean = false,
-    shape: CornerBasedShape = MaterialTheme.shapes.small,
-): Modifier {
-    val fill by animateColorAsState(softFill(lit, strong), tween(motionMs(AppMotion.Fast)), label = "soft")
+fun plateFill(lit: Boolean = false, strong: Boolean = false): Color {
+    if (glassOn || strong) return softFill(lit, strong)
+    val alpha = if (darkPage()) {
+        if (lit) 0.12f else 0.075f
+    } else {
+        if (lit) 0.085f else 0.05f
+    }
+    return MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
+}
+
+// Draws a part as a card, the same on every page and in the settings, whose fill moves to a new state.
+@Composable
+fun Modifier.softCard(lit: Boolean = false, strong: Boolean = false, shape: CornerBasedShape = CardShape): Modifier =
+    washed(plateFill(lit, strong), shape)
+
+// Draws a part that is typed in or picked, such as a text field, in the wash of the accent.
+@Composable
+fun Modifier.softWash(lit: Boolean = false, shape: CornerBasedShape = MaterialTheme.shapes.small): Modifier =
+    washed(softFill(lit), shape)
+
+@Composable
+private fun Modifier.washed(color: Color, shape: CornerBasedShape): Modifier {
+    val fill by animateColorAsState(color, tween(motionMs(AppMotion.Fast)), label = "soft")
     return clip(shape).background(fill, shape).glassPane(shape)
 }
 
@@ -72,7 +89,7 @@ fun CardButton(
     modifier: Modifier = Modifier,
     on: Boolean = false,
     enabled: Boolean = true,
-    shape: CornerBasedShape = MaterialTheme.shapes.small,
+    shape: CornerBasedShape = CardShape,
     content: @Composable RowScope.() -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }

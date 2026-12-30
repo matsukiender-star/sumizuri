@@ -30,7 +30,7 @@ private val FloatInset = 6.dp
 
 // The bar that shows how far a title has been read: a round ended bar over a faint track, filled in the two accents of the theme or in its main one, as thick as the theme asks, along the edge or floating a little above it. A title with nothing read, or all read, has none. It fills the width it is given.
 @Composable
-fun ReadProgress(done: Float, modifier: Modifier = Modifier, onCover: Boolean = true) {
+fun ReadProgress(done: Float, modifier: Modifier = Modifier) {
     if (done <= 0f || done >= 1f) return
     val scheme = MaterialTheme.colorScheme
     val look = LocalThemeSpec.current.options.covers
@@ -41,7 +41,7 @@ fun ReadProgress(done: Float, modifier: Modifier = Modifier, onCover: Boolean = 
     } else {
         SolidColor(scheme.primary)
     }
-    val track = if (onCover) Color.Black.copy(alpha = 0.35f) else scheme.onSurface.copy(alpha = 0.14f)
+    val track = Color.Black.copy(alpha = 0.35f)
     // The bar fills to where it should be when it first shows, and moves when the reading moves it.
     var target by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(done) { target = done.coerceIn(0f, 1f) }

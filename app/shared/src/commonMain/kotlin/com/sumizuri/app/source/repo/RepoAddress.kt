@@ -4,7 +4,7 @@ import com.sumizuri.app.data.net.siteNameOf
 
 // The page of a repo on GitHub, or of a branch or a file in it.
 private val GitHubPage = Regex(
-    "https?://(?:www\\.)?github\\.com/([^/]+)/([^/?#]+)(?:/(?:tree|blob)/([^?#]+?))?/?",
+    "https?://(?:www\\.)?github\\.com/([^/]+)/([^/?#]+)(?:/(?:tree|blob|raw)/([^?#]+?))?/?",
     RegexOption.IGNORE_CASE,
 )
 
@@ -49,6 +49,37 @@ internal fun filesOnGitHub(url: String): String? {
     if (!GitHubPage.matches(url.trim())) return null
     val repo = gitHubRepoOf(url) ?: return null
     return "https://raw.githubusercontent.com/${repo.owner}/${repo.name}/${repo.place.ifEmpty { "HEAD" }}"
+}
+
+// The places the index of a repo may be, the likely ones first: under its usual name as the format lays a repo out, the address as it is, and then where a list of extensions in JARs is kept.
+internal fun indexPlaces(url: String): List<String> {
+    val typed = url.trim()
+    val files = filesOnGitHub(typed)
+    val whole = files ?: typed
+    val name = whole.substringBefore('?').substringBefore('#').lowercase()
+    if (name.endsWith(".pb") || name.endsWith(".json")) {
+        // The list older phone apps read lies beside the one that names the JARs.
+        val folder = whole.substringBeforeLast('/')
+        return if (name.endsWith(
+                "/index.min.json",
+            )
+        ) {
+            listOf("$folder/index.pb", "$folder/index.json", whole)
+        } else {
+            listOf(whole)
+        }
+    }
+    // A repo of extensions keeps its list on a branch of its own.
+    val listBranch = files?.takeIf { gitHubRepoOf(typed)?.place.isNullOrEmpty() }?.let {
+        it.removeSuffix("HEAD") +
+            "repo"
+    }
+    return listOfNotNull(
+        files?.let { "$it/versioning.json" },
+        "${typed.trimEnd('/')}/versioning.json",
+        typed,
+        "${listBranch ?: whole.trimEnd('/')}/index.pb",
+    )
 }
 
 // What stands for a repo however its address is written: with a slash or the name of the index at its end, and on GitHub as its page or as its files.

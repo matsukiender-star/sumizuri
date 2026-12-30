@@ -30,13 +30,17 @@ composeCompiler {
 kotlin {
     jvm()
 
-    // The desktop and Android both run on Java, so what uses the networking of Java is written once in jvmSharedMain.
+    // The desktop and Android both run on Java, so what uses the networking of Java is written once in jvmSharedMain. The desktop and the iPhone both draw with Skia, so what touches its pictures is written once in skikoMain.
     @OptIn(ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
         common {
             group("jvmShared") {
                 withJvm()
                 withCompilations { it.target.platformType == KotlinPlatformType.androidJvm }
+            }
+            group("skiko") {
+                withJvm()
+                group("ios")
             }
         }
     }
@@ -88,6 +92,7 @@ kotlin {
 
     sourceSets {
         getByName("jvmSharedMain").dependencies {
+            implementation(libs.ktor.client.okhttp)
             implementation(libs.jsch)
             // Suki: the client pinned to the certificate of a home computer, paired by its QR code.
             implementation(libs.ktor.client.okhttp)
@@ -97,7 +102,6 @@ kotlin {
             compileOnly(libs.onnxruntime)
         }
         androidMain.dependencies {
-            implementation(libs.ktor.client.okhttp)
             implementation(libs.kotlinx.coroutinesAndroid)
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.webkit)
@@ -107,6 +111,7 @@ kotlin {
             implementation(libs.media3.dash)
             implementation(libs.media3.okhttp)
             implementation(libs.media3.ui)
+            implementation(libs.media3.session)
             implementation(libs.onnxruntime.android)
         }
         commonMain.dependencies {
@@ -123,7 +128,10 @@ kotlin {
             implementation(libs.androidx.sqlite.bundled)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.compose.resources)
-            implementation(libs.quickjs)
+            // Runs the sources. It is the engine Tsukuri tests them with.
+            implementation("com.notakari:hashiri")
+            // Translates extensions of phone apps that come in a JAR.
+            implementation("com.notakari:hashiri-jar")
             implementation(libs.ksoup)
             implementation(libs.ktor.client.core)
             // The formats and keys of sync, shared with the sync server.
@@ -144,7 +152,6 @@ kotlin {
             implementation(kotlin("test"))
         }
         jvmMain.dependencies {
-            implementation(libs.ktor.client.okhttp)
             implementation(libs.kcef)
             implementation(libs.pdfbox)
             implementation(libs.onnxruntime)
@@ -164,6 +171,15 @@ dependencies {
     add("kspJvm", libs.androidx.room3.compiler)
     add("kspIosArm64", libs.androidx.room3.compiler)
     add("kspIosSimulatorArm64", libs.androidx.room3.compiler)
+}
+
+// The two files the engine needs beside the iPhone app to run extensions in JARs, since a library can not carry files there.
+val phoneFiles = tasks.register<Sync>("phoneFiles") {
+    val engine = gradle.includedBuild("hashiri")
+    val made = engine.projectDir.resolve("jar/build/generated")
+    dependsOn(engine.task(":hashiri-jar:slimJavaParts"), engine.task(":hashiri-jar:makeStarter"))
+    from(made.resolve("javaParts/hashiri"), made.resolve("javaStarter/hashiri"))
+    into(layout.buildDirectory.dir("phone-files"))
 }
 
 // A key of the build, such as the id an outside service gives the app. It comes from the environment, which is how a build on GitHub gets it, or else from the .env file at the top of the project, which is never kept in git. Empty when neither has it, and the part of the app that needs it says so.

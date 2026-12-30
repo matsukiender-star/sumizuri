@@ -49,11 +49,14 @@ private const val DoubleTapGap = 300L
 private const val DoubleTapReach = 48
 private const val DoubleTapScale = 2.5f
 
+// The most fingers and the wheel zoom in.
+private const val MaxScale = 5f
+
 // How much of the window one step across a zoomed page moves, so a strip of what was seen stays in sight.
 private const val StepShare = 0.85f
 
 // The zoom of what is under the fingers, kept outside of it so the content can ask how far it is zoomed, find where a tap lands on the window, and step across it.
-class PinchZoomState internal constructor(private val scope: CoroutineScope, private val maxScale: Float) {
+class PinchZoomState internal constructor(private val scope: CoroutineScope) {
     var scale by mutableFloatStateOf(1f)
         private set
     var offset by mutableStateOf(Offset.Zero)
@@ -99,7 +102,7 @@ class PinchZoomState internal constructor(private val scope: CoroutineScope, pri
     internal fun zoomed(focus: Offset, factor: Float, pan: Offset): Pair<Float, Offset>? {
         // A gesture with no finger that was already down gives no centroid, and one NaN in the scale or offset leaves the content drawn nowhere.
         if (!focus.isSpecified || !pan.isSpecified || !factor.isFinite() || !focus.x.isFinite() || !focus.y.isFinite() || !pan.x.isFinite() || !pan.y.isFinite()) return null
-        val next = (scale * factor).coerceIn(1f, maxScale)
+        val next = (scale * factor).coerceIn(1f, MaxScale)
         if (next < Snap) return 1f to Offset.Zero
         val from = focus - Offset(size.width / 2f, size.height / 2f)
         val moved = from - (from - offset) * (next / scale) + pan
@@ -180,9 +183,9 @@ class PinchZoomState internal constructor(private val scope: CoroutineScope, pri
 val LocalPinchZoom = staticCompositionLocalOf<PinchZoomState?> { null }
 
 @Composable
-fun rememberPinchZoomState(maxScale: Float = 5f): PinchZoomState {
+fun rememberPinchZoomState(): PinchZoomState {
     val scope = rememberCoroutineScope()
-    return remember(maxScale) { PinchZoomState(scope, maxScale) }
+    return remember { PinchZoomState(scope) }
 }
 
 // Two fingers zoom and move what is under them, and with the control key the mouse wheel zooms. While zoomed one finger moves it too. Fingers are taken before the content under them, and only while zoomed or with two fingers down.

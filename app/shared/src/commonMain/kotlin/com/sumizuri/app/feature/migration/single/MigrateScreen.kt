@@ -33,6 +33,8 @@ import com.sumizuri.app.feature.browse.asTitle
 import com.sumizuri.app.feature.migration.NameChips
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.all
+import com.sumizuri.app.shared.resources.elsewhere_pick
+import com.sumizuri.app.shared.resources.elsewhere_pick_subtitle
 import com.sumizuri.app.shared.resources.migrate_gone
 import com.sumizuri.app.shared.resources.migrate_no_results
 import com.sumizuri.app.shared.resources.migrate_no_sources
@@ -73,6 +75,8 @@ fun MigrateScreen(
     onToggleSource: (String) -> Unit,
     onChooseAll: (Boolean) -> Unit,
     onPick: (InstalledSource, SourceEntry) -> Unit,
+    // Picks a source to read from beside the own one, instead of moving.
+    beside: Boolean = false,
 ) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     // The sources whose every result is shown.
@@ -81,11 +85,11 @@ fun MigrateScreen(
         val title = state.title
         HidingBarFrame(top = {
             PageTopBar(
-                stringResource(Res.string.migrate_title),
-                subtitle = if (title ==
+                stringResource(if (beside) Res.string.elsewhere_pick else Res.string.migrate_title),
+                subtitle = if (title == null) {
                     null
-                ) {
-                    null
+                } else if (beside) {
+                    stringResource(Res.string.elsewhere_pick_subtitle, title.name)
                 } else {
                     stringResource(Res.string.migrate_subtitle, title.name, state.from)
                 },

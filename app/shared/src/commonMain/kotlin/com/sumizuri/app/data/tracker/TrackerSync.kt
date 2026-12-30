@@ -308,7 +308,7 @@ class TrackerSync(
         var sent = 0
         val sending = mutableListOf<Pair<TrackerLinkEntity, TrackerLinkEntity>>()
         // What changed in the links, written together at the end.
-        val writes = mutableListOf<TrackerLinkEntity>()
+        val writes = mutableListOf<LinkWrite>()
         var gone = 0
         for (found in links) {
             if (found.gone) {
@@ -322,9 +322,12 @@ class TrackerSync(
             if (there == null && link.agreedStatus != null) {
                 gone++
                 when (rules.gone) {
-                    WhenGone.Ask -> writes += link.copy(gone = true)
+                    WhenGone.Ask -> writes += link to link.copy(gone = true)
 
-                    WhenGone.Unlink -> db.trackerLinks().delete(link.titleId, link.tracker, link.season)
+                    WhenGone.Unlink -> {
+                        db.trackerLinks().delete(link.titleId, link.tracker, link.season)
+                        linker.leaveSeason(link)
+                    }
 
                     WhenGone.AddBack ->
                         link =
@@ -353,7 +356,7 @@ class TrackerSync(
             }
             if (sent < sending.size) AppLog.warn(Tag, "${tracker.id} did not keep ${sending.size - sent} of the changes, they go again next time")
         }
-        if (writes.isNotEmpty()) db.trackerLinks().putAll(writes)
+        if (writes.isNotEmpty()) db.keepLinks(writes)
         lastConflicts = conflicts
         markRead(settings, tracker, read, written)
         // New entries on the list may be titles of the library, which are linked to them.
@@ -367,9 +370,9 @@ class TrackerSync(
     }
 
     // Keeps a link as both sides now hold it, and gives 1 when that changed what this device showed.
-    private fun settle(link: TrackerLinkEntity, final: TrackerLinkEntity, writes: MutableList<TrackerLinkEntity>): Int {
+    private fun settle(link: TrackerLinkEntity, final: TrackerLinkEntity, writes: MutableList<LinkWrite>): Int {
         // Only the time it agreed is not worth a write.
-        if (final.copy(syncedAt = link.syncedAt) != link) writes += final
+        if (final.copy(syncedAt = link.syncedAt) != link) writes += link to final
         return if (final.status != link.status || final.progress != link.progress || final.score != link.score) 1 else 0
     }
 
@@ -392,7 +395,10 @@ class TrackerSync(
     private fun set(tracker: TrackerId, run: TrackerRun) = runs.update { it + (tracker to run) }
 
     private suspend fun record(tracker: TrackerId, entry: TrackerLogEntry) {
-        val before = log(tracker).first()
+        // Read from the settings themselves, as the shared log may still hold what it was a moment ago.
+        val before = settings.textNow(LogPrefix + tracker.id)
+            ?.let { runCatching { json.decodeFromString(logSerializer, it) }.getOrNull() }
+            .orEmpty()
         settings.setText(
             LogPrefix + tracker.id,
             json.encodeToString(logSerializer, (listOf(entry) + before).take(LogKept)),

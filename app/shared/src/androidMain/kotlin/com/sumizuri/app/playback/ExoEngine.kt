@@ -2,6 +2,7 @@ package com.sumizuri.app.playback
 
 import android.content.Context
 import android.net.Uri
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -42,7 +43,21 @@ private const val TickMs = 250L
 class ExoEngine(context: Context) : PlayerEngine {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    val exo: ExoPlayer = ExoPlayer.Builder(appContext).build()
+
+    // A call or another app that plays pauses the video, and so does pulling out the headphones. The network stays up while the screen is off.
+    val exo: ExoPlayer = ExoPlayer
+        .Builder(appContext)
+        .setAudioAttributes(
+            AudioAttributes
+                .Builder()
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                .build(),
+            true,
+        ).setHandleAudioBecomingNoisy(true)
+        .setWakeMode(C.WAKE_MODE_NETWORK)
+        .build()
+    private val controls = PlaybackControls(appContext, exo, scope)
     private val mutable = MutableStateFlow(PlayerState())
     override val state: StateFlow<PlayerState> = mutable
 
@@ -240,7 +255,10 @@ class ExoEngine(context: Context) : PlayerEngine {
         lift.value = share
     }
 
+    override fun setNowPlaying(playing: NowPlaying?) = controls.show(playing)
+
     override fun release() {
+        controls.release()
         ticking?.cancel()
         exo.release()
         scope.cancel()

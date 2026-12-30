@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.sumizuri.app.core.log.CrashReport
 import com.sumizuri.app.core.log.StartGuard
@@ -159,6 +160,10 @@ class MainActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         inPicture = isInPictureInPictureMode
+        // The app is out of sight when the small window was closed, and in sight when it was made big again.
+        if (!isInPictureInPictureMode && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            PlayingNow.onMiniClosed?.invoke()
+        }
     }
 
     private fun tabOpened() {

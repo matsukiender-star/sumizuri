@@ -6,7 +6,9 @@ import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.data.settings.SettingsRepository
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_look_discovery
+import com.sumizuri.app.shared.resources.browse_look_discovery_hint
 import com.sumizuri.app.shared.resources.browse_look_sources
+import com.sumizuri.app.shared.resources.browse_look_sources_hint
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -15,9 +17,9 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
 // What Browse opens on: the titles the sources have, or the sources themselves as a list.
-enum class BrowseLook(val key: String, val label: StringResource) {
-    Discovery("discovery", Res.string.browse_look_discovery),
-    Sources("sources", Res.string.browse_look_sources),
+enum class BrowseLook(val key: String, val label: StringResource, val hint: StringResource) {
+    Discovery("discovery", Res.string.browse_look_discovery, Res.string.browse_look_discovery_hint),
+    Sources("sources", Res.string.browse_look_sources, Res.string.browse_look_sources_hint),
     ;
 
     companion object {

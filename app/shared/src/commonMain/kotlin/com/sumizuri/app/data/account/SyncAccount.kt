@@ -66,8 +66,7 @@ class SyncAccountStore(private val file: Path, private val system: FileSystem = 
             buildJsonObject { put(SealedField, SyncCrypto.base64(sealed)) }.toString()
         }
         val temporary = file.parent!! / "${file.name}.tmp"
-        system.write(temporary) { writeUtf8(text) }
-        DeviceSecret.keepPrivate(temporary.toString())
+        system.writePrivately(temporary, text)
         system.atomicMove(temporary, file)
     }
 

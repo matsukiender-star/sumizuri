@@ -110,8 +110,8 @@ class SyncHomeModel(
                             it.copy(info = info)
                         }
                     }.let { ServerStatus.Online(it.version) }
-            } catch (problem: SyncProblem) {
-                ServerStatus.Offline(problem)
+            } catch (error: Exception) {
+                ServerStatus.Offline(SyncProblem.from(error))
             }
             mutable.update { it.copy(status = status, down = (status as? ServerStatus.Offline)?.problem) }
             if (status is ServerStatus.Offline) {
@@ -301,8 +301,6 @@ class SyncHomeModel(
         mutable.update { it.copy(users = users, invites = invites, overview = overview, serverSettings = settings) }
     }
 
-    fun dismissProblem() = mutable.update { it.copy(problem = null) }
-
     companion object {
         const val NoLibrary = "no_library"
         const val KeyMismatch = SyncViewModel.KeyMismatch
@@ -364,7 +362,8 @@ class SyncHomeModel(
             try {
                 block()
                 mutable.update { it.copy(busy = false) }
-            } catch (problem: SyncProblem) {
+            } catch (error: Exception) {
+                val problem = SyncProblem.from(error)
                 if (problem.code == ErrorCodes.SignedOut) store.clear()
                 // A server that does not answer shows as down above the tabs, and is asked again on its own, rather than as a problem with this one call.
                 if (problem.code == SyncProblem.Unreachable) {

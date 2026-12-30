@@ -1,6 +1,7 @@
 package com.sumizuri.app.source.host.net
 
 import com.sumizuri.app.data.net.hostOf
+import com.sumizuri.app.data.net.ipv4Of
 import com.sumizuri.app.source.host.BlockedException
 import com.sumizuri.app.source.host.BridgeException
 
@@ -35,21 +36,16 @@ internal object AddressGuard {
     )
 
     // True for a host written as an IP address, which needs no lookup.
-    fun isLiteralAddress(host: String): Boolean = parseIpv4(host.lowercase()) != null || host.contains(':')
+    fun isLiteralAddress(host: String): Boolean = ipv4Of(host) != null || host.contains(':')
 
     fun isBlockedHost(host: String): Boolean {
         val lower = host.lowercase().trimEnd('.')
         if (lower == "localhost" || lower.endsWith(".localhost") || lower.endsWith(".local")) return true
-        parseIpv4(lower)?.let { return isBlockedIpv4(it) }
-        if (lower.contains(':')) return isBlockedIpv6(lower)
-        return false
-    }
-
-    private fun parseIpv4(host: String): List<Int>? {
-        val parts = host.split('.')
-        if (parts.size != 4) return null
-        val numbers = parts.map { it.toIntOrNull() ?: return null }
-        return if (numbers.all { it in 0..255 }) numbers else null
+        if (lower.contains(':')) return ipv6Of(lower)?.let(::isBlockedIpv6) ?: true
+        // No name of the web ends in a number, so this is an address. One written in another way than usual, such as 0177.0.0.1 or 2130706433, is only used to get around this check.
+        val end = lower.substringAfterLast('.')
+        val isAddress = end.startsWith("0x") || (end.isNotEmpty() && end.all { it in '0'..'9' })
+        return isAddress && (ipv4Of(lower)?.let(::isBlockedIpv4) ?: true)
     }
 
     private fun isBlockedIpv4(b: List<Int>): Boolean = when {
@@ -63,21 +59,45 @@ internal object AddressGuard {
         else -> false
     }
 
-    private fun isBlockedIpv6(host: String): Boolean {
-        if (host == "::1" || host == "::") return true
-        if (host.startsWith("fe8") || host.startsWith("fe9") || host.startsWith("fea") ||
-            host.startsWith("feb")
-        ) {
-            return true
+    private fun isBlockedIpv6(parts: List<Int>): Boolean {
+        // The IPv4 address two of the parts hold.
+        fun inside(at: Int) = listOf(parts[at] shr 8, parts[at] and 0xFF, parts[at + 1] shr 8, parts[at + 1] and 0xFF)
+        return when {
+            // This device, no address at all, and the old way to write an IPv4 address inside an IPv6 one.
+            parts.take(6).all { it == 0 } -> true
+
+            parts.take(5).all { it == 0 } && parts[5] == 0xFFFF -> isBlockedIpv4(inside(6))
+
+            parts[0] == 0x64 && parts[1] == 0xFF9B -> isBlockedIpv4(inside(6))
+
+            parts[0] == 0x2002 -> isBlockedIpv4(inside(1))
+
+            // The addresses of one cable, of one home, and of groups.
+            else -> parts[0] in 0xFE80..0xFEFF || parts[0] in 0xFC00..0xFDFF || parts[0] >= 0xFF00
         }
-        if (host.startsWith("fc") || host.startsWith("fd")) return true
-        if (host.startsWith("ff")) return true
-        // An IPv4 address written inside an IPv6 one.
-        if (host.startsWith("::ffff:")) {
-            val v4 = host.removePrefix("::ffff:")
-            parseIpv4(v4)?.let { return isBlockedIpv4(it) }
-            return true
+    }
+
+    // The eight parts of an IPv6 address, or null when it is not one.
+    private fun ipv6Of(host: String): List<Int>? {
+        val halves = host.substringBefore('%').split("::")
+        if (halves.size > 2) return null
+        val (start, end) = halves.map { half -> partsOf(half) ?: return null }.let { it.first() to it.getOrNull(1) }
+        if (end == null) return start.takeIf { it.size == 8 }
+        val gap = 8 - start.size - end.size
+        return if (gap < 1) null else start + List(gap) { 0 } + end
+    }
+
+    private fun partsOf(half: String): List<Int>? {
+        if (half.isEmpty()) return emptyList()
+        val words = half.split(':')
+        return words.flatMapIndexed { index, word ->
+            val ipv4 = if (index == words.lastIndex) ipv4Of(word) else null
+            if (ipv4 != null) {
+                listOf(ipv4[0] * 256 + ipv4[1], ipv4[2] * 256 + ipv4[3])
+            } else {
+                if (word.length > 4) return null
+                listOf(word.toIntOrNull(16)?.takeIf { it >= 0 } ?: return null)
+            }
         }
-        return false
     }
 }

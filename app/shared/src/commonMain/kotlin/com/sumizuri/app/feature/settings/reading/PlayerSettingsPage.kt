@@ -9,9 +9,11 @@ import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.model.player.AudioPreference
 import com.sumizuri.app.data.model.player.PlayerPrefs
 import com.sumizuri.app.data.model.player.QualityMode
+import com.sumizuri.app.feature.elsewhere.ElsewhereSettings
 import com.sumizuri.app.feature.player.overlay.speedText
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.playback.AspectMode
+import com.sumizuri.app.playback.touchPlayer
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.display_percent
 import com.sumizuri.app.shared.resources.player_aspect
@@ -22,6 +24,7 @@ import com.sumizuri.app.shared.resources.player_group_controls
 import com.sumizuri.app.shared.resources.player_group_end
 import com.sumizuri.app.shared.resources.player_group_picture
 import com.sumizuri.app.shared.resources.player_group_playback
+import com.sumizuri.app.shared.resources.player_group_skip
 import com.sumizuri.app.shared.resources.player_hide_never
 import com.sumizuri.app.shared.resources.player_quality_highest
 import com.sumizuri.app.shared.resources.player_quality_lowest
@@ -34,10 +37,14 @@ import com.sumizuri.app.shared.resources.player_set_auto_next
 import com.sumizuri.app.shared.resources.player_set_auto_next_hint
 import com.sumizuri.app.shared.resources.player_set_auto_server
 import com.sumizuri.app.shared.resources.player_set_auto_server_hint
+import com.sumizuri.app.shared.resources.player_set_auto_skip
+import com.sumizuri.app.shared.resources.player_set_auto_skip_hint
 import com.sumizuri.app.shared.resources.player_set_double_tap
 import com.sumizuri.app.shared.resources.player_set_double_tap_hint
 import com.sumizuri.app.shared.resources.player_set_hide
 import com.sumizuri.app.shared.resources.player_set_hold_speed
+import com.sumizuri.app.shared.resources.player_set_keep_playing
+import com.sumizuri.app.shared.resources.player_set_keep_playing_hint
 import com.sumizuri.app.shared.resources.player_set_language_none
 import com.sumizuri.app.shared.resources.player_set_quality
 import com.sumizuri.app.shared.resources.player_set_resume
@@ -45,6 +52,8 @@ import com.sumizuri.app.shared.resources.player_set_seek
 import com.sumizuri.app.shared.resources.player_set_show_log
 import com.sumizuri.app.shared.resources.player_set_show_log_hint
 import com.sumizuri.app.shared.resources.player_set_skip
+import com.sumizuri.app.shared.resources.player_set_skip_times
+import com.sumizuri.app.shared.resources.player_set_skip_times_hint
 import com.sumizuri.app.shared.resources.player_set_speed
 import com.sumizuri.app.shared.resources.player_set_swipe
 import com.sumizuri.app.shared.resources.player_set_swipe_hint
@@ -80,6 +89,13 @@ fun PlayerSettingsRoute(onBack: () -> Unit) {
                     prefs.resume,
                     { on -> change { it.copy(resume = on) } },
                 )
+            }
+            if (touchPlayer) {
+                padded {
+                    SwitchSetting(Res.string.player_set_keep_playing, prefs.keepPlaying, { on ->
+                        change { it.copy(keepPlaying = on) }
+                    }, Res.string.player_set_keep_playing_hint)
+                }
             }
             padded {
                 ChoiceSetting(Res.string.player_set_speed, PlayerPrefs.Speeds, prefs.speed, {
@@ -128,6 +144,20 @@ fun PlayerSettingsRoute(onBack: () -> Unit) {
                 }, Res.string.player_set_auto_server_hint)
             }
         }
+        // The opening and the ending of an episode.
+        SettingsSection(Res.string.player_group_skip) {
+            padded {
+                SwitchSetting(Res.string.player_set_skip_times, prefs.skipTimes, { on ->
+                    change { it.copy(skipTimes = on) }
+                }, Res.string.player_set_skip_times_hint)
+            }
+            padded {
+                SwitchSetting(Res.string.player_set_auto_skip, prefs.autoSkip, { on ->
+                    change { it.copy(autoSkip = on) }
+                }, Res.string.player_set_auto_skip_hint)
+            }
+        }
+        ElsewhereSettings()
         // The controls over the video. Double taps, swipes and holds are left out where fingers are not the way in.
         SettingsSection(Res.string.player_group_controls) {
             padded {

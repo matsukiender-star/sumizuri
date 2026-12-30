@@ -19,6 +19,7 @@ object SiteKinds {
     fun sourcesOf(host: String): Set<String> = sources.load()[host.lowercase()].orEmpty()
 
     fun mark(url: String, kind: Kind, sourceId: String? = null) {
+        if (!url.startsWith("http", ignoreCase = true)) return
         val host = hostOf(url).ifEmpty { return }
         sourceId?.let { add(sources, host, it) }
         val traffic = trafficOf(kind)

@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.profile
 
+import com.sumizuri.app.core.Lock
 import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.storage.DownloadRoot
 import com.sumizuri.app.data.storage.places.PlaceFiles
@@ -160,18 +161,21 @@ class ProfileRegistry(
     fun fileNameFor(name: String, others: List<Profile>, own: String? = null): String =
         profileFileName(name, others.mapNotNull { it.file } + leftoverFileNames(profilesFolder, own, system))
 
-    private fun change(edit: (RegistryState) -> RegistryState) {
+    // One change at a time, so two at once neither write over each other nor share the file on its way.
+    private val changing = Lock()
+
+    private fun change(edit: (RegistryState) -> RegistryState) = changing.withLock {
         val next = edit(mutable.value)
         save(next)
         mutable.value = next
     }
 
     // Puts a profile at the end of the list, with a file that already exists.
-    fun add(name: String, avatar: String?, file: String): Profile {
+    fun add(name: String, avatar: String?, file: String): Profile = changing.withLock {
         val profile =
             Profile((mutable.value.profiles + mutable.value.trash).maxOf { it.id } + 1, name, avatar, nowMillis(), file)
         change { it.copy(profiles = it.profiles + profile) }
-        return profile
+        profile
     }
 
     // Suki: only the name changes. The file keeps the one it was made with, as downloads, backups, covers, the journal and the sync base are all found by it, and covers are saved as whole paths.
@@ -196,40 +200,40 @@ class ProfileRegistry(
     fun setActive(id: Long) = change { it.copy(activeId = id) }
 
     // Moves a profile to the trash without touching its files, and gives it back, or null for the one that is open or the only one.
-    fun trash(id: Long, now: Long): Profile? {
+    fun trash(id: Long, now: Long): Profile? = changing.withLock {
         val state = mutable.value
-        val leaving = state.profiles.firstOrNull { it.id == id } ?: return null
-        if (id == state.activeId || state.profiles.size <= 1) return null
+        val leaving = state.profiles.firstOrNull { it.id == id } ?: return@withLock null
+        if (id == state.activeId || state.profiles.size <= 1) return@withLock null
         val trashed = leaving.copy(deletedAt = now)
         change { it.copy(profiles = it.profiles - leaving, trash = it.trash + trashed) }
-        return trashed
+        trashed
     }
 
     // Puts a profile back at the end of the list, unless its days are over.
-    fun restore(id: Long, now: Long): Boolean {
-        val back = mutable.value.trash.firstOrNull { it.id == id } ?: return false
-        if (back.trashEnded(now)) return false
+    fun restore(id: Long, now: Long): Boolean = changing.withLock {
+        val back = mutable.value.trash.firstOrNull { it.id == id } ?: return@withLock false
+        if (back.trashEnded(now)) return@withLock false
         change { it.copy(profiles = it.profiles + back.copy(deletedAt = null), trash = it.trash - back) }
-        return true
+        true
     }
 
     fun expired(now: Long): List<Profile> = mutable.value.trash.filter { it.trashEnded(now) }
 
     // Ends the wait of a profile in the trash. It is saved before anything is deleted, so one half deleted can never be brought back.
-    fun doom(id: Long): Boolean {
-        if (mutable.value.trash.none { it.id == id }) return false
+    fun doom(id: Long): Boolean = changing.withLock {
+        if (mutable.value.trash.none { it.id == id }) return@withLock false
         change { state -> state.copy(trash = state.trash.map { if (it.id == id) it.copy(deletedAt = 0) else it }) }
-        return true
+        true
     }
 
     // Deletes the files of a doomed profile, and takes it off the list only once all of them are gone.
-    fun purge(id: Long): Boolean {
+    fun purge(id: Long): Boolean = changing.withLock {
         val state = mutable.value
-        val doomed = state.trash.firstOrNull { it.id == id && it.deletedAt == 0L } ?: return false
+        val doomed = state.trash.firstOrNull { it.id == id && it.deletedAt == 0L } ?: return@withLock false
         val others = state.profiles + state.trash.filter { it.id != id }
-        if (!purgeProfileFiles(doomed, others, ::fileOf, avatarsFolder, system)) return false
+        if (!purgeProfileFiles(doomed, others, ::fileOf, avatarsFolder, system)) return@withLock false
         change { now -> now.copy(trash = now.trash.filter { it.id != id }) }
-        return true
+        true
     }
 
     // A path in the avatars folder for a new picture.

@@ -10,6 +10,7 @@ import com.sumizuri.app.data.lists.listMarksOf
 import com.sumizuri.app.data.lists.listsJson
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Status
+import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.data.tracker.ImportedTrack
 import com.sumizuri.app.data.tracker.carried
@@ -37,7 +38,24 @@ data class BackupSummary(val titles: Int, val chapters: Int, val shelves: Int, v
 
 // Settings that only make sense on the device that has them: where the app was left and when it last checked for news. The sync settings of a device, under sync, stay on it too.
 private val LocalSettings =
-    setOf("session.place", "lastUpdateCheck", "lastSourceCheck", "sourceFolderPass", "backup.autoLast")
+    setOf(
+        "session.place",
+        "lastUpdateCheck",
+        "lastSourceCheck",
+        "sourceFolderPass",
+        "backup.autoLast",
+        SettingKey.MihonPaused,
+        SettingKey.LockWrong,
+        SettingKey.LockWaitUntil,
+        SettingKey.UpdateReport,
+        SettingKey.UpdateAsked,
+    )
+
+// Whether a setting belongs to the device it is on, so it is neither put into a backup nor taken from one.
+internal fun staysOnDevice(name: String): Boolean =
+    name in LocalSettings || name.startsWith("sync.") || name.startsWith("elsewhere.") ||
+        // The rules of a title go with the title itself, as its id is another one on the next device.
+        name.startsWith("rules.")
 
 // Writes a Sumizuri backup of the open profile as JSON, title by title, so a big library is never held in memory whole.
 class BackupWriter(private val db: AppDatabase) {
@@ -52,7 +70,18 @@ class BackupWriter(private val db: AppDatabase) {
         val titles = db.titles().everything()
         val onShelves = db.categories().memberships().groupBy({ it.titleId }, { it.categoryId })
         val sources = db.sources().observeAll().first()
+        // A source that is only off because of the switch of its kind counts as on, as another device may have that on.
+        val paused = db
+            .settings()
+            .get(SettingKey.MihonPaused)
+            .orEmpty()
+            .split(',')
+            .toSet()
         val links = db.trackerLinks().everything().groupBy { it.titleId }
+        val rules = db.settings().withPrefix("rules.title.").associate {
+            it.name.substringAfterLast('.').toLongOrNull() to
+                it.value
+        }
         val head = buildJsonObject {
             put("backupVersion", SumizuriBackupVersion)
             put("createdAt", Instant.fromEpochMilliseconds(nowMillis()).toString())
@@ -82,7 +111,7 @@ class BackupWriter(private val db: AppDatabase) {
                                 put("baseUrl", source.baseUrl)
                                 put("code", source.code)
                                 put("extra", source.extra)
-                                put("enabled", source.enabled)
+                                put("enabled", source.enabled || source.id in paused)
                             }
                         },
                     ),
@@ -123,7 +152,7 @@ class BackupWriter(private val db: AppDatabase) {
                         db
                             .settings()
                             .everything()
-                            .filter { it.name !in LocalSettings && !it.name.startsWith("sync.") }
+                            .filter { !staysOnDevice(it.name) }
                             .forEach { put(it.name, it.value) }
                     },
                 )
@@ -167,6 +196,7 @@ class BackupWriter(private val db: AppDatabase) {
                 source?.name ?: ImportedSources.nameOf(title.sourceId),
                 source?.baseUrl,
                 links[title.id].orEmpty(),
+                rules[title.id].orEmpty(),
             )
             if (index > 0) out.writeUtf8(",")
             out.writeUtf8(entry.toString())
@@ -189,6 +219,10 @@ class BackupWriter(private val db: AppDatabase) {
         put("conditions", shelf.conditions)
         put("matchAll", shelf.matchAll)
         put("adult", shelf.adult)
+        put("rules", shelf.rules)
+        put("icon", shelf.icon)
+        put("hidden", shelf.hidden)
+        put("most", shelf.most)
     }
 
     // A title with its chapters, using the field names of the Flutter backups where they mean the same, so either app can read the common part.
@@ -200,6 +234,7 @@ class BackupWriter(private val db: AppDatabase) {
         sourceName: String?,
         sourceUrl: String?,
         links: List<TrackerLinkEntity>,
+        rules: String,
     ): JsonObject = buildJsonObject {
         put("title", title.name)
         put("externalId", title.externalId)
@@ -226,6 +261,10 @@ class BackupWriter(private val db: AppDatabase) {
         )
         put("rating", title.rating)
         put("webUrl", title.webUrl)
+        title.volumesId?.let { put("volumesId", it) }
+        title.ageRating?.let { put("ageRating", it) }
+        if (title.altNames.isNotEmpty()) put("altNames", title.altNames)
+        if (rules.isNotEmpty()) put("rules", rules)
         if (links.isNotEmpty()) {
             put(
                 "trackers",
@@ -252,11 +291,17 @@ class BackupWriter(private val db: AppDatabase) {
                         }
                         put("consumed", mark?.read == true)
                         mark?.readAt?.let { put("consumedAt", Instant.fromEpochMilliseconds(it).toString()) }
-                        mark?.position?.takeIf { mark.read.not() }?.let { put("progressPosition", it) }
+                        // A chapter that counts as read before its end keeps its place, and has the exact spot with it.
+                        mark?.position?.takeIf { !mark.read || mark.part != null }?.let { put("progressPosition", it) }
+                        mark?.part?.let { put("progressPart", it) }
                         put("bookmarked", chapter.bookmarked)
                         chapter.season?.let { put("season", it) }
                         chapter.seasonName?.let { put("seasonName", it) }
                         chapter.seasonCoverUrl?.let { put("seasonCoverUrl", it) }
+                        chapter.scanlator?.let { put("scanlator", it) }
+                        chapter.language?.let { put("language", it) }
+                        chapter.volume?.let { put("volume", it) }
+                        chapter.thumbnailUrl?.let { put("thumbnailUrl", it) }
                     }
                 },
             ),

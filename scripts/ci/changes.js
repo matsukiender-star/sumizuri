@@ -38,8 +38,8 @@ function checksOf(file) {
   if (/^app\/desktop\/(launcher|webhelper|debugjava)\//.test(file)) return ["rust"];
   if (under("app/desktop/")) return ["desktop", "format"];
   if (under("iosApp/")) return ["ios"];
-  // Sync lives in its own repo, kept here as a submodule. A new commit of it changes the code the apps build.
-  if (file === "sync" || under("sync/")) return apps;
+  // Sync and the engine live in their own repos, kept here as submodules. A new commit of one changes the code the apps build.
+  if (/^(sync|engine)($|\/)/.test(file)) return apps;
   if (/^[^/]+\.(md|yaml)$/.test(file) || file === "LICENSE" || file === ".gitattributes" || file === ".gitignore") return [];
   return everything;
 }

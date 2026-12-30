@@ -1,7 +1,9 @@
 package com.sumizuri.app.data.net
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.account.DeviceSecret
+import com.sumizuri.app.data.account.writePrivately
 import com.sumizuri.sync.core.SyncCrypto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +34,9 @@ object Network {
     private val json = Json { ignoreUnknownKeys = true }
     private var file: Path? = null
     private var system: FileSystem = FileSystem.SYSTEM
+
+    // Whether the saved setting is there and could not be read, such as while the key store of the system was locked.
+    private var unreadable = false
     private val mutable = MutableStateFlow(NetworkSetting())
     val setting: StateFlow<NetworkSetting> = mutable
 
@@ -51,7 +56,15 @@ object Network {
     fun load(from: Path, files: FileSystem = FileSystem.SYSTEM) {
         file = from
         system = files
-        mutable.value = runCatching { read(from) }.getOrNull() ?: NetworkSetting()
+        val kept = runCatching { read(from) }.getOrNull()
+        unreadable = kept == null && files.exists(from)
+        if (unreadable) {
+            AppLog.warn(
+                Tag,
+                "the network setting could not be read, it is kept aside when a new one is saved",
+            )
+        }
+        mutable.value = kept ?: NetworkSetting()
         applied()
     }
 
@@ -112,8 +125,9 @@ object Network {
         }
         val text = sealed?.let { buildJsonObject { put(SealedField, SyncCrypto.base64(it)) }.toString() } ?: plain
         val temporary = target.parent!! / "${target.name}.tmp"
-        system.write(temporary) { writeUtf8(text) }
-        DeviceSecret.keepPrivate(temporary.toString())
+        system.writePrivately(temporary, text)
+        if (unreadable) quietly { system.atomicMove(target, target.parent!! / "${target.name}.unreadable") }
+        unreadable = false
         system.atomicMove(temporary, target)
     }
 }

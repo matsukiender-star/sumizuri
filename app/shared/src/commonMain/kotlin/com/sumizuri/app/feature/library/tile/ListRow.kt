@@ -46,7 +46,7 @@ internal fun ListRow(
     Row(
         tap
             .fillMaxWidth()
-            .softCard(lit = hovered || pick.picked)
+            .softCard(lit = hovered, strong = pick.picked)
             .padding(horizontal = 10.dp, vertical = if (compact) 6.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -76,7 +76,7 @@ import com.sumizuri.app.ui.kit.page.EdgeRow
 import com.sumizuri.app.ui.language.pluralStringResource
 import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.motion.entrance
-import com.sumizuri.app.ui.text.languageName
+import com.sumizuri.app.ui.text.languageAndPlace
 
 // A shortcut in the row of pinned and lately used sources is this wide.
 private val JumpWidth = 76.dp
@@ -126,7 +126,7 @@ internal fun SourceTile(source: InstalledSource, marks: TileMarks, calls: Source
 
                 LocalSources.isLocal(source.id) -> stringResource(Res.string.local_on_device)
 
-                marks.showLanguage -> listOf(languageName(source.lang), siteNameOf(source.baseUrl))
+                marks.showLanguage -> listOf(languageAndPlace(source.lang), siteNameOf(source.baseUrl))
                     .filter { it.isNotBlank() }
                     .joinToString(", ")
 

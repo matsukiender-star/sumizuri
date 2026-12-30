@@ -31,14 +31,14 @@ val ktlintRules = mapOf(
 spotless {
     kotlin {
         target("**/src/**/*.kt")
-        targetExclude("**/build/**")
+        targetExclude("**/build/**", "engine/**")
         ktlint(libs.versions.ktlint.get()).editorConfigOverride(ktlintRules)
         // The rule of line length has to run for long calls to be wrapped, but a line it cannot shorten, such as a long comment, is left as it is.
         suppressLintsFor { shortCode = "standard:max-line-length" }
     }
     kotlinGradle {
         target("**/*.gradle.kts")
-        targetExclude("**/build/**")
+        targetExclude("**/build/**", "engine/**")
         ktlint(libs.versions.ktlint.get()).editorConfigOverride(ktlintRules)
         // The rule of line length has to run for long calls to be wrapped, but a line it cannot shorten, such as a long comment, is left as it is.
         suppressLintsFor { shortCode = "standard:max-line-length" }

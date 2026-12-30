@@ -3,11 +3,11 @@ package com.sumizuri.app.data.migration
 import androidx.room3.withWriteTransaction
 import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.db.category.TitleCategoryEntity
-import com.sumizuri.app.data.db.chapter.ChapterEntity
 import com.sumizuri.app.data.download.SavedChapterMoves
 import com.sumizuri.app.data.download.SavedMove
 import com.sumizuri.app.data.library.ChapterCarry
 import com.sumizuri.app.data.library.LibraryRepository
+import com.sumizuri.app.data.library.RuleRepository
 import com.sumizuri.app.data.library.movedTo
 import com.sumizuri.app.data.model.AltNames
 import com.sumizuri.app.data.model.Kind
@@ -23,6 +23,7 @@ data class MigrationPlan(val marked: Int, val matched: Int, val oldChapters: Int
 class TitleMigration(
     private val db: AppDatabase,
     private val library: LibraryRepository,
+    private val rules: RuleRepository,
     private val reading: ReaderSettingsRepository,
     private val focus: CoverFocusRepository,
     private val carry: ChapterCarry,
@@ -31,21 +32,7 @@ class TitleMigration(
     suspend fun plan(titleId: Long, target: List<SourceChapter>): MigrationPlan {
         val chapters = db.chapters().allOf(titleId)
         val touched = touchedIds(titleId).let { ids -> chapters.filter { it.id in ids || it.bookmarked } }
-        // The chapters of the source as they would be saved, so they are paired the way the move will pair them.
-        val numbers = chapterNumbers(target)
-        val listed = target.mapIndexed { index, chapter ->
-            ChapterEntity(
-                id = index + 1L,
-                titleId = 0,
-                url = chapter.url,
-                number = numbers[index],
-                name = chapter.title,
-                publishedAt = 0,
-                bookmarked = false,
-                season = chapter.season,
-            )
-        }
-        return MigrationPlan(touched.size, matchChapters(touched, listed).size, chapters.size, target.size)
+        return MigrationPlan(touched.size, pairChapters(touched, target).size, chapters.size, target.size)
     }
 
     // What is known about a saved title for finding it elsewhere: its name and author, the numbers of its chapters and the chapter the reader is up to. Null when the title is gone.
@@ -125,6 +112,7 @@ class TitleMigration(
             if (left.isNotEmpty()) moves += carry.bring(titleId, newId, only = left, withSaved = !keepOld)
         }
         library.edits.carryOver(titleId, newId, forget = !keepOld)
+        rules.carryOver(titleId, newId, forget = !keepOld)
         // The links to the trackers go along, so the title stays in step with them.
         for (link in db.trackerLinks().ofTitles(listOf(titleId))) {
             if (db.trackerLinks().get(newId, link.tracker, link.season) == null) {

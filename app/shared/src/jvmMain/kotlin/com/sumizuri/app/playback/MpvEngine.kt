@@ -24,7 +24,10 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentLinkedDeque
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantReadWriteLock
+import kotlin.concurrent.read
 import kotlin.concurrent.thread
+import kotlin.concurrent.write
 
 // The widest frame drawn. A bigger video is drawn smaller, as every frame is drawn by the processor.
 private const val WidestFrame = 1920
@@ -63,6 +66,12 @@ class MpvEngine(style: SubtitleStyle = SubtitleStyle()) : PlayerEngine {
 
     @Volatile private var alive = true
     private val frames = Semaphore(0)
+
+    // The thread that waits for what mpv says. mpv must not be ended while it still does.
+    @Volatile private var listener: Thread? = null
+
+    // Held by every change while it runs on mpv, and taken whole before mpv is ended, so no change reaches an mpv that is gone.
+    private val using = ReentrantReadWriteLock()
 
     // Kept here so the garbage collector never frees the callback while mpv may still call it.
     private val update = MpvUpdate { frames.release() }
@@ -124,7 +133,7 @@ class MpvEngine(style: SubtitleStyle = SubtitleStyle()) : PlayerEngine {
             found.mpv_terminate_destroy(made)
             return@launch
         }
-        thread(name = "mpv events", isDaemon = true) { listen(found, made) }
+        listener = thread(name = "mpv events", isDaemon = true) { listen(found, made) }
         thread(name = "mpv frames", isDaemon = true) { draw(found, context) }
     }
 
@@ -141,10 +150,7 @@ class MpvEngine(style: SubtitleStyle = SubtitleStyle()) : PlayerEngine {
                 buffering = it.problem != PlayerProblem.EngineMissing,
             )
         }
-        scope.launch {
-            ready.join()
-            val mpv = api ?: return@launch
-            val here = handle ?: return@launch
+        withMpv { mpv, here ->
             mpv.useHeaders(here, media.headers)
             mpv.command(here, "change-list", "audio-files", "clr", "")
             media.pairedAudio?.url?.let { mpv.command(here, "change-list", "audio-files", "append", soundPath(it)) }
@@ -215,11 +221,12 @@ class MpvEngine(style: SubtitleStyle = SubtitleStyle()) : PlayerEngine {
                 render = null
             }
         }
-        thumbnailer?.close()
         frames.release()
         scope.cancel()
         if (mpv != null && here != null) {
             thread(name = "mpv release", isDaemon = true) {
+                using.write { thumbnailer?.close() }
+                listener?.join()
                 if (context != null) {
                     // The thread that draws holds the render context while it draws, so it is let go only once that thread has stopped.
                     synchronized(update) {
@@ -231,16 +238,19 @@ class MpvEngine(style: SubtitleStyle = SubtitleStyle()) : PlayerEngine {
             }
         }
         frame.value = null
-        while (true) made.pollFirst()?.close() ?: break
+        // The screen may still be drawing one of these, so they are not freed here. The garbage collector frees each once nothing holds it.
+        made.clear()
     }
 
     // Runs a change on mpv away from the screen once it is ready, or not at all when it never became ready.
     private fun withMpv(change: (MpvApi, Pointer) -> Unit) {
         scope.launch {
             ready.join()
-            val mpv = api ?: return@launch
-            val here = handle ?: return@launch
-            change(mpv, here)
+            using.read {
+                val mpv = api
+                val here = handle
+                if (mpv != null && here != null) change(mpv, here)
+            }
         }
     }
 

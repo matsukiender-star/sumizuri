@@ -61,7 +61,7 @@ class ExtensionEditorViewModel(
     private var running: Source? = null
     private var runningFrom: InstalledSource? = null
     private val starting = Mutex()
-    private val tester = ExtensionTester(viewModelScope, mutable, ::draftSource, Label)
+    private val tester = ExtensionTester(viewModelScope, mutable, { draftSource() }, Label)
 
     // What the opened source had beside its code, which a copy keeps, such as the hosts the source may reach. The id is where saving goes, once it is a source of the person's own.
     private var extra = ""
@@ -150,8 +150,8 @@ class ExtensionEditorViewModel(
     }
 
     // The draft as a source, started again when the code or the details changed since the last step. A save and a test that ask at the same moment get the same one.
-    private suspend fun draftSource(): Source = starting.withLock {
-        val draft = draft()
+    private suspend fun draftSource(from: InstalledSource? = null): Source = starting.withLock {
+        val draft = from ?: draft()
         val current = running
         if (current != null && runningFrom == draft) return@withLock current
         current?.close()
@@ -177,25 +177,29 @@ class ExtensionEditorViewModel(
 
     // Keeps the draft as a source once it starts. A source added by hand is replaced and its version goes up, so the app starts the new code. One from a repo is kept as a copy of the person's own, and later saves go to that copy.
     fun onSave() {
-        if (!mutable.value.canSave) return
+        // What is saved is what the page held when it was asked for, also when the page is left or edited while the draft starts.
+        val now = mutable.value
+        if (!now.canSave) return
+        val draft = draft()
+        val own = localId
+        val kept = extra
         mutable.update { it.copy(saving = true, problem = null) }
         viewModelScope.launch {
             try {
-                draftSource()
-                val now = mutable.value
+                draftSource(draft)
                 val installed = sources.installed.first()
-                val id = localId ?: freeId(now.name, installed)
+                val id = own ?: freeId(now.name, installed)
                 val before = installed.firstOrNull { it.id == id }
                 sources.save(
                     InstalledSource(
                         id = id, repoUrl = null, name = now.name.trim(), lang = now.lang.ifBlank { "multi" }, kind = now.kind, engineKind = EngineKind.Current,
-                        version = (before?.version ?: 0) + 1, iconUrl = now.iconUrl, baseUrl = now.baseUrl, code = now.code, extra = extra,
+                        version = (before?.version ?: 0) + 1, iconUrl = now.iconUrl, baseUrl = now.baseUrl, code = now.code, extra = kept,
                         enabled = before?.enabled ?: true, lastUsedAt = before?.lastUsedAt ?: 0,
                     ),
                 )
-                localId = id
                 AppLog.info(Label, "saved as $id")
-                mutable.update { it.copy(saving = false, dirty = false, savedAs = id) }
+                if (mutable.value.loaded) localId = id
+                mutable.update { it.copy(saving = false, dirty = !it.sameDraft(now), savedAs = id) }
                 // The page was left while it saved, so the draft it started for the check is not kept.
                 if (!mutable.value.loaded) onLeave()
             } catch (error: CancellationException) {
@@ -208,6 +212,11 @@ class ExtensionEditorViewModel(
 
     override fun onCleared() = onLeave()
 }
+
+// Whether both hold the same code and details.
+private fun ExtensionEditorState.sameDraft(other: ExtensionEditorState): Boolean =
+    code == other.code && name == other.name && lang == other.lang && kind == other.kind &&
+        baseUrl == other.baseUrl && iconUrl == other.iconUrl
 
 // An id for a new source of the person's own, from its name, with a number after it when another source has it already.
 private fun freeId(name: String, installed: List<InstalledSource>): String {

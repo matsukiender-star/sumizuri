@@ -6,6 +6,10 @@ actual fun onUnmeteredNetwork(): Boolean = true
 
 actual val canTellNetwork: Boolean = false
 
+actual fun isCharging(): Boolean = true
+
+actual val canTellCharging: Boolean = false
+
 // A computer with every adapter off has no address but its own.
 actual fun hasConnection(): Boolean = runCatching {
     NetworkInterface.getNetworkInterfaces().asSequence().any { face ->

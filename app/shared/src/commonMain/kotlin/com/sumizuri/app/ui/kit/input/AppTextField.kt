@@ -54,6 +54,8 @@ fun AppTextField(
     shown: Boolean = false,
     // What a secret field lets in, such as only digits for a PIN.
     allowed: InputTransformation? = null,
+    // A field that sits on a plate already, so it draws no box of its own.
+    bare: Boolean = false,
 ) {
     if (secret) {
         val secretLabel: (@Composable TextFieldLabelScope.() -> Unit)? = label?.let { content -> { content() } }
@@ -100,7 +102,7 @@ fun AppTextField(
         maxLines = maxLines,
         minLines = minLines,
         shape = MaterialTheme.shapes.small,
-        colors = fieldColors(),
+        colors = if (bare) bareColors() else fieldColors(),
     )
 }
 
@@ -138,6 +140,15 @@ private fun KeyboardActions.handler(): KeyboardActionHandler? {
 private object NoDefault : KeyboardActionScope {
     override fun defaultKeyboardAction(imeAction: ImeAction) = Unit
 }
+
+// No box and no line, for a field on a plate.
+@Composable
+private fun bareColors(): TextFieldColors = TextFieldDefaults.colors(
+    focusedContainerColor = Color.Transparent,
+    unfocusedContainerColor = Color.Transparent,
+    focusedIndicatorColor = Color.Transparent,
+    unfocusedIndicatorColor = Color.Transparent,
+)
 
 // The colors of the field: a wash of the accent with no line, lighter while typed in, and a red line when it is wrong.
 @Composable

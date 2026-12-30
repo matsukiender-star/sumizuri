@@ -28,8 +28,7 @@ class SealedFile(private val file: Path, private val system: FileSystem = FileSy
         val folder = file.parent!!
         system.createDirectories(folder)
         val temporary = folder / "${file.name}.tmp"
-        system.write(temporary) { writeUtf8(kept) }
-        DeviceSecret.keepPrivate(temporary.toString())
+        system.writePrivately(temporary, kept)
         system.atomicMove(temporary, file)
     }
 }

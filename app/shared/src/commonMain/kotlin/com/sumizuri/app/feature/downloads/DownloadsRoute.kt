@@ -1,22 +1,13 @@
 package com.sumizuri.app.feature.downloads
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.FolderOff
-import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.SdCardAlert
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,53 +29,53 @@ import com.sumizuri.app.data.db.download.DownloadRow
 import com.sumizuri.app.data.db.download.DownloadState
 import com.sumizuri.app.data.db.download.status
 import com.sumizuri.app.data.download.DownloadHold
+import com.sumizuri.app.data.download.DownloadPrefs
+import com.sumizuri.app.data.download.MbBytes
+import com.sumizuri.app.data.download.downloadPrefs
+import com.sumizuri.app.data.model.Kind
+import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.data.storage.places.PlaceKind
+import com.sumizuri.app.data.text.enumNamed
 import com.sumizuri.app.feature.settings.data.rememberPlaceFacts
 import com.sumizuri.app.shared.resources.Res
-import com.sumizuri.app.shared.resources.download_clear_failed
-import com.sumizuri.app.shared.resources.download_clear_queue
 import com.sumizuri.app.shared.resources.download_counts
 import com.sumizuri.app.shared.resources.download_empty
 import com.sumizuri.app.shared.resources.download_failed_section
-import com.sumizuri.app.shared.resources.download_hold_offline
-import com.sumizuri.app.shared.resources.download_hold_space
+import com.sumizuri.app.shared.resources.download_nothing_found
 import com.sumizuri.app.shared.resources.download_now_section
 import com.sumizuri.app.shared.resources.download_pause
-import com.sumizuri.app.shared.resources.download_paused_notice
 import com.sumizuri.app.shared.resources.download_queue_section
 import com.sumizuri.app.shared.resources.download_removed
 import com.sumizuri.app.shared.resources.download_resume
-import com.sumizuri.app.shared.resources.download_retry_all
 import com.sumizuri.app.shared.resources.download_saved_section
 import com.sumizuri.app.shared.resources.download_title
-import com.sumizuri.app.shared.resources.download_wifi_waiting
-import com.sumizuri.app.shared.resources.more
-import com.sumizuri.app.shared.resources.place_downloads_missing
 import com.sumizuri.app.shared.resources.settings_title
 import com.sumizuri.app.shared.resources.storage_delete_action
 import com.sumizuri.app.shared.resources.storage_delete_title
 import com.sumizuri.app.shared.resources.storage_delete_title_message
 import com.sumizuri.app.shared.resources.undo
-import com.sumizuri.app.ui.kit.art.Notice
 import com.sumizuri.app.ui.kit.card.AppSectionLabel
 import com.sumizuri.app.ui.kit.dialog.ConfirmDialog
 import com.sumizuri.app.ui.kit.glass.NoticeHost
-import com.sumizuri.app.ui.kit.menu.AppMenu
-import com.sumizuri.app.ui.kit.menu.AppMenuItem
 import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.LocalBottomClearance
 import com.sumizuri.app.ui.kit.page.PageList
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableColumn
+import com.sumizuri.app.ui.kit.text.NoteText
 import com.sumizuri.app.ui.language.getString
 import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.text.byteSizeText
 import kotlinx.coroutines.launch
 
+// How many downloads there are before the page offers a search and the kinds.
+private const val SearchFrom = 8
+
 // The chapters on their way to the device and those that are there: what is being saved now, the queue, what failed with why, and what is saved with how much room it takes, each by title. The queue can be paused, put in another order and cleared, and what is taken out of it can be brought back for a moment.
 @Composable
 fun DownloadsRoute(onBack: () -> Unit, onOpenPlaces: () -> Unit, onOpenTitle: (Long) -> Unit, onOptions: () -> Unit) {
-    val downloads = LocalAppContainer.current.downloads
+    val container = LocalAppContainer.current
+    val downloads = container.downloads
     // Asked for once, so drawing the page again does not start the query again.
     val loaded by remember(downloads) { downloads.observeAll() }.collectAsStateWithLifecycle(null)
     val rows = loaded.orEmpty()
@@ -95,11 +86,25 @@ fun DownloadsRoute(onBack: () -> Unit, onOpenPlaces: () -> Unit, onOpenTitle: (L
     val place = rememberPlaceFacts(PlaceKind.Downloads)
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    val byState = remember(rows) { rows.groupBy { it.download.status } }
+    val prefs by remember(container) { container.settings.downloadPrefs() }.collectAsStateWithLifecycle(DownloadPrefs())
+    val sorted by remember(
+        container,
+    ) { container.settings.text(SettingKey.DownloadSort) }.collectAsStateWithLifecycle(null)
+    val sort = enumNamed<SavedSort>(sorted) ?: SavedSort.Name
+    // What the page is narrowed to: the words typed, and one kind.
+    var words by remember { mutableStateOf("") }
+    var kind by remember { mutableStateOf<Kind?>(null) }
+    val kinds = remember(rows) { Kind.entries.filter { each -> rows.any { it.kind == each.code } } }
+    val shown = remember(rows, words, kind) {
+        rows.filter { (kind == null || it.kind == kind?.code) && it.holds(words) }
+    }
+    val byState = remember(shown) { shown.groupBy { it.download.status } }
     val now = byState[DownloadState.Running].orEmpty()
-    val queue = remember(byState) { downloadGroups(byState[DownloadState.Queued].orEmpty()) }
+    val queue = remember(byState, prefs.order) {
+        downloadGroups(byState[DownloadState.Queued].orEmpty().inQueueOrder(prefs.order))
+    }
     val failed = remember(byState) { downloadGroups(byState[DownloadState.Failed].orEmpty()) }
-    val saved = remember(byState) { downloadGroups(byState[DownloadState.Done].orEmpty()) }
+    val saved = remember(byState, sort) { downloadGroups(byState[DownloadState.Done].orEmpty()).sortedFor(sort) }
     val active = now.size + queue.sumOf { it.rows.size }
     // The failed episode whose quality is being chosen, and the title whose saved chapters are about to go.
     var choosing by remember { mutableStateOf<Long?>(null) }
@@ -157,8 +162,10 @@ fun DownloadsRoute(onBack: () -> Unit, onOpenPlaces: () -> Unit, onOpenTitle: (L
                         )
                     }
                     IconButton(onOptions) { Icon(Icons.Outlined.Tune, stringResource(Res.string.settings_title)) }
-                    if (queue.isNotEmpty() || failed.isNotEmpty()) {
+                    if (rows.isNotEmpty()) {
                         QueueMenu(
+                            sort = sort,
+                            onSort = { scope.launch { container.settings.setText(SettingKey.DownloadSort, it.name) } },
                             onRetry = if (failed.isEmpty()) null else ({ scope.launch { downloads.retryFailed() } }),
                             onClearFailed = { remove(failed.flatMap { it.rows }) }.takeIf { failed.isNotEmpty() },
                             onClearQueue = { remove(now + queue.flatMap { it.rows }) }.takeIf { queue.isNotEmpty() },
@@ -177,14 +184,25 @@ fun DownloadsRoute(onBack: () -> Unit, onOpenPlaces: () -> Unit, onOpenTitle: (L
                             )
                         }
                     }
+                    // A short list needs no way to look through it.
+                    if (rows.size >= SearchFrom || words.isNotEmpty() || kind != null) {
+                        item(key = "find") {
+                            DownloadFinder(words, { words = it }, kinds, kind, { kind = it }, Modifier.animateItem())
+                        }
+                        if (shown.isEmpty()) {
+                            item(key = "nothing") { NoteText(stringResource(Res.string.download_nothing_found)) }
+                        }
+                    }
                     val missing = place?.there == false
                     val stopped = active > 0 && (paused || hold != null)
                     if (missing || stopped) {
                         item(key = "hold") {
                             HoldNotice(
                                 if (missing) DownloadHold.Place else hold.takeUnless { paused },
+                                prefs.window.from,
                                 onResume = { scope.launch { downloads.resume() } },
                                 onOpenPlaces = onOpenPlaces,
+                                onOptions = onOptions,
                                 Modifier.animateItem(),
                             )
                         }
@@ -204,7 +222,8 @@ fun DownloadsRoute(onBack: () -> Unit, onOpenPlaces: () -> Unit, onOpenTitle: (L
                     part(
                         {
                             stringResource(Res.string.download_saved_section) + " · " +
-                                byteSizeText(saved.sumOf { it.bytes })
+                                byteSizeText(saved.sumOf { it.bytes }) +
+                                if (prefs.mostRoomMb > 0) " / " + byteSizeText(prefs.mostRoomMb * MbBytes) else ""
                         },
                         saved,
                         DownloadState.Done,
@@ -226,64 +245,5 @@ fun DownloadsRoute(onBack: () -> Unit, onOpenPlaces: () -> Unit, onOpenTitle: (L
             },
             onDismiss = { deleting = null },
         )
-    }
-}
-
-// What can be done with the whole queue at once: asking again for all that failed, and clearing what failed or waits.
-@Composable
-private fun QueueMenu(onRetry: (() -> Unit)?, onClearFailed: (() -> Unit)?, onClearQueue: (() -> Unit)?) {
-    var menu by remember { mutableStateOf(false) }
-    Box {
-        IconButton({ menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(Res.string.more)) }
-        AppMenu(menu, { menu = false }) {
-            if (onRetry != null) {
-                AppMenuItem(stringResource(Res.string.download_retry_all), Icons.Outlined.Refresh, {
-                    menu = false
-                    onRetry()
-                })
-            }
-            if (onClearFailed != null) {
-                AppMenuItem(stringResource(Res.string.download_clear_failed), Icons.Outlined.DeleteOutline, {
-                    menu = false
-                    onClearFailed()
-                })
-            }
-            if (onClearQueue != null) {
-                AppMenuItem(stringResource(Res.string.download_clear_queue), Icons.Outlined.DeleteSweep, {
-                    menu = false
-                    onClearQueue()
-                }, danger = true)
-            }
-        }
-    }
-}
-
-// Why nothing is being saved while chapters wait. A tap goes on when it was paused, and opens the places when the one for downloads is not there.
-@Composable
-private fun HoldNotice(hold: DownloadHold?, onResume: () -> Unit, onOpenPlaces: () -> Unit, modifier: Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val text = when (hold) {
-        null -> Res.string.download_paused_notice
-        DownloadHold.Offline -> Res.string.download_hold_offline
-        DownloadHold.Wifi -> Res.string.download_wifi_waiting
-        DownloadHold.Place -> Res.string.place_downloads_missing
-        DownloadHold.Space -> Res.string.download_hold_space
-    }
-    val icon = when (hold) {
-        null -> Icons.Outlined.PlayArrow
-        DownloadHold.Offline -> Icons.Outlined.CloudOff
-        DownloadHold.Wifi -> Icons.Outlined.WifiOff
-        DownloadHold.Place -> Icons.Outlined.FolderOff
-        DownloadHold.Space -> Icons.Outlined.SdCardAlert
-    }
-    val tapped = when (hold) {
-        null -> Modifier.clickable(onClick = onResume)
-        DownloadHold.Place, DownloadHold.Space -> Modifier.clickable(onClick = onOpenPlaces)
-        else -> Modifier
-    }
-    if (hold == DownloadHold.Place || hold == DownloadHold.Space) {
-        Notice(stringResource(text), modifier.then(tapped), icon, colors.error, colors.error.copy(alpha = 0.12f))
-    } else {
-        Notice(stringResource(text), modifier.then(tapped), icon)
     }
 }

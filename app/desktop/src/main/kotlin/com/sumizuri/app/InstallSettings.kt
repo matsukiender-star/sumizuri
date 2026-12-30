@@ -21,7 +21,7 @@ internal object InstallSettings {
             file
                 .readLines(Charsets.UTF_8)
                 .asSequence()
-                .map { it.removePrefix("").trim() }
+                .map { it.removePrefix("\uFEFF").trim() }
                 .filter { it.isNotEmpty() && !it.startsWith("[") && !it.startsWith(";") && '=' in it }
                 .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
         }.getOrDefault(emptyMap())

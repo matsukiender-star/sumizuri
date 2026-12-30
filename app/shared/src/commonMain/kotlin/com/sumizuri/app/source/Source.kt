@@ -41,18 +41,19 @@ interface Source {
     suspend fun catalogs(): SourceResult<List<SourceCatalog>>
     suspend fun catalog(id: String, page: Int = 1): SourceResult<List<SourceEntry>>
 
-    // The comments of a title or a chapter a page at a time, from page 1, and the replies of one comment by its key.
+    // The comments of a title or a chapter a page at a time, from page 1, and the replies of one comment by its key. A source has none unless it says so.
     suspend fun comments(
         entry: SourceEntry,
         sort: CommentSort = CommentSort.Newest,
         page: Int = 1,
-    ): SourceResult<CommentPage>
+    ): SourceResult<CommentPage> = SourceResult.Err(SourceError.NotImplemented("comments"))
     suspend fun chapterComments(
         chapter: SourceChapter,
         sort: CommentSort = CommentSort.Newest,
         page: Int = 1,
-    ): SourceResult<CommentPage>
-    suspend fun commentReplies(commentId: String, page: Int = 1): SourceResult<CommentPage>
+    ): SourceResult<CommentPage> = SourceResult.Err(SourceError.NotImplemented("comments"))
+    suspend fun commentReplies(commentId: String, page: Int = 1): SourceResult<CommentPage> =
+        SourceResult.Err(SourceError.NotImplemented("comments"))
 
     // The settings the source lets the reader change, and the values chosen so far.
     suspend fun sourcePreferences(): SourceResult<List<SourcePreference>>

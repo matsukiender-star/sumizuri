@@ -60,13 +60,13 @@ import com.sumizuri.app.shared.resources.nav_tabs_split_hint
 import com.sumizuri.app.shared.resources.nav_tabs_start
 import com.sumizuri.app.shared.resources.nav_tabs_subtitle
 import com.sumizuri.app.shared.resources.nav_tabs_title
+import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.scroll.DragReorderColumn
 import com.sumizuri.app.ui.kit.setting.ChoiceSetting
 import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsHeading
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.kit.setting.SwitchSetting
-import com.sumizuri.app.ui.kit.setting.settingPlate
 import com.sumizuri.app.ui.kit.text.NoteText
 import com.sumizuri.app.ui.language.stringResource
 import kotlinx.coroutines.launch
@@ -244,7 +244,7 @@ private fun BarCard(
             .shadow(
                 if (lifted) 6.dp else 0.dp,
                 MaterialTheme.shapes.medium,
-            ).settingPlate()
+            ).softCard()
             .clickable(onClick = onEdit),
     ) {
         Row(

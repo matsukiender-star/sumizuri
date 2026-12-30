@@ -5,7 +5,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
@@ -35,6 +34,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.sumizuri.app.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
@@ -44,6 +44,7 @@ import kotlin.time.Duration.Companion.milliseconds
 // Lets a piece of a page rise a little and fade in when the page opens, after the pieces before it.
 @Composable
 internal fun Modifier.rise(order: Int): Modifier {
+    if (LocalReduceMotion.current) return this
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay((60L * order).milliseconds)
@@ -103,50 +104,6 @@ internal fun AnimatedLogo(size: Dp, modifier: Modifier = Modifier) {
             }
         }
         Image(AppIconArt, null, Modifier.size(size))
-    }
-}
-
-// How far along the install is, as a ring that fills in the colors of the theme, with a bright spot running round it while the work goes on.
-@Composable
-internal fun ProgressRing(progress: Float, modifier: Modifier = Modifier, running: Boolean = true) {
-    val shown by animateFloatAsState(progress, tween(600, easing = FastOutSlowInEasing), label = "progress")
-    val transition = rememberInfiniteTransition(label = "ring")
-    val shine by transition.animateFloat(
-        0f,
-        360f,
-        infiniteRepeatable(tween(1_500, easing = LinearEasing)),
-        label = "shine",
-    )
-    val colors = MaterialTheme.colorScheme
-    Canvas(modifier) {
-        val stroke = 10.dp.toPx()
-        val topLeft = Offset(stroke / 2, stroke / 2)
-        val arc = Size(size.width - stroke, size.height - stroke)
-        drawArc(colors.surfaceVariant.copy(alpha = 0.7f), 0f, 360f, false, topLeft, arc, style = Stroke(stroke))
-        if (shown > 0.001f) {
-            drawArc(
-                Brush.sweepGradient(listOf(colors.tertiary, colors.primary, colors.tertiary)),
-                -90f,
-                360f * shown,
-                false,
-                topLeft,
-                arc,
-                style = Stroke(stroke, cap = StrokeCap.Round),
-            )
-        }
-        if (running) {
-            rotate(shine) {
-                drawArc(
-                    colors.primary.copy(alpha = 0.45f),
-                    -90f,
-                    26f,
-                    false,
-                    topLeft,
-                    arc,
-                    style = Stroke(stroke * 0.45f, cap = StrokeCap.Round),
-                )
-            }
-        }
     }
 }
 

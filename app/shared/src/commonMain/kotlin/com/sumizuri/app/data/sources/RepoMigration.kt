@@ -75,7 +75,13 @@ class RepoMigration(
         matched.forEachIndexed { at, item ->
             onProgress(at, matched.size)
             val target = item.match ?: return@forEachIndexed
-            when (val got = client.fetchSource(target, plan.to.url)) {
+            when (
+                val got = client.fetchSource(
+                    target,
+                    plan.to.url,
+                    item.installed.takeIf { item.how == RepoMatch.SameId },
+                )
+            ) {
                 is SourceResult.Err -> failed += item.installed.name
 
                 is SourceResult.Ok -> {

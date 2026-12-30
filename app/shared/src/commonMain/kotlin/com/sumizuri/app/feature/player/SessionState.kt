@@ -1,7 +1,9 @@
 package com.sumizuri.app.feature.player
 
+import com.sumizuri.app.data.elsewhere.ElsewhereState
 import com.sumizuri.app.data.model.player.PlayerPrefs
 import com.sumizuri.app.source.model.SourceVideo
+import com.sumizuri.app.source.model.TimeRange
 import org.jetbrains.compose.resources.StringResource
 
 // Where the session is: asking for the videos and opening one, playing, or stopped by a failure.
@@ -39,6 +41,11 @@ data class SessionState(
     val videos: List<SourceVideo> = emptyList(),
     val current: SourceVideo? = null,
     val prefs: PlayerPrefs = PlayerPrefs(),
+    // Whether the episode is looked for or played from another source than its own.
+    val elsewhere: ElsewhereState = ElsewhereState(),
+    // Where the opening and the ending are, once that is known.
+    val intro: TimeRange? = null,
+    val outro: TimeRange? = null,
 ) {
     val episode: EpisodeRef? get() = episodes.getOrNull(index)
 
@@ -50,4 +57,15 @@ data class SessionState(
     val hasNext: Boolean get() = index < episodes.size - 1
     val hasPrevious: Boolean get() = index > 0
     val hasAnotherVideo: Boolean get() = videos.indexOf(current) + 1 in 1 until videos.size
+
+    // The state while an episode is opened from the start, with nothing of the one before.
+    fun emptied(elsewhere: ElsewhereState = ElsewhereState()): SessionState = copy(
+        phase = PlayerPhase.Loading,
+        failure = null,
+        videos = emptyList(),
+        current = null,
+        elsewhere = elsewhere,
+        intro = null,
+        outro = null,
+    )
 }

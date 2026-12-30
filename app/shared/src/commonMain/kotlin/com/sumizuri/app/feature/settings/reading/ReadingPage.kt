@@ -24,6 +24,7 @@ import com.sumizuri.app.data.model.reader.ReaderSettings
 import com.sumizuri.app.data.model.reader.ReaderTextAlign
 import com.sumizuri.app.data.model.reader.ReaderWide
 import com.sumizuri.app.data.model.reader.ReaderZoomStart
+import com.sumizuri.app.feature.elsewhere.ElsewhereSettings
 import com.sumizuri.app.feature.reader.controls.CountsAtSetting
 import com.sumizuri.app.feature.reader.controls.PageTurnSetting
 import com.sumizuri.app.feature.reader.controls.stripWidth
@@ -164,6 +165,7 @@ private fun GeneralPart(settings: ReaderSettings, model: GlobalReaderViewModel) 
             }) { value -> model.update { it.copy(autoSpeed = value.roundToInt()) } }
         }
     }
+    ElsewhereSettings()
     SettingsSection(Res.string.reading_group_scroll) {
         padded {
             ChoiceSetting(Res.string.reader_controls, ReaderControls.entries, settings.controls, {

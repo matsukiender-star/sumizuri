@@ -7,13 +7,14 @@ import com.sumizuri.app.data.library.coverFolder
 import com.sumizuri.app.data.local.localFileAddress
 import com.sumizuri.app.data.storage.places.PlaceKind
 import com.sumizuri.app.data.storage.places.Places
+import com.sumizuri.app.source.jar.jarFolder
 import com.sumizuri.app.ui.kit.image.snapshotFolder
 import okio.FileSystem
 import okio.Path
 
-// The folders named after the database of a profile that go with it: its downloads, its chosen covers and its page pictures.
+// The folders named after the database of a profile that go with it: its downloads, its chosen covers, its page pictures and its extensions.
 private fun ownFolders(database: Path): List<Path> = Places.allFolders(PlaceKind.Downloads, database.toString()) +
-    listOf(coverFolder(database.toString()), snapshotFolder(database.toString()))
+    listOf(coverFolder(database.toString()), snapshotFolder(database.toString()), jarFolder(database.toString()))
 
 // The folders of its automatic backups, in every place that has some.
 private fun backupFolders(database: Path): List<Path> =

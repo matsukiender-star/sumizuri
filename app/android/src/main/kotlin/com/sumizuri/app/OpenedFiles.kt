@@ -24,6 +24,7 @@ internal fun openedUriOf(intent: Intent): Uri? = when (intent.action) {
 
 // Copies the file into the cache of the app and hands it to the import page, which tells what it holds.
 internal suspend fun openFile(context: Context, uri: Uri) {
+    if (isOwnFile(context, uri)) return AppLog.warn("import", "another app asked to open a private file of this one")
     val copied = withContext(Dispatchers.IO) {
         runCatching {
             val folder = File(context.cacheDir, OpenedFolder).apply { mkdirs() }
@@ -37,6 +38,14 @@ internal suspend fun openFile(context: Context, uri: Uri) {
     copied?.let { Incoming.open(it.absolutePath.toPath()) }
 }
 
+// Whether an address names a file inside the private folder of this app, which only this app can read, so no other app has a reason to hand it over.
+private fun isOwnFile(context: Context, uri: Uri): Boolean {
+    if (uri.scheme == "content") return false
+    val path = uri.path ?: return true
+    val own = File(context.applicationInfo.dataDir).canonicalPath
+    return uri.scheme != "file" || File(path).canonicalPath.startsWith(own + File.separator)
+}
+
 // The name the other app gives the file, kept to a plain file name, or a plain one when it gives none.
 private fun nameOf(context: Context, uri: Uri): String {
     val shown = runCatching {
@@ -44,5 +53,6 @@ private fun nameOf(context: Context, uri: Uri): String {
             if (row.moveToFirst()) row.getString(0) else null
         }
     }.getOrNull() ?: uri.lastPathSegment
-    return shown?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "opened.sumizuri"
+    return shown?.substringAfterLast('/')?.takeIf { it.isNotBlank() && it != "." && it != ".." }
+        ?: "opened.sumizuri"
 }

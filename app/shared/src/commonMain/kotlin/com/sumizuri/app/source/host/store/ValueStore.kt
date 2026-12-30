@@ -20,29 +20,3 @@ enum class ValueArea(val code: Int) {
     // Facts the app learned about a site, such as that it needs the hidden browser.
     Flag(2),
 }
-
-// A store that forgets everything when the app closes, for a host that has no database behind it.
-class InMemoryValueStore : ValueStore {
-    private val values = LinkedHashMap<Triple<String, ValueArea, String>, String>()
-
-    override suspend fun get(scope: String, area: ValueArea, key: String): String? = values[Triple(scope, area, key)]
-
-    override suspend fun set(scope: String, area: ValueArea, key: String, value: String) {
-        values[Triple(scope, area, key)] = value
-    }
-
-    override suspend fun delete(scope: String, area: ValueArea, key: String) {
-        values.remove(Triple(scope, area, key))
-    }
-
-    override suspend fun clear(scope: String, area: ValueArea) {
-        values.keys.removeAll { it.first == scope && it.second == area }
-    }
-
-    override suspend fun all(scope: String, area: ValueArea): Map<String, String> = values
-        .filterKeys {
-            it.first ==
-                scope &&
-                it.second == area
-        }.mapKeys { it.key.third }
-}

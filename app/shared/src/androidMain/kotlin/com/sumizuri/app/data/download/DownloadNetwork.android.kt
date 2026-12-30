@@ -2,6 +2,7 @@ package com.sumizuri.app.data.download
 
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.BatteryManager
 import com.sumizuri.app.AndroidApp
 
 actual fun onUnmeteredNetwork(): Boolean {
@@ -11,6 +12,10 @@ actual fun onUnmeteredNetwork(): Boolean {
 }
 
 actual val canTellNetwork: Boolean = true
+
+actual fun isCharging(): Boolean = AndroidApp.context.getSystemService(BatteryManager::class.java)?.isCharging ?: true
+
+actual val canTellCharging: Boolean = true
 
 actual fun hasConnection(): Boolean {
     val manager = AndroidApp.context.getSystemService(ConnectivityManager::class.java) ?: return true

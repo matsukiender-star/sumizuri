@@ -1,6 +1,7 @@
 package com.sumizuri.app.feature.sync.home
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,9 +67,9 @@ import com.sumizuri.app.shared.resources.sync_what_section
 import com.sumizuri.app.shared.resources.sync_when_title
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.kit.art.InkOutlinedButton
-import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.kit.card.PageTile
 import com.sumizuri.app.ui.kit.card.TileGrid
+import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.language.pluralStringResource
 import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.motion.entrance
@@ -225,7 +226,7 @@ internal val SyncPageWidth = 1100.dp
 // The server is down: what that means for this device, why it could not be reached, and a way to ask again now. While it is being asked the button waits.
 @Composable
 private fun ServerDown(problem: SyncProblem, checking: Boolean, onRetry: () -> Unit) {
-    AppCard(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+    Box(Modifier.padding(bottom = 12.dp).fillMaxWidth().softCard()) {
         Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(Icons.Outlined.CloudOff, null, tint = MaterialTheme.colorScheme.error)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

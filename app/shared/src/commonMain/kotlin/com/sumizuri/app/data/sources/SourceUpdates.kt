@@ -5,7 +5,9 @@ import com.sumizuri.app.data.settings.SettingsRepository
 import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.data.work.BusyKind
 import com.sumizuri.app.data.work.BusyWork
+import com.sumizuri.app.source.SourceError
 import com.sumizuri.app.source.SourceResult
+import com.sumizuri.app.source.repo.EngineKind
 import com.sumizuri.app.source.repo.RepoClient
 import com.sumizuri.app.source.repo.RepoIndex
 import com.sumizuri.app.source.repo.RepoSource
@@ -33,6 +35,7 @@ class SourceUpdates(
     private val repos: RepoRepository,
     private val client: RepoClient,
     private val settings: SettingsRepository,
+    private val jars: JarSwitch,
 ) {
     private val found = MutableStateFlow<List<SourceUpdate>>(emptyList())
     private val checking = MutableStateFlow(false)
@@ -45,9 +48,9 @@ class SourceUpdates(
         UpdatesState(emptyList(), now, working, trouble, done)
     }
 
-    val state: Flow<UpdatesState> = combine(found, sources.installed, progress) { list, installed, base ->
+    val state: Flow<UpdatesState> = combine(found, sources.installed, jars.on, progress) { list, installed, jarsOn, base ->
         val current = list.filter { update ->
-            installed.firstOrNull { it.id == update.installedId }?.let { it.version < update.available.version } == true
+            (jarsOn || update.available.engineKind != EngineKind.Jar) && installed.firstOrNull { it.id == update.installedId }?.let { it.version < update.available.version } == true
         }
         base.copy(updates = current)
     }
@@ -63,7 +66,10 @@ class SourceUpdates(
             val unanswered = mutableListOf<String>()
             val indexes = mutableMapOf<String, RepoIndex>()
             for (repo in repos.repos.first()) {
-                val index = client.fetchIndex(repo.url).valueOrNull()
+                val answer = client.fetchIndex(repo.url)
+                // Extensions that may not run get no updates, and their repo did answer.
+                if ((answer as? SourceResult.Err)?.error is SourceError.JarsOff) continue
+                val index = answer.valueOrNull()
                 if (index == null) {
                     // A repo that does not answer keeps what was found in it before, and does not count as checked.
                     unanswered += repo.url
@@ -111,7 +117,7 @@ class SourceUpdates(
         if (update.installedId in busy.value) return
         busy.update { it + update.installedId }
         try {
-            when (val result = client.fetchSource(update.available, update.repoUrl)) {
+            when (val result = client.fetchSource(update.available, update.repoUrl, sources.find(update.installedId))) {
                 is SourceResult.Err -> problem.value = "${update.name}: ${result.error.message}"
                 is SourceResult.Ok -> sources.save(result.value.copy(id = update.installedId))
             }

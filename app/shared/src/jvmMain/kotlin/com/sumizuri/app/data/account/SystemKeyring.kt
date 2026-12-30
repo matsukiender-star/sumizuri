@@ -61,7 +61,7 @@ internal object SystemKeyring {
         val made = ByteArray(32).also(SecureRandom()::nextBytes)
         val encoded = Base64.getEncoder().encodeToString(made)
         val stored = if (mac) {
-            run(listOf("security", "add-generic-password", "-a", Account, "-s", Service, "-w", encoded, "-U"))
+            keepInKeychain(encoded)
         } else {
             run(
                 listOf("secret-tool", "store", "--label=Sumizuri device key", "service", Service, "account", Account),
@@ -77,6 +77,14 @@ internal object SystemKeyring {
         }
         AppLog.info("secret", "a key for secrets was made in the key store of the system")
         return SecretKeySpec(made, "AES")
+    }
+
+    // The key is handed over as a typed line, since what stands on the command line of a program can be seen by every other program. That way says nothing of a failure, so the key is read back, and only when it is not there the plain command is used.
+    private fun keepInKeychain(encoded: String): Triple<Int, String, String>? {
+        run(listOf("security", "-i"), input = "add-generic-password -a $Account -s $Service -w $encoded -U\n")
+        val back = run(listOf("security", "find-generic-password", "-a", Account, "-s", Service, "-w"))
+        if (back?.first == 0 && back.second.trim() == encoded) return back
+        return run(listOf("security", "add-generic-password", "-a", Account, "-s", Service, "-w", encoded, "-U"))
     }
 
     // Runs a program of the system and gives its exit code, what it wrote and what it said went wrong, or null when it is not there.

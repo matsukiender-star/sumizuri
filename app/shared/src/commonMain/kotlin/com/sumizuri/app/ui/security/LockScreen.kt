@@ -27,7 +27,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import com.sumizuri.app.data.profile.PinAnswer
 import com.sumizuri.app.data.profile.ProfileLock
 import com.sumizuri.app.data.security.AppLock
 import com.sumizuri.app.data.security.DeviceUnlock
@@ -127,14 +126,7 @@ private fun LockScreen(lock: AppLock) {
                     LaunchedEffect(Unit) { open() }
                     InkButton(open) { Text(stringResource(Res.string.lock_unlock)) }
                 } else {
-                    PinEntry { pin ->
-                        if (lock.checkPin(pin)) {
-                            lock.unlock()
-                            PinAnswer.Right
-                        } else {
-                            PinAnswer.Wrong
-                        }
-                    }
+                    PinEntry(waitLeft = lock::waitLeft, onTry = lock::open)
                 }
             }
         }

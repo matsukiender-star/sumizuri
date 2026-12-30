@@ -172,7 +172,8 @@ class ImportViewModel(
         // Each new repo is checked over the network, so they are added side by side.
         ShareKind.Repos -> {
             val wanted = reposOf(thing).map { it.url }.distinct()
-            val answers = coroutineScope { wanted.map { url -> async { url to repos.add(url) } }.awaitAll() }
+            val answers =
+                coroutineScope { wanted.map { url -> async { url to repos.add(url, evenOff = true) } }.awaitAll() }
             val added = answers.filter { (_, problem) -> problem == null }.map { (url, _) -> url }
             val had = answers.count { (_, problem) -> problem is RepoProblem.AlreadyAdded }
             ImportState.Done(thing, added.size + had, wanted.size) { added.forEach { repos.remove(it) } }

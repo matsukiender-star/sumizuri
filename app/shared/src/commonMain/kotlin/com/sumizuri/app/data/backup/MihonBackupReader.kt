@@ -92,6 +92,7 @@ private fun titleOf(
         sourceUrl = null,
         // A manga and a video can share the name of the source and the address, such as two folders on the device, so videos get an id of their own.
         sourceId = if (kind == Kind.Anime) ImportedSources.idOf("Aniyomi", sourceName) else null,
+        originId = entry.number(TitleSource)?.takeIf { kind != Kind.Anime }?.toString(),
         shelves = entry.numbers(TitleCategories).mapNotNull { shelves[it] },
         chapters = chaptersOf(entry, kind, history),
         addedAt = entry.number(TitleAdded)?.takeIf { it > 0 },

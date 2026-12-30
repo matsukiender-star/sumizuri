@@ -9,7 +9,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.model.Repo
-import com.sumizuri.app.data.sources.RepoMigration
 import com.sumizuri.app.data.sources.SourceUpdate
 import com.sumizuri.app.feature.browse.manage.SourceCalls
 import com.sumizuri.app.feature.browse.manage.SourceCare
@@ -57,14 +56,7 @@ fun ReposRoute(
     onOpenMissing: () -> Unit,
 ) {
     val container = LocalAppContainer.current
-    val viewModel = viewModel {
-        ExtensionsViewModel(
-            container.repos,
-            container.updates,
-            SourceFileImporter(container.manager, container.sources),
-            RepoMigration(container.manager.repos, container.sources, container.database),
-        )
-    }
+    val viewModel = viewModel { extensionsModel(container) }
     val care = viewModel { SourceCare(container.sources, container.manager, container.session, container.library) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val removing by care.removing.collectAsStateWithLifecycle()

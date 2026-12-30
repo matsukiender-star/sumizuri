@@ -7,6 +7,7 @@ import com.sumizuri.app.shared.resources.cond_chapters
 import com.sumizuri.app.shared.resources.cond_favorite
 import com.sumizuri.app.shared.resources.cond_genre
 import com.sumizuri.app.shared.resources.cond_kind
+import com.sumizuri.app.shared.resources.cond_language
 import com.sumizuri.app.shared.resources.cond_last_read
 import com.sumizuri.app.shared.resources.cond_op_contains
 import com.sumizuri.app.shared.resources.cond_op_greater
@@ -16,9 +17,11 @@ import com.sumizuri.app.shared.resources.cond_op_less
 import com.sumizuri.app.shared.resources.cond_op_not_contains
 import com.sumizuri.app.shared.resources.cond_progress
 import com.sumizuri.app.shared.resources.cond_rating
+import com.sumizuri.app.shared.resources.cond_saved
 import com.sumizuri.app.shared.resources.cond_source
 import com.sumizuri.app.shared.resources.cond_status
 import com.sumizuri.app.shared.resources.cond_title
+import com.sumizuri.app.shared.resources.cond_tracked
 import com.sumizuri.app.shared.resources.cond_unread
 import com.sumizuri.app.shared.resources.cond_updated
 import org.jetbrains.compose.resources.StringResource
@@ -41,6 +44,11 @@ enum class ConditionField(val label: StringResource, val value: ValueKind, val o
     Author(Res.string.cond_author, ValueKind.Text, ConditionOp.Wording),
     Genre(Res.string.cond_genre, ValueKind.Text, ConditionOp.Wording),
     Title(Res.string.cond_title, ValueKind.Text, ConditionOp.Wording),
+    Language(Res.string.cond_language, ValueKind.Text, ConditionOp.Wording),
+
+    // Whether something of the title is saved on the device, and whether a tracker follows it.
+    Saved(Res.string.cond_saved, ValueKind.Flag, listOf(ConditionOp.Is)),
+    Tracked(Res.string.cond_tracked, ValueKind.Flag, listOf(ConditionOp.Is)),
 }
 
 enum class ValueKind { Choice, Number, Text, Flag }

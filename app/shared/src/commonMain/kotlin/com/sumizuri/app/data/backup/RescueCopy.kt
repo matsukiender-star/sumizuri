@@ -84,8 +84,18 @@ fun copyLibrary(app: Path, name: String, library: Path? = null, replace: Boolean
                     fs.metadataOrNull(it)?.isRegularFile == true
             }.forEach { fs.copy(it, making / it.name) }
     }
-    if (replace) fs.deleteRecursively(target)
-    fs.atomicMove(making, target)
+    val older = folder / "$name.old"
+    if (replace && fs.exists(target)) {
+        fs.deleteRecursively(older)
+        fs.atomicMove(target, older)
+    }
+    try {
+        fs.atomicMove(making, target)
+    } catch (error: Exception) {
+        quietly { if (fs.exists(older)) fs.atomicMove(older, target) }
+        throw error
+    }
+    quietly { fs.deleteRecursively(older) }
     AppLog.info("backup", "the library was copied as it is to $target")
     return target
 }

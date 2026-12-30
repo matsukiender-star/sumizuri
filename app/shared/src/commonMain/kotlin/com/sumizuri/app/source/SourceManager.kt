@@ -1,26 +1,34 @@
 package com.sumizuri.app.source
 
+import com.notakari.hashiri.jar.JarBody
+import com.notakari.hashiri.jar.JarOptions
+import com.notakari.hashiri.runtime.SourceRuntime
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.local.LocalSources
 import com.sumizuri.app.source.browser.BrowserBroker
 import com.sumizuri.app.source.browser.ChallengeSolver
 import com.sumizuri.app.source.browser.isLowRamDevice
 import com.sumizuri.app.source.browser.page.RenderPageFactory
-import com.sumizuri.app.source.engine.EngineScripts
 import com.sumizuri.app.source.engine.ExtensionSource
 import com.sumizuri.app.source.engine.open
-import com.sumizuri.app.source.host.StandardHost
+import com.sumizuri.app.source.host.SourceHost
 import com.sumizuri.app.source.host.net.HttpHost
 import com.sumizuri.app.source.host.net.ImageHost
+import com.sumizuri.app.source.host.net.siteEngine
 import com.sumizuri.app.source.host.store.CookieStore
 import com.sumizuri.app.source.host.store.HomeNetwork
 import com.sumizuri.app.source.host.store.StorageHost
 import com.sumizuri.app.source.host.store.StoredBrowserFirstFlag
 import com.sumizuri.app.source.host.store.ValueStore
+import com.sumizuri.app.source.jar.JarFiles
+import com.sumizuri.app.source.jar.JarNotes
+import com.sumizuri.app.source.jar.LazyPage
+import com.sumizuri.app.source.jar.jarFolder
+import com.sumizuri.app.source.jar.jarPictures
+import com.sumizuri.app.source.jar.jarsRun
 import com.sumizuri.app.source.repo.EngineKind
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.source.repo.RepoClient
-import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -31,7 +39,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
-import okio.Path
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -49,6 +56,12 @@ class SourceManager(
     private val cookies: CookieStore,
     // Opens a site in a window a person can see.
     private val opener: ChallengeSolver = ChallengeSolver {},
+    // The files of the extensions in JARs.
+    private val jars: JarFiles = JarFiles(jarFolder("")),
+    // Finds an installed source by its id, for a page that names its source.
+    private val find: suspend (String) -> InstalledSource? = { null },
+    // Whether extensions in JARs may run.
+    private val jarsOn: suspend () -> Boolean,
 ) {
     private class Running(val installed: InstalledSource, val source: ExtensionSource) {
         // Whether this is the source as it is installed now. The same version can come with other code, such as from another repo.
@@ -80,28 +93,56 @@ class SourceManager(
     var runningIds: List<String> = emptyList()
         private set
 
+    // The running sources, copied after every change too, so a page of one never waits while another starts.
+    @Volatile
+    private var live: Map<String, ExtensionSource> = emptyMap()
+
+    private fun tellRunning() {
+        runningIds = running.keys.toList()
+        live = running.mapValues { it.value.source }
+    }
+
     // One network engine for every source, made the first time a source starts. Each source still has its own client with its own cookies, but they share the connections and the threads of this one, where each used to start a pool of its own. Made once even when pictures and sources ask for it at the same moment.
-    private val sharedEngine = lazy { HttpClient().engine }
+    private val sharedEngine = lazy { siteEngine() }
 
     private fun engine(): HttpClientEngine = sharedEngine.value
 
-    private var scripts: EngineScripts? = null
-
     // The repo reads go through their own client, which never needs the hidden browser.
-    val repos = RepoClient(HttpHost(engine = engine()))
+    val repos = RepoClient(HttpHost(engine = engine()), jars, jarsOn)
 
     // Pictures of sites that put a bot check in front of them are loaded through the hidden browser.
-    val images = ImageHost(broker, values, cookies, engine = ::engine)
+    val images = ImageHost(broker, values, cookies, engine = ::engine, pages = ::pageOf)
 
     // Whether the person let a source reach the home network, where a media server may be.
     suspend fun mayReachHome(sourceId: String): Boolean = HomeNetwork.allowed(sourceId, values)
 
+    // One page of a chapter from the source that has it, which is started first when it does not run.
+    private suspend fun pageOf(page: LazyPage): ByteArray {
+        val source = live[page.sourceId] ?: run {
+            val installed =
+                find(page.sourceId) ?: throw IllegalStateException("The source of this page is not installed")
+            when (val opened = open(installed)) {
+                is SourceResult.Ok -> opened.value as? ExtensionSource
+                is SourceResult.Err -> throw IllegalStateException(opened.error.message)
+            }
+        }
+        return checkNotNull(source) { "This source has no pages of its own" }.picture(page)
+    }
+
+    // The file of an extension, ready to start. It is fetched again when it is not on this device, such as after a restore.
+    private suspend fun jarOf(installed: InstalledSource): JarBody? {
+        if (installed.engineKind != EngineKind.Jar) return null
+        check(jarsRun) { "This device is too old for extensions in JARs. They need Android 8 or newer." }
+        val notes = checkNotNull(JarNotes.of(installed.extra)) { "It is not known where the file of this extension is" }
+        val file = repos.jars.get(installed.name, installed.code, notes)
+        return JarBody(file, setOf(notes.signer), JarOptions(jarPictures, jars))
+    }
+
     // Gets the engine ready before the first source is opened, so that one does not wait for it. No site is asked for anything.
-    suspend fun prepare() = lock.withLock {
-        if (scripts != null) return@withLock
+    suspend fun prepare() {
         val began = TimeSource.Monotonic.markNow()
         try {
-            scripts = EngineScripts.load()
+            SourceRuntime.prepare()
             AppLog.info("sources", "the engine was ready in ${began.elapsedNow().inWholeMilliseconds} ms")
         } catch (error: CancellationException) {
             throw error
@@ -118,41 +159,29 @@ class SourceManager(
         ) {
             return@withLock SourceResult.Ok(LocalSources.open(installed.id))
         }
+        if (installed.engineKind == EngineKind.Jar && !jarsOn()) {
+            return@withLock SourceResult.Err(SourceError.JarsOff())
+        }
         val current = running[installed.id]
         if (current != null && current.runs(installed)) return@withLock SourceResult.Ok(current.source)
         current?.source?.close()
         running.remove(installed.id)
-        runningIds = running.keys.toList()
+        tellRunning()
         val began = TimeSource.Monotonic.markNow()
         try {
-            val engine = scripts ?: EngineScripts.load().also { scripts = it }
-            val browserFirst = StoredBrowserFirstFlag(installed.id, values)
-            val http = HttpHost(
-                engine = engine(),
-                browser = broker,
-                browserFirst = browserFirst,
-                label = installed.id,
-                cookieStore = cookies,
-                cookieScope = installed.id,
-                allowedHosts = installed.allowedHosts(),
-                kind = installed.kind,
-                sourceId = installed.id,
-                homeNetwork = { HomeNetwork.allowed(installed.id, values) },
-            )
-            val storage = StorageHost(installed.id, values, installed.secureSettingKeys())
-            storage.sealOld()
-            val host =
-                StandardHost(
-                    http = http,
-                    storage = storage,
-                    browser = broker,
-                    label = installed.id,
-                    solver = solver,
-                    browserFirst = browserFirst,
-                )
-            val source = inTime { ExtensionSource.open(runnable(installed), engine, host).also { it.fillHeaders() } }
+            val host = hostOf(installed, installed.id)
+            host.storage.sealOld()
+            val source =
+                inTime {
+                    ExtensionSource
+                        .open(
+                            runnable(installed),
+                            host,
+                            jar = jarOf(installed),
+                        ).also { it.fillHeaders() }
+                }
             running[installed.id] = Running(installed, source)
-            runningIds = running.keys.toList()
+            tellRunning()
             AppLog.info(
                 "sources",
                 "started ${installed.id} version ${installed.version} in ${began.elapsedNow().inWholeMilliseconds} ms",
@@ -182,23 +211,7 @@ class SourceManager(
 
     // Starts a draft of a source for the editor to try, apart from the sources the app uses, so a test never replaces one of them. The script knows it is tested and tells what it finds, which the log keeps under the label. It shares the cookies and the saved values of the source it is a draft of. The caller closes it.
     suspend fun openTest(draft: InstalledSource, label: String): SourceResult<Source> = try {
-        val engine = lock.withLock { scripts ?: EngineScripts.load().also { scripts = it } }
-        val browserFirst = StoredBrowserFirstFlag(draft.id, values)
-        val http = HttpHost(
-            engine = engine(),
-            browser = broker,
-            browserFirst = browserFirst,
-            label = label,
-            cookieStore = cookies,
-            cookieScope = draft.id,
-            allowedHosts = draft.allowedHosts(),
-            kind = draft.kind,
-            sourceId = draft.id,
-            homeNetwork = { HomeNetwork.allowed(draft.id, values) },
-        )
-        val storage = StorageHost(draft.id, values, draft.secureSettingKeys())
-        val host = StandardHost(http, storage, broker, label, solver, browserFirst)
-        val source = ExtensionSource.open(runnable(draft), engine, host, callTimeoutMs = TestTimeoutMs)
+        val source = ExtensionSource.open(runnable(draft), hostOf(draft, label), callTimeoutMs = TestTimeoutMs)
         SourceResult.Ok(source)
     } catch (error: CancellationException) {
         throw error
@@ -206,6 +219,24 @@ class SourceManager(
         AppLog.warn(label, "the draft could not be started, ${error.message}")
         SourceResult.Err(SourceError.Script(error.message ?: "The source could not be started"))
     }
+
+    // What the engine gets for one source, with its own cookies, saved values and hosts.
+    private fun hostOf(installed: InstalledSource, label: String) = SourceHost(
+        http = HttpHost(
+            engine = engine(),
+            cookieStore = cookies,
+            cookieScope = installed.id,
+            allowedHosts = installed.allowedHosts(),
+            kind = installed.kind,
+            sourceId = installed.id,
+            homeNetwork = { HomeNetwork.allowed(installed.id, values) },
+        ),
+        storage = StorageHost(installed.id, values, installed.secureSettingKeys()),
+        broker = broker,
+        label = label,
+        solver = solver,
+        browserFirst = StoredBrowserFirstFlag(installed.id, values),
+    )
 
     // A source written for the old engine no longer runs. It has to be installed again from a repo of the current format.
     private fun runnable(installed: InstalledSource): InstalledSource {
@@ -221,7 +252,18 @@ class SourceManager(
 
     suspend fun close(id: String) = lock.withLock {
         running.remove(id)?.source?.close()
-        runningIds = running.keys.toList()
+        tellRunning()
+    }
+
+    // Closes every extension in a JAR, for when they may not run any more.
+    suspend fun closeJars() = lock.withLock {
+        val jars = running.filterValues { it.installed.engineKind == EngineKind.Jar }
+        if (jars.isEmpty()) return@withLock
+        jars.forEach { (id, now) ->
+            now.source.close()
+            running.remove(id)
+        }
+        tellRunning()
     }
 
     // How many hidden browser pages are open now.
@@ -232,7 +274,7 @@ class SourceManager(
         lock.withLock {
             running.values.forEach { it.source.close() }
             running.clear()
-            runningIds = emptyList()
+            tellRunning()
         }
         broker.close()
         if (sharedEngine.isInitialized()) sharedEngine.value.close()

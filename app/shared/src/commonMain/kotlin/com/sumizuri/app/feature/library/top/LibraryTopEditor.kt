@@ -1,7 +1,5 @@
 package com.sumizuri.app.feature.library.top
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -113,16 +111,7 @@ private fun PartCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(
-                Modifier
-                    .size(
-                        40.dp,
-                    ).background(
-                        colors.surfaceContainerHighest,
-                        MaterialTheme.shapes.small,
-                    ).border(1.dp, colors.outlineVariant, MaterialTheme.shapes.small),
-                contentAlignment = Alignment.Center,
-            ) { Icon(iconOf(section), null, Modifier.size(19.dp), tint = colors.onSurfaceVariant) }
+            Icon(iconOf(section), null, Modifier.size(22.dp), tint = colors.onSurfaceVariant)
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(section.label),

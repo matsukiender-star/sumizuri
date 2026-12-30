@@ -59,6 +59,13 @@ interface CategoryDao {
     @Query("UPDATE category SET conditions = :conditions, matchAll = :matchAll WHERE id = :id")
     suspend fun setConditions(id: Long, conditions: String, matchAll: Boolean)
 
+    // The rules of a shelf. One that is never checked is marked as left out too, as older versions and backups know it.
+    @Query("UPDATE category SET rules = :rules, excludeFromUpdate = :exclude WHERE id = :id")
+    suspend fun setRules(id: Long, rules: String, exclude: Boolean)
+
+    @Query("UPDATE category SET icon = :icon, hidden = :hidden, most = :most WHERE id = :id")
+    suspend fun setLook(id: Long, icon: String, hidden: Boolean, most: Int)
+
     @Query("DELETE FROM category WHERE id = :id")
     suspend fun delete(id: Long)
 
@@ -73,10 +80,4 @@ interface CategoryDao {
 
     @Query("DELETE FROM title_category WHERE titleId IN (:titleIds) AND categoryId IN (:categoryIds)")
     suspend fun removeFrom(titleIds: List<Long>, categoryIds: List<Long>)
-
-    // The titles that sit on a shelf which is left out of the check for new chapters.
-    @Query(
-        "SELECT DISTINCT tc.titleId FROM title_category tc JOIN category c ON c.id = tc.categoryId WHERE c.excludeFromUpdate = 1",
-    )
-    suspend fun excludedTitles(): List<Long>
 }

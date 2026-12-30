@@ -44,11 +44,10 @@ import com.sumizuri.app.shared.resources.browse_turn_on
 import com.sumizuri.app.shared.resources.local_on_device
 import com.sumizuri.app.shared.resources.more
 import com.sumizuri.app.source.repo.InstalledSource
+import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.card.softPress
 import com.sumizuri.app.ui.kit.cover.SourceRing
 import com.sumizuri.app.ui.kit.cover.shownName
-import com.sumizuri.app.ui.kit.glass.glassOn
-import com.sumizuri.app.ui.kit.glass.glassPane
 import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.motion.entrance
 
@@ -59,14 +58,10 @@ private val TileGap = 10.dp
 // A soft panel that holds one part of the page, such as a repo: its heading on top and its tiles under it.
 @Composable
 internal fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.extraLarge
     Column(
         modifier
             .fillMaxWidth()
-            .background(scheme.surfaceContainerLow.copy(alpha = if (glassOn) 0.3f else 0.55f), shape)
-            .glassPane(shape)
-            .border(1.dp, scheme.outlineVariant.copy(alpha = 0.25f), shape)
+            .softCard()
             .padding(start = 16.dp, end = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content,

@@ -3,7 +3,7 @@ description: Java, Gradle with its memory, and Rust when a job needs it. Every b
 
 inputs:
   gradle-cache:
-    description: Whether Gradle keeps its files in the cache of GitHub. A Mac of GitHub starts empty and its cache would only fill the storage of Actions, so the Mac jobs turn it off.
+    description: true to read and fill the cache of GitHub, read to only read it, or false for none. The checks on main fill it, and the releases and nightlies only read what they left, as each build of its own kind would push the others out of the 10 GB GitHub keeps. A Mac starts empty, so the Mac jobs turn it off.
     default: "true"
   memory:
     description: The Gradle settings for memory and parallel work. They go in the Gradle settings of the runner, which win over the ones of the project and are thrown away after the run.
@@ -24,7 +24,8 @@ runs:
         java-version: 21
     - uses: gradle/actions/setup-gradle@v5
       with:
-        cache-disabled: ${{ inputs.gradle-cache != 'true' }}
+        cache-disabled: ${{ inputs.gradle-cache == 'false' }}
+        cache-read-only: ${{ inputs.gradle-cache == 'read' || (github.event.repository != null && github.ref_name != github.event.repository.default_branch) }}
     - name: Give Gradle its memory
       shell: bash
       env:

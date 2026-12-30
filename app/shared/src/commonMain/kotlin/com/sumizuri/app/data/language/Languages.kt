@@ -163,6 +163,8 @@ object Languages {
     @Volatile
     private var shown: String? = null
 
+    // The language of the device is asked for once at a time outside of any screen, where the newer way to read it does not reach.
+    @Suppress("DEPRECATION")
     private suspend fun reload(code: String? = shown) = lock.withLock {
         shown = code
         val book = mutable.value

@@ -200,7 +200,7 @@ private fun Preview(state: LayoutsState, chosen: ProfilePreset, top: ProfileTop)
                     .heightIn(
                         min = 200.dp,
                     ).clip(MaterialTheme.shapes.large)
-                    .softCard(shape = MaterialTheme.shapes.large)
+                    .softCard()
                     .padding(14.dp),
             ) {
                 val active = state.active

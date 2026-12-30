@@ -45,7 +45,13 @@ object HomeNetwork {
 }
 
 // Headers for pictures that a source fills from its settings, such as an API key, and the hosts they may be sent to.
-class SettingHeaders(val hosts: Set<String>, val headers: Map<String, String>)
+class SettingHeaders(val hosts: Set<String>, val headers: Map<String, String>, private val secure: Set<String>) {
+    // Whether they may go to an address: one on a server named in the settings, and never over plain http to one that was named with https.
+    fun mayGoTo(url: String): Boolean {
+        val host = hostOf(url)
+        return host in hosts && (host !in secure || url.trim().startsWith("https://", ignoreCase = true))
+    }
+}
 
 // The picture headers of each source filled from its settings. They only go to a server named in the settings of that source, never to another site.
 object FilledHeaders {
@@ -56,12 +62,12 @@ object FilledHeaders {
 
     // Fills the headers of one source from its settings, or forgets them when nothing is left to send.
     fun update(scope: String, templates: Map<String, String>, settings: Map<String, String>) {
-        val hosts = settings.values
+        val (plain, sealed) = settings.values
             .map { it.trim() }
             .filter { it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true) }
-            .map { hostOf(it).lowercase() }
-            .filter { it.isNotEmpty() }
-            .toSet()
+            .partition { it.startsWith("http://", ignoreCase = true) }
+        val hosts = (plain + sealed).map(::hostOf).filter { it.isNotEmpty() }.toSet()
+        val secure = hosts - plain.map(::hostOf).toSet()
         val headers = templates
             .mapNotNull { (name, template) ->
                 var missing = false
@@ -71,7 +77,13 @@ object FilledHeaders {
                 if (missing) null else name to value
             }.toMap()
         state.update { now ->
-            if (hosts.isEmpty() || headers.isEmpty()) now - scope else now + (scope to SettingHeaders(hosts, headers))
+            if (hosts.isEmpty() ||
+                headers.isEmpty()
+            ) {
+                now - scope
+            } else {
+                now + (scope to SettingHeaders(hosts, headers, secure))
+            }
         }
     }
 
@@ -81,6 +93,6 @@ object FilledHeaders {
     fun forUrl(scope: String?, url: String?): Map<String, String> {
         if (scope.isNullOrEmpty() || url.isNullOrEmpty()) return emptyMap()
         val filled = state.value[scope] ?: return emptyMap()
-        return if (hostOf(url).lowercase() in filled.hosts) filled.headers else emptyMap()
+        return if (filled.mayGoTo(url)) filled.headers else emptyMap()
     }
 }

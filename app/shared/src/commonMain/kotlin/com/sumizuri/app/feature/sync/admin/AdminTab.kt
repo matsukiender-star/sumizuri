@@ -18,6 +18,7 @@ import com.sumizuri.app.feature.sync.account.rememberSyncHome
 import com.sumizuri.app.feature.sync.account.signedAccount
 import com.sumizuri.app.feature.sync.home.SyncHome
 import com.sumizuri.app.feature.sync.home.SyncHomeModel
+import com.sumizuri.app.feature.sync.signin.signupWord
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.sync_admin_manage
 import com.sumizuri.app.shared.resources.sync_admin_open_invites
@@ -35,9 +36,6 @@ import com.sumizuri.app.shared.resources.sync_log
 import com.sumizuri.app.shared.resources.sync_log_hint
 import com.sumizuri.app.shared.resources.sync_people_section
 import com.sumizuri.app.shared.resources.sync_server_settings
-import com.sumizuri.app.shared.resources.sync_signup_closed
-import com.sumizuri.app.shared.resources.sync_signup_invite
-import com.sumizuri.app.shared.resources.sync_signup_open
 import com.sumizuri.app.ui.kit.setting.SettingIcon
 import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsSection
@@ -47,7 +45,6 @@ import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.text.agoText
 import com.sumizuri.app.ui.text.byteSizeText
 import com.sumizuri.sync.core.Role
-import com.sumizuri.sync.core.SignupMode
 
 // The Admin tab: the server at a glance, then rows that open the pages where the people and the invite codes are managed.
 @Composable
@@ -88,7 +85,7 @@ internal fun AdminTab(home: SyncHome, onOpen: (SettingsTarget) -> Unit) {
                     pluralStringResource(Res.plurals.sync_devices_count, overview.devices, overview.devices),
                     subtitle = stringResource(
                         Res.string.sync_admin_signup,
-                        stringResource(signupLabel(overview.signupMode)),
+                        stringResource(signupWord(overview.signupMode)),
                     ),
                     leading = {
                         SettingIcon(Icons.Outlined.Devices)
@@ -135,7 +132,7 @@ internal fun AdminTab(home: SyncHome, onOpen: (SettingsTarget) -> Unit) {
                 stringResource(Res.string.sync_server_settings),
                 overview
                     ?.let {
-                        stringResource(Res.string.sync_admin_signup, stringResource(signupLabel(it.signupMode)))
+                        stringResource(Res.string.sync_admin_signup, stringResource(signupWord(it.signupMode)))
                     }.orEmpty(),
                 { onOpen(SettingsTarget.SyncAdminSettings) },
             )
@@ -166,10 +163,4 @@ internal fun AdminOnly(content: @Composable (SyncHomeModel, SyncHome) -> Unit) {
     val model = rememberSyncHome(signed)
     val home by model.home.collectAsStateWithLifecycle()
     content(model, home)
-}
-
-private fun signupLabel(mode: SignupMode) = when (mode) {
-    SignupMode.Open -> Res.string.sync_signup_open
-    SignupMode.Invite -> Res.string.sync_signup_invite
-    SignupMode.Closed -> Res.string.sync_signup_closed
 }

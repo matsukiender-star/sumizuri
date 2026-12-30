@@ -21,6 +21,8 @@ enum class SettingsTarget {
     LibraryDisplay,
     Shelves,
     LibraryUpdates,
+    LastCheck,
+    OwnRules,
     MissingSources,
     Migration,
     Downloads,

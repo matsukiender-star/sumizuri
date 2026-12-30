@@ -81,7 +81,7 @@ internal fun TvPlayerScreen(session: PlayerSession, engine: PlayerEngine, onClos
     val hold = remember { HoldCount() }
     val failed = state.phase == PlayerPhase.Failed
     val video = state.current
-    val marker = video?.let { PlayerMarkers.active(player.positionMs, it.intro, it.outro, player.durationMs) }
+    val marker = PlayerMarkers.active(player.positionMs, state.intro, state.outro, player.durationMs)
     PlayerSystemUi(keepOn = player.playing)
     LaunchedEffect(Unit) { quietly { root.requestFocus() } }
 
@@ -203,7 +203,7 @@ internal fun TvPlayerScreen(session: PlayerSession, engine: PlayerEngine, onClos
         if (prefs.ambient && aspect == AspectMode.Fit) AmbientGlow(ambient, Modifier.fillMaxSize())
         PlayerSurface(engine, aspect, Modifier.fillMaxSize())
         if (failed) {
-            PlayerFailureView(state, session::solve, session::tryAnotherVideo, session::retry, onClose)
+            PlayerFailureView(state, session, onClose)
             return@Box
         }
         PlayerLoading(state, player, controls = controls != TvControls.Hidden, Modifier.align(Alignment.Center))

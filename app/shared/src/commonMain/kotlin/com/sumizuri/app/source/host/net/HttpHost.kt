@@ -1,103 +1,72 @@
 package com.sumizuri.app.source.host.net
 
-import com.sumizuri.app.data.net.RefusePlainHttp
-import io.ktor.client.plugins.HttpTimeoutConfig
-import io.ktor.client.plugins.timeout
-import io.ktor.client.request.prepareGet
-import io.ktor.client.statement.bodyAsChannel
-import io.ktor.http.isSuccess
-import io.ktor.utils.io.readAvailable
-import okio.FileSystem
-import okio.Path
-import okio.buffer
-import okio.use
-import com.sumizuri.app.core.log.AppLog
-import com.sumizuri.app.core.log.briefTrace
-import com.sumizuri.app.core.log.withoutQuery
+import com.notakari.hashiri.net.HttpRequest
+import com.notakari.hashiri.net.RawResponse
+import com.notakari.hashiri.net.Transport
 import com.sumizuri.app.core.perf.Perf
 import com.sumizuri.app.data.model.Kind
+import com.sumizuri.app.data.net.RefusePlainHttp
 import com.sumizuri.app.data.net.SiteKinds
-import com.sumizuri.app.data.text.nowMillis
-import com.sumizuri.app.source.browser.BrowserBroker
-import com.sumizuri.app.source.browser.ChallengeStillShowing
-import com.sumizuri.app.source.browser.request.BrowserFetchRequest
+import com.sumizuri.app.data.net.hostOf
 import com.sumizuri.app.source.host.BridgeException
-import com.sumizuri.app.source.host.ChallengeException
-import com.sumizuri.app.source.host.bool
-import com.sumizuri.app.source.host.int
-import com.sumizuri.app.source.host.store.BrowserFirstFlag
 import com.sumizuri.app.source.host.store.CookieStore
-import com.sumizuri.app.source.host.store.InMemoryBrowserFirstFlag
-import com.sumizuri.app.source.host.string
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.cookies.AcceptAllCookiesStorage
 import io.ktor.client.plugins.cookies.CookiesStorage
 import io.ktor.client.plugins.cookies.HttpCookies
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.header
+import io.ktor.client.request.prepareGet
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
-import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsBytes
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.HttpHeaders
-import io.ktor.http.contentLength
 import io.ktor.http.HttpMethod
-import kotlinx.coroutines.delay
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
-import kotlin.concurrent.Volatile
-import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.TimeSource
-import com.sumizuri.app.data.net.hostOf
+import io.ktor.http.contentLength
+import io.ktor.http.isSuccess
+import io.ktor.utils.io.readAvailable
+import kotlinx.coroutines.CancellationException
+import okio.FileSystem
+import okio.Path
+import okio.buffer
+import okio.use
 
-// How long the requests of a source skip a hidden browser that failed on its own.
-private const val BrowserPauseMs = 60_000L
-
-// Makes the requests an extension asks for, and follows redirects itself so every hop is checked.
-@OptIn(ExperimentalEncodingApi::class)
+// The network of one source for the shared engine, one request and one answer at a time. The engine follows the redirects, so every address on the way is checked here.
 class HttpHost(
     engine: HttpClientEngine? = null,
-    private val defaultUserAgent: String? = null,
     private val resolver: HostResolver = SystemResolver,
     private val timeoutMs: Long = 30_000,
     // For a developer's own test setup, and an extension cannot set it.
     private val allowPrivateAddresses: Boolean = false,
-    // The hidden browser for sites that put a bot check in the way. Without one a bot check is only reported.
-    private val browser: BrowserBroker? = null,
-    private val browserFirst: BrowserFirstFlag = InMemoryBrowserFirstFlag(),
-    // The name the source goes by in the log.
-    private val label: String = "http",
     // Where cookies are kept between runs, under the scope. Without a store they last until the app closes.
     cookieStore: CookieStore? = null,
-    cookieScope: String = label,
+    cookieScope: String = "http",
     // The hosts the source may reach, each one a name or a name with a star in front for the hosts under it. Without a list every public host is fine.
-    private val allowedHosts: List<String>? = null,
+    allowedHosts: List<String>? = null,
     // The kind of titles the source has.
     private val kind: Kind? = null,
     // The source the requests are for, for the routes set for single sources.
     private val sourceId: String? = null,
     // Whether the person let this source reach addresses on the home network, asked at each request so a change applies at once.
-    private val homeNetwork: (suspend () -> Boolean)? = null,
-) {
-    val cookies: CookiesStorage =
+    homeNetwork: (suspend () -> Boolean)? = null,
+) : Transport {
+    private val cookies: CookiesStorage =
         if (cookieStore == null) AcceptAllCookiesStorage() else PersistentCookiesStorage(cookieScope, cookieStore)
 
     private val client: HttpClient = createClient(engine)
 
     private val addresses = AddressCheck(allowedHosts, resolver, allowPrivateAddresses, homeNetwork)
-    private val recent = RecentAnswers()
 
     private fun createClient(engine: HttpClientEngine?): HttpClient {
         val configure: HttpClientConfig<*>.() -> Unit = {
             followRedirects = false
             expectSuccess = false
+            install(QueuesBySite)
             install(HttpCookies) { storage = cookies }
             // Suki: plain http is refused unless it is for the Live tab.
             install(RefusePlainHttp)
@@ -110,239 +79,46 @@ class HttpHost(
         return if (engine == null) HttpClient(configure) else HttpClient(engine, configure)
     }
 
-    // When the hidden browser last failed on its own, as epoch milliseconds, or 0 when it has not.
-    @Volatile
-    private var browserFailedAt = 0L
-
-    private fun browserRecentlyFailed(): Boolean =
-        browserFailedAt != 0L && nowMillis() - browserFailedAt < BrowserPauseMs
-
-    // Requests for the same page at the same time share one answer.
-    private val same = SameRequests()
-
     // Each request is counted while it runs, for the performance overlay.
-    suspend fun fetch(arguments: JsonObject): JsonElement {
+    override suspend fun send(request: HttpRequest): RawResponse {
+        val url = checked(request.url)
         Perf.requestStarted()
         try {
-            recent.get(arguments)?.let { return it }
-            return same.run(arguments) { fetchNow(arguments) }.also { recent.put(arguments, it) }
+            // The router learns the kind of each site this source asks, so it can give the site the way of that kind.
+            kind?.let { SiteKinds.mark(url, it, sourceId) }
+            val response = client.request(url) {
+                method = HttpMethod.parse(request.method)
+                request.headers.forEach { (name, value) -> header(name, value) }
+                val bytes = request.bytes
+                val body = request.body
+                if (bytes != null) setBody(bytes) else if (body != null) setBody(body)
+            }
+            val headers = response.headers.names().associate { name ->
+                name.lowercase() to response.headers.getAll(name).orEmpty().joinToString(", ")
+            }
+            return RawResponse(response.status.value, headers, response.bodyAsBytes())
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            throw BridgeException("Could not reach ${hostOf(url)}: ${error.message ?: error::class.simpleName}")
         } finally {
             Perf.requestEnded()
         }
     }
 
-    private suspend fun fetchNow(arguments: JsonObject): JsonElement {
-        val url = arguments.string("url") ?: throw BridgeException("fetch needs a url")
-        val options = arguments["options"] as? JsonObject ?: JsonObject(emptyMap())
-        val method = options.string("method")?.uppercase() ?: "GET"
-        val binary = options.bool("binary") ?: false
-        val headers = (options["headers"] as? JsonObject)
-            ?.mapNotNull { (name, value) ->
-                (value as? JsonPrimitive)?.content?.let { name to it }
-            }.orEmpty()
-        val body = options.string("body")
-        val request = Request(url, method, headers, body, binary, options.string("browserPage"))
-        AppLog.debug(label, "$method ${url.withoutQuery()}${if (binary) " binary" else ""}")
-
-        val broker = browser ?: return fetchPlain(request)
-        if (browserFirst.isSet() && !browserRecentlyFailed()) {
-            AppLog.debug(label, "this source goes through the hidden browser first")
-            return try {
-                fetchViaBrowser(broker, request).also { browserFailedAt = 0L }
-            } catch (error: ChallengeStillShowing) {
-                AppLog.warn(
-                    label,
-                    "the hidden browser could not get past the bot check at ${request.url.withoutQuery()}",
-                )
-                throw ChallengeException(request.url.trim(), "the hidden browser could not get past it")
-            } catch (error: ChallengeException) {
-                throw error
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                // The browser itself failed, not the check: the plain request may still get through. The next requests skip the browser for a while, so each one does not open a hidden page that is bound to fail too.
-                browserFailedAt = nowMillis()
-                AppLog.warn(
-                    label,
-                    "the hidden browser failed, trying a plain request, and the next requests skip it for a minute: ${error.briefTrace()}",
-                )
-                fetchPlain(request)
-            }
-        }
-        return try {
-            fetchPlain(request)
-        } catch (plain: ChallengeException) {
-            AppLog.info(
-                label,
-                "bot check on ${request.url.withoutQuery()}, ${plain.message}, trying the hidden browser",
-            )
-            val started = TimeSource.Monotonic.markNow()
-            // The hidden browser passes most checks by itself, and a person is needed only when it cannot.
-            val result = try {
-                fetchViaBrowser(broker, request)
-            } catch (error: ChallengeStillShowing) {
-                AppLog.warn(
-                    label,
-                    "the hidden browser could not get past the bot check after ${started.elapsedNow().inWholeMilliseconds} ms",
-                )
-                throw ChallengeException(plain.url, "${plain.message}; the hidden browser could not get past it")
-            } catch (error: ChallengeException) {
-                throw error
-            } catch (error: kotlinx.coroutines.CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                AppLog.error(
-                    label,
-                    "the hidden browser failed after ${started.elapsedNow().inWholeMilliseconds} ms",
-                    error,
-                )
-                throw ChallengeException(plain.url, "the hidden browser failed: ${error.message}")
-            }
-            AppLog.info(
-                label,
-                "the hidden browser got through in ${started.elapsedNow().inWholeMilliseconds} ms, it will be used first from now on",
-            )
-            browserFirst.set()
-            result
-        }
-    }
-
-    class Page(val statusCode: Int, val url: String, val body: String)
-
-    // A plain get for the app's own use, such as a repo's index, through the same address checks. No browser, no script.
-    suspend fun get(url: String): Page {
-        val answer = fetchPlain(
-            Request(url, "GET", emptyList(), null, binary = false, browserPage = null),
-        ) as JsonObject
-        return Page(
-            statusCode = answer.int("statusCode") ?: 0,
-            url = answer.string("url") ?: url,
-            body = answer.string("body").orEmpty(),
-        )
-    }
-
-    private class Request(
-        val url: String,
-        val method: String,
-        val headers: List<Pair<String, String>>,
-        val body: String?,
-        val binary: Boolean,
-        val browserPage: String?,
-    )
-
-    private suspend fun fetchViaBrowser(broker: BrowserBroker, request: Request): JsonElement {
-        val result = broker.browserFetch(
-            BrowserFetchRequest(
-                url = checked(request.url),
-                method = request.method,
-                headers = request.headers.toMap(),
-                body = request.body,
-                binary = request.binary,
-                page = request.browserPage,
-                timeout = timeoutMs.milliseconds,
-            ),
-        )
-        return result.toJson()
-    }
-
-    private suspend fun fetchPlain(request: Request): JsonElement {
-        var url = request.url
-        var method = request.method
-        var body = request.body
-        val binary = request.binary
-        val headers = request.headers
-
-        var response: HttpResponse? = null
-        var busy = 0
-        var hop = 0
-        while (true) {
-            url = checked(url)
-            response = send(url, method, headers, body)
-            val status = response.status.value
-            // A busy site is waited out and asked again a few times, as the format does.
-            val wait = busyWait(status, response.headers)
-            if (wait != null && busy < BusyRetries) {
-                busy++
-                AppLog.debug(label, "${hostOf(url)} is busy, asking again in ${wait.inWholeSeconds} s")
-                delay(wait)
-                continue
-            }
-            val location = response.headers[HttpHeaders.Location]
-            // A post answered with a 301 or 302 is handed on as it is, as the format does. Only a 303 turns it into a get.
-            val redirect = status in REDIRECTS && location != null && !(method == "POST" && (status == 301 || status == 302))
-            if (!redirect) break
-            if (hop++ == MAX_REDIRECTS) throw BridgeException("Too many redirects from ${hostOf(url)}")
-            AppLog.debug(
-                label,
-                "redirect ${response.status.value} from ${url.withoutQuery()} to ${location.withoutQuery()}",
-            )
-            url = resolveLocation(url, location)
-            if (status == 303) {
-                method = "GET"
-                body = null
-            }
-        }
-        val last = response
-        val status = last.status.value
-        val replyHeaders = buildJsonObject {
-            last.headers.names().forEach { name ->
-                put(
-                    name,
-                    last.headers
-                        .getAll(name)
-                        .orEmpty()
-                        .joinToString(", "),
-                )
-            }
-        }
-        val replyBody = if (binary) null else last.textAsFormatReads()
-        AppLog.debug(label, "answer $status from ${url.withoutQuery()}, ${replyBody?.length ?: 0} characters")
-        // A picture has no page to read, so the headers alone say that a bot check answered.
-        ChallengeCheck.throwIfChallenge(url, status, replyHeaders, replyBody ?: "")
-        return buildJsonObject {
-            put("statusCode", status)
-            put("url", url)
-            if (binary) put("bodyBase64", Base64.encode(last.bodyAsBytes())) else put("body", replyBody.orEmpty())
-            put("headers", replyHeaders)
-        }
-    }
-
-    private suspend fun send(
-        url: String,
-        method: String,
-        headers: List<Pair<String, String>>,
-        body: String?,
-    ): HttpResponse = try {
-        // The router learns the kind of each site this source asks, so it can give the site the way of that kind.
-        kind?.let { SiteKinds.mark(url, it, sourceId) }
-        client.request(url) {
-            this.method = HttpMethod.parse(method)
-            headers.forEach { (name, value) -> header(name, value) }
-            val hasAgent = headers.any { it.first.equals(HttpHeaders.UserAgent, ignoreCase = true) }
-            if (!hasAgent && defaultUserAgent != null) header(HttpHeaders.UserAgent, defaultUserAgent)
-            if (body != null) setBody(body)
-        }
-    } catch (error: Exception) {
-        if (error is kotlinx.coroutines.CancellationException) throw error
-        throw BridgeException(
-            "Could not reach ${hostOf(url)}: ${error.message ?: error::class.simpleName}",
-        )
-    }
-
     // The address, once it is known to be one this source may reach.
     internal suspend fun checked(url: String): String = addresses.check(url)
 
-    // Writes a big file a source points at, such as a book, as it arrives. It goes through the same checks, cookies, agent and way as every other call of the source, with no time limit on the whole, since a book may take minutes.
+    // Writes a big file a source points at, such as a book, as it arrives. It goes through the same checks, cookies and way as every other call of the source, with no time limit on the whole, since a book may take minutes.
     suspend fun download(url: String, headers: Map<String, String>, target: Path) {
         var address = url
+        var sent = headers
         repeat(MAX_REDIRECTS + 1) {
             address = checked(address)
             kind?.let { SiteKinds.mark(address, it, sourceId) }
             val next = client.prepareGet(address) {
                 timeout { requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS }
-                headers.forEach { (name, value) -> header(name, value) }
-                val hasAgent = headers.keys.any { it.equals(HttpHeaders.UserAgent, ignoreCase = true) }
-                if (!hasAgent && defaultUserAgent != null) header(HttpHeaders.UserAgent, defaultUserAgent)
+                sent.forEach { (name, value) -> header(name, value) }
             }.execute { response ->
                 val location = response.headers[HttpHeaders.Location]
                 if (response.status.value in REDIRECTS && location != null) return@execute resolveLocation(address, location)
@@ -366,6 +142,12 @@ class HttpHost(
                 }
                 null
             } ?: return
+            // What signs in to one site is not handed to another, nor sent in the open.
+            val wasSafe = address.startsWith("https:", ignoreCase = true)
+            val isSafe = next.startsWith("https:", ignoreCase = true)
+            if ((wasSafe && !isSafe) || hostOf(next) != hostOf(address)) {
+                sent = sent.filterKeys { it.lowercase() !in SIGN_IN_HEADERS }
+            }
             address = next
         }
         throw BridgeException("Too many redirects from ${hostOf(url)}")
@@ -375,6 +157,7 @@ class HttpHost(
 
     private companion object {
         const val MAX_REDIRECTS = 5
+        val SIGN_IN_HEADERS = setOf("authorization", "proxy-authorization", "cookie")
         val REDIRECTS = setOf(301, 302, 303, 307, 308)
     }
 }

@@ -3,11 +3,11 @@ package com.sumizuri.app.feature.language
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Rule
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Rule
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material3.Icon
@@ -182,7 +182,7 @@ fun LanguagesRoute(onBack: () -> Unit, onTranslate: () -> Unit) {
                         book.onClash,
                         { stringResource(nameOf(it)) },
                         hint = Res.string.words_on_clash_hint,
-                        icon = Icons.Outlined.Rule,
+                        icon = Icons.AutoMirrored.Outlined.Rule,
                     ) { choice -> scope.launch { Languages.setOnClash(choice) } }
                 }
             }

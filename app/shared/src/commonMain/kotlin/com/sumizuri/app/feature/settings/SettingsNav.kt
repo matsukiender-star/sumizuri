@@ -57,7 +57,7 @@ internal fun NavGroups(pages: List<SettingsPage>, selected: SettingsTarget?, arr
                 Modifier
                     .fillMaxWidth()
                     .entrance()
-                    .softCard(shape = MaterialTheme.shapes.medium)
+                    .softCard()
                     .padding(4.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {

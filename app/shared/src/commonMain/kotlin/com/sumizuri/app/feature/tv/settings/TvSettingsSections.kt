@@ -31,6 +31,7 @@ import com.sumizuri.app.feature.theme.rememberThemeModel
 import com.sumizuri.app.feature.tv.onboarding.WatchingRows
 import com.sumizuri.app.feature.tv.profile.TvPanel
 import com.sumizuri.app.feature.tv.profile.WhoAsked
+import com.sumizuri.app.feature.tv.settings.system.onOffWords
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.profile_pin
 import com.sumizuri.app.shared.resources.settings_about
@@ -48,7 +49,6 @@ import com.sumizuri.app.shared.resources.tv_dev_welcome
 import com.sumizuri.app.shared.resources.tv_dev_who
 import com.sumizuri.app.shared.resources.tv_library_phone
 import com.sumizuri.app.shared.resources.tv_off
-import com.sumizuri.app.shared.resources.tv_on
 import com.sumizuri.app.shared.resources.tv_profile_phone_value
 import com.sumizuri.app.shared.resources.tv_profile_sync
 import com.sumizuri.app.shared.resources.tv_profile_trackers_value
@@ -89,13 +89,6 @@ private fun Rows(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-@Composable
-private fun onOff(): (Boolean) -> String {
-    val on = stringResource(Res.string.tv_on)
-    val off = stringResource(Res.string.tv_off)
-    return { if (it) on else off }
-}
-
 // The theme, which opens the themes to pick from, the color mode, pure black and less motion.
 @Composable
 private fun LookRows(first: FocusRequester, onPanel: (TvPanel) -> Unit) {
@@ -105,7 +98,7 @@ private fun LookRows(first: FocusRequester, onPanel: (TvPanel) -> Unit) {
     val mode by settings.themeMode.collectAsStateWithLifecycle()
     val oled by settings.oled.collectAsStateWithLifecycle()
     val calm by settings.reduceMotion.collectAsStateWithLifecycle()
-    val onOff = onOff()
+    val onOff = onOffWords()
     TvLinkRow(stringResource(Res.string.settings_theme), theme.name, {
         onPanel(TvPanel.Look)
     }, Modifier.focusRequester(first))
@@ -126,7 +119,7 @@ private fun LibraryRows(first: FocusRequester) {
     val hours by settings.updateHours.collectAsStateWithLifecycle()
     val skipDone by settings.skipCompleted.collectAsStateWithLifecycle()
     val skipNew by settings.skipNotStarted.collectAsStateWithLifecycle()
-    val onOff = onOff()
+    val onOff = onOffWords()
     TvChoiceRow(
         stringResource(Res.string.tv_settings_check),
         UpdateIntervals,

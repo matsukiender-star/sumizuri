@@ -39,6 +39,7 @@ class AvEngine : PlayerEngine {
 
     val player = AVPlayer()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val controls = NowPlayingCenter(this, scope)
     private var speed = 1f
 
     // The line of a subtitle file that shows now, which the screen draws over the picture, and how it looks and how high it stands.
@@ -63,9 +64,12 @@ class AvEngine : PlayerEngine {
 
     init {
         wakeSound()
+        // The sound goes on when the screen is turned off. The player stops it itself when the person does not want that.
+        player.audiovisualBackgroundPlaybackPolicy = AVPlayerAudiovisualBackgroundPlaybackPolicyContinuesIfPossible
         scope.launch {
             while (isActive) {
                 refresh()
+                controls.update(mutable.value)
                 delay(PollMs.milliseconds)
             }
         }
@@ -187,7 +191,10 @@ class AvEngine : PlayerEngine {
         raised.value = share
     }
 
+    override fun setNowPlaying(playing: NowPlaying?) = controls.show(playing)
+
     override fun release() {
+        controls.release()
         cueLoad?.cancel()
         scope.cancel()
         player.pause()

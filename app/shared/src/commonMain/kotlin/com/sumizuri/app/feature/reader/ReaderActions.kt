@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.reader
 
+import com.sumizuri.app.data.elsewhere.OtherTitle
 import com.sumizuri.app.data.model.controls.TapLayout
 import com.sumizuri.app.data.model.reader.ReaderMode
 import com.sumizuri.app.data.model.reader.ReaderSettings
@@ -13,6 +14,9 @@ class ReaderActions(
     val onJump: () -> Unit,
     val onRetry: () -> Unit,
     val onSolve: () -> Unit,
+    // Looks for the chapter on the other sources, and reads it from one of the matches.
+    val onLookElsewhere: () -> Unit,
+    val onPickElsewhere: (OtherTitle) -> Unit,
     val onOpenChapter: (Long) -> Unit,
     val onBack: () -> Unit,
     val onAspects: (List<Double>) -> Unit,

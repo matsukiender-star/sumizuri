@@ -166,6 +166,7 @@ fun SettingsRoute(
                                 { push(PaneEntry.Migration(it)) },
                                 onEditTheme,
                                 onOpenTitle,
+                                { push(PaneEntry.EditShelf(it)) },
                             ) { page -> push(PaneEntry.Controls(page)) }
                         }
 

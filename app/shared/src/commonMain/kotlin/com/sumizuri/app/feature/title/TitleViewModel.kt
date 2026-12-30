@@ -18,6 +18,7 @@ import com.sumizuri.app.data.settings.LibraryPrefsRepository
 import com.sumizuri.app.data.settings.SessionRepository
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.data.settings.SettingsRepository
+import com.sumizuri.app.data.sources.JarSwitch
 import com.sumizuri.app.data.sources.SourceRepository
 import com.sumizuri.app.data.sync.TitleSync
 import com.sumizuri.app.data.text.nowMillis
@@ -71,6 +72,7 @@ class TitleViewModel(
     private val settings: SettingsRepository,
     private val altNames: AltNameLookup,
     private val pictures: TitlePictures,
+    private val jars: JarSwitch,
 ) : ViewModel() {
     private val loading = MutableStateFlow(true)
     private val error = MutableStateFlow<SourceError?>(null)
@@ -312,10 +314,11 @@ class TitleViewModel(
         }
     }
 
-    // Switches the source of this title back on and asks it again.
+    // Switches the source of this title back on and asks it again. One that is off because extensions made for Mihon are, turns those on.
     fun onEnableSource() {
         viewModelScope.launch {
             val origin = library.origin(titleId) ?: return@launch
+            if (origin.sourceId in jars.pausedNow()) jars.set(true)
             sources.setEnabled(origin.sourceId, true)
             onRefresh()
         }

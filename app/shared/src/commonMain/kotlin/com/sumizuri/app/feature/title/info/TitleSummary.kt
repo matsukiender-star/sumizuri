@@ -30,7 +30,6 @@ internal fun TitleSummary(
     text: String,
     modifier: Modifier = Modifier,
     lines: Int = ShortLines,
-    onMore: (() -> Unit)? = null,
     overCover: Boolean = false,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -42,7 +41,7 @@ internal fun TitleSummary(
     val colors = MaterialTheme.colorScheme
     // Over the cover the text is a step brighter with a glow of the page colour, so a busy picture does not swallow it.
     val glow = if (overCover) Shadow(colors.background, blurRadius = 24f) else null
-    Column(modifier.clickable { if (onMore != null) onMore() else open = !open }.animateContentSize()) {
+    Column(modifier.clickable { open = !open }.animateContentSize()) {
         Text(
             if (open) full else short,
             style = MaterialTheme.typography.bodyMedium.copy(shadow = glow),
@@ -51,7 +50,7 @@ internal fun TitleSummary(
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { if (!open) cut = it.hasVisualOverflow },
         )
-        if (open || cut || onMore != null) {
+        if (open || cut) {
             Text(
                 if (open) stringResource(Res.string.less) else stringResource(Res.string.more),
                 style = MaterialTheme.typography.labelMedium.copy(shadow = glow),

@@ -39,6 +39,7 @@ import com.sumizuri.app.shared.resources.words_send
 import com.sumizuri.app.shared.resources.words_translate
 import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.card.AppSectionLabel
+import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.input.MenuButton
 import com.sumizuri.app.ui.kit.input.SelectButton
@@ -46,7 +47,6 @@ import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.PageList
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableColumn
-import com.sumizuri.app.ui.kit.setting.settingPlate
 import com.sumizuri.app.ui.kit.text.NoteText
 import com.sumizuri.app.ui.language.PageLines
 import com.sumizuri.app.ui.language.Words
@@ -234,7 +234,7 @@ private fun LineCard(line: TranslateLine, onOpen: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .settingPlate()
+            .softCard()
             .clickable(onClick = onOpen)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),

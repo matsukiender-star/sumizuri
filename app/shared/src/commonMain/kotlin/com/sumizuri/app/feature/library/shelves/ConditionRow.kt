@@ -10,8 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,6 +30,7 @@ import com.sumizuri.app.shared.resources.cond_unit_percent
 import com.sumizuri.app.shared.resources.cond_unit_rating
 import com.sumizuri.app.shared.resources.cond_value
 import com.sumizuri.app.shared.resources.cond_yes
+import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.kit.input.AppTextField
 import com.sumizuri.app.ui.kit.input.MenuButton
 import com.sumizuri.app.ui.language.stringResource
@@ -43,7 +42,7 @@ private val Statuses = Status.entries.filter { it != Status.Unknown }
 @Composable
 internal fun ConditionRow(condition: ShelfCondition, onChange: (ShelfCondition) -> Unit, onRemove: () -> Unit) {
     val field = condition.field
-    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.small, MaterialTheme.colorScheme.surfaceContainerHighest) {
+    AppCard(Modifier.fillMaxWidth()) {
         Column(
             Modifier.padding(start = 10.dp, top = 6.dp, bottom = 8.dp, end = 4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),

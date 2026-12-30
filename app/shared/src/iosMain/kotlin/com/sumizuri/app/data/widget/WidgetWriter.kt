@@ -24,7 +24,6 @@ import com.sumizuri.app.navigation.AppLinks
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.choice_year
 import com.sumizuri.app.shared.resources.history_empty
-import com.sumizuri.app.shared.resources.library_continue
 import com.sumizuri.app.shared.resources.lock_title
 import com.sumizuri.app.shared.resources.stats_current_streak
 import com.sumizuri.app.shared.resources.stats_today

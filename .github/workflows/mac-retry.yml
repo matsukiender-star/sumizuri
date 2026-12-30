@@ -1,9 +1,9 @@
 name: Mac retry
 
-# GitHub sometimes finds no Mac for a job, and after 15 minutes the job ends without running a single step. When that is the only reason a release or an Apple check failed, the jobs that never started run again. A release gets one more try on GitHub, then its Mac and iPhone builds go to Codemagic, which puts the files on the same release. An Apple check gets two more tries on GitHub. A job that started and then failed is left alone.
+# GitHub sometimes finds no Mac for a job, and after 15 minutes the job ends without running a single step. When that is the only reason a release, a nightly or an Apple check failed, the jobs that never started run again. A release gets one more try on GitHub, then its Mac and iPhone builds go to Codemagic, which puts the files on the same release. A nightly and an Apple check get two more tries on GitHub. A job that started and then failed is left alone.
 on:
   workflow_run:
-    workflows: [Release, Apple checks]
+    workflows: [Release, Nightly, Apple checks]
     types: [completed]
 
 jobs:

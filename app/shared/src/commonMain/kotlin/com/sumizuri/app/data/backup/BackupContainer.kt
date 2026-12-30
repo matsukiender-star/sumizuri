@@ -92,6 +92,9 @@ private suspend fun wrapped(out: BufferedSink, body: suspend (BufferedSink) -> U
     out.writeUtf8("}")
 }
 
+// The most the password of a backup may be stretched.
+private const val MostIterations = 10_000_000
+
 // Unpacks a packed backup into a plain JSON file, opening it with the password when it has one.
 suspend fun unpackBackup(file: Path, target: Path, password: String?, system: FileSystem = FileSystem.SYSTEM) {
     val input = system.source(file).buffer()
@@ -110,8 +113,11 @@ suspend fun unpackBackup(file: Path, target: Path, password: String?, system: Fi
             if (encryption != 1) throw BackupUnreadable(BackupProblem.NewerVersion)
             if (password.isNullOrEmpty()) throw BackupUnreadable(BackupProblem.WrongPassword)
             val iterations = input.readInt()
+            // A number far beyond what any backup uses would keep the device busy for hours.
+            if (iterations !in 1..MostIterations) throw BackupUnreadable(BackupProblem.Damaged)
             val salt = input.readByteArray(input.readByte().toLong() and 0xFF)
             val nonce = input.readByteArray(input.readByte().toLong() and 0xFF)
+            if (nonce.size != NonceSize) throw BackupUnreadable(BackupProblem.Damaged)
             header
                 .writeInt(iterations)
                 .writeByte(salt.size)
@@ -126,10 +132,10 @@ suspend fun unpackBackup(file: Path, target: Path, password: String?, system: Fi
             throw BackupUnreadable(BackupProblem.NewerVersion)
         }
         system.sink(target).buffer().use { out -> source.buffer().use { out.writeAll(it) } }
-    } catch (error: BackupUnreadable) {
-        throw error
     } catch (error: Exception) {
-        if (error is kotlinx.coroutines.CancellationException) throw error
+        // What was opened so far is no backup, and may be private.
+        quietly { system.delete(target, mustExist = false) }
+        if (error is BackupUnreadable || error is kotlinx.coroutines.CancellationException) throw error
         throw BackupUnreadable(BackupProblem.Damaged, error)
     } finally {
         quietly { input.close() }

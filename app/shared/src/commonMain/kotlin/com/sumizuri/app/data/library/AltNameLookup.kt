@@ -2,31 +2,22 @@ package com.sumizuri.app.data.library
 
 import androidx.room3.withWriteTransaction
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.data.anilist.AniListNames
+import com.sumizuri.app.data.anilist.aniListNamesOf
+import com.sumizuri.app.data.anilist.searchAniList
 import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.db.setting.SettingEntity
 import com.sumizuri.app.data.model.AltName
 import com.sumizuri.app.data.model.AltNames
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.text.nowMillis
-import io.ktor.client.HttpClient
-import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
-import io.ktor.http.isSuccess
+import com.sumizuri.app.data.tracker.obj
+import com.sumizuri.app.data.tracker.text
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 private const val Tag = "names"
@@ -45,7 +36,6 @@ private const val Alike = 0.8
 
 // The other names of titles from AniList: English, in Latin letters and in the first language, found by the name a title has. Each title is looked up once, and the look is noted on the device.
 class AltNameLookup(private val db: AppDatabase, private val edits: TitleEdits) {
-    private val http = HttpClient { install(HttpTimeout) { requestTimeoutMillis = 10_000 } }
     private val lock = Mutex()
 
     private fun lookedKey(titleId: Long) = "memo.names.$titleId"
@@ -100,61 +90,36 @@ class AltNameLookup(private val db: AppDatabase, private val edits: TitleEdits) 
 
     // Asks for all the names at once and gives the names of the title found for each, by its place in the list.
     private suspend fun ask(names: List<Pair<String, Kind>>): Map<Int, List<AltName>> {
-        val fields = names.indices.joinToString(" ") { index ->
-            val type = if (names[index].second == Kind.Anime) "ANIME" else "MANGA"
-            "a$index: Page(perPage: 4) { media(search: \$s$index, type: $type) { title { romaji english native } synonyms countryOfOrigin } }"
+        val answers = searchAniList(names.map { it.first }, 4, "$AniListNames countryOfOrigin") {
+            names[it].second == Kind.Anime
         }
-        val params = names.indices.joinToString(", ") { "\$s$it: String" }
-        val body = buildJsonObject {
-            put("query", "query($params) { $fields }")
-            put("variables", buildJsonObject { names.forEachIndexed { index, (name, _) -> put("s$index", name) } })
-        }
-        val answer = http.post("https://graphql.anilist.co") {
-            contentType(ContentType.Application.Json)
-            setBody(body.toString())
-        }
-        if (!answer.status.isSuccess()) throw IllegalStateException("AniList answered ${answer.status.value}")
-        val data = Json.parseToJsonElement(answer.bodyAsText()).jsonObject["data"] as? JsonObject ?: return emptyMap()
         return names.indices
             .mapNotNull { index ->
                 namesOf(
                     names[index].first,
-                    data["a$index"],
+                    answers[index],
                 )?.let { index to it }
             }.toMap()
     }
 
     // The names of the found title most alike to the name, when one is alike enough.
-    private fun namesOf(name: String, answer: Any?): List<AltName>? {
-        val media = ((answer as? JsonObject)?.get("media") as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
-        val best = media
-            .map { it to sameness(name, titlesOf(it)) }
+    private fun namesOf(name: String, found: List<JsonObject>): List<AltName>? {
+        val best = found
+            .map { it to sameness(name, aniListNamesOf(it)) }
             .filter { it.second >= Alike }
             .maxByOrNull { it.second }
             ?.first ?: return null
-        val title = best["title"] as? JsonObject
-        fun field(key: String) = (title?.get(key) as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
-        val language = when ((best["countryOfOrigin"] as? JsonPrimitive)?.contentOrNull) {
+        val title = best["title"].obj()
+        val language = when (best.text("countryOfOrigin")) {
             "KR" -> "ko"
             "CN", "TW", "HK" -> "zh"
             else -> "ja"
         }
         return listOfNotNull(
-            field("english")?.let { AltName(it, "en") },
-            field("romaji")?.let { AltName(it, "$language-ro") },
-            field("native")?.let { AltName(it, language) },
+            title.text("english")?.let { AltName(it, "en") },
+            title.text("romaji")?.let { AltName(it, "$language-ro") },
+            title.text("native")?.let { AltName(it, language) },
         )
-    }
-
-    private fun titlesOf(media: JsonObject): List<String> {
-        val title = media["title"] as? JsonObject
-        val names = listOf(
-            "romaji",
-            "english",
-            "native",
-        ).mapNotNull { (title?.get(it) as? JsonPrimitive)?.contentOrNull }
-        val synonyms = (media["synonyms"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
-        return names + synonyms
     }
 
     // How alike the name is to the closest of the found names, counted both ways, so a short name is not taken for a longer title that holds it.

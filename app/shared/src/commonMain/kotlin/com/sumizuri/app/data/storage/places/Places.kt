@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.storage.places
 
+import com.sumizuri.app.core.Lock
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.core.quietly
 import com.sumizuri.app.data.backup.backupFolder
@@ -78,6 +79,9 @@ object Places {
         if (moved != null || (kept != null && kept.home == null)) save()
     }
 
+    // One change at a time, so two at once neither write over each other nor share the file on its way.
+    private val changing = Lock()
+
     private fun save() {
         val target = file ?: return
         val kept = KeptPlaces(owner, mutable.value.mapKeys { it.key.id }, former, target.parent.toString())
@@ -88,7 +92,7 @@ object Places {
 
     fun of(kind: PlaceKind): PlaceSetting = mutable.value[kind] ?: PlaceSetting()
 
-    internal fun set(kind: PlaceKind, setting: PlaceSetting) {
+    internal fun set(kind: PlaceKind, setting: PlaceSetting) = changing.withLock {
         mutable.value += kind to setting
         save()
     }
@@ -163,6 +167,9 @@ object Places {
         PlaceFiles.write(root / Marker) { writeUtf8(owner) }
         quietly { PlaceFiles.write(root / NoGallery) { } }
     }
+
+    // Whether a folder in a place holds the files of the first profile or the folders of the others, by its name.
+    internal fun isShared(name: String): Boolean = name == MainName || name == ProfilesName
 
     // Whether a folder has the mark of this app on this device.
     internal fun isOurs(folder: Path): Boolean =

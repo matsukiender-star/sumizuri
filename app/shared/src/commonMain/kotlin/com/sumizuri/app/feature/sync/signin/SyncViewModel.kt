@@ -196,8 +196,6 @@ class SyncViewModel(
         return SyncStep.ChooseProfile(account, profiles, profileName)
     }
 
-    fun dismissProblem() = mutable.update { it.copy(problem = null) }
-
     private fun keep(server: SyncStep.Server, signed: SignedIn, accountKey: ByteArray): SyncAccount {
         val account =
             SyncAccount(
@@ -225,7 +223,8 @@ class SyncViewModel(
         viewModelScope.launch {
             mutable.value = try {
                 SyncUi(block())
-            } catch (problem: SyncProblem) {
+            } catch (error: Exception) {
+                val problem = SyncProblem.from(error)
                 val step = mutable.value.step
                 // The password was right and the account has two-step sign in, so the page asks for the code next.
                 if (problem.code == ErrorCodes.CodeNeeded && step is SyncStep.Server) {

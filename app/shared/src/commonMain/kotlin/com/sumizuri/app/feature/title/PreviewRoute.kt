@@ -8,6 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.feature.comments.CommentsTarget
+import com.sumizuri.app.feature.similar.SimilarOpen
 import com.sumizuri.app.navigation.SukiLinks
 import com.sumizuri.app.source.model.SourceCatalog
 import com.sumizuri.app.source.model.SourceEntry
@@ -23,6 +24,7 @@ fun PreviewRoute(
     onRead: (Long, Long) -> Unit,
     onOpenComments: (CommentsTarget) -> Unit,
     onOpenFeed: (InstalledSource, SourceCatalog) -> Unit,
+    similar: SimilarOpen,
 ) {
     val container = LocalAppContainer.current
     val viewModel = viewModel(key = "preview_${source.id}_${entry.url}") {
@@ -65,6 +67,8 @@ fun PreviewRoute(
             onContinue = {},
             onSetFocus = { _, _ -> },
             onClearFocus = {},
+            onOpenSaved = similar.onOpen,
+            onSearch = similar.onSearch,
             onOpenPerson = { person -> person.feed?.let { onOpenFeed(source, SourceCatalog(it, person.name)) } },
             // A chapter opens once the title is saved out of the library. Nothing can be marked or picked before that.
             chapters = ChapterCallbacks({ viewModel.onRead(it, onRead) }, { _, _ -> }, { _, _ -> }, {}),

@@ -27,12 +27,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sumizuri.app.data.LocalAppContainer
+import com.sumizuri.app.data.elsewhere.ElsewhereState
 import com.sumizuri.app.data.library.ChapterLock
 import com.sumizuri.app.data.library.chapterLock
 import com.sumizuri.app.data.model.ChapterPlace
+import com.sumizuri.app.feature.elsewhere.ElsewhereChoices
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.back
 import com.sumizuri.app.shared.resources.challenge_open
+import com.sumizuri.app.shared.resources.elsewhere_looking
 import com.sumizuri.app.shared.resources.reader_locked
 import com.sumizuri.app.shared.resources.reader_locked_cost
 import com.sumizuri.app.shared.resources.reader_locked_left
@@ -51,13 +54,9 @@ import com.sumizuri.app.ui.text.numberedUnit
 
 // What the reader shows while the chapter is coming in, or why it cannot be shown, in the opening the player shares. The names of the reader win, and until it has them the ones the opener knew show, so the card is there from the start.
 @Composable
-fun ReaderStatus(
-    state: ReaderState,
-    onRetry: () -> Unit,
-    onSolve: () -> Unit,
-    onBack: () -> Unit,
-    opening: ChapterPlace? = null,
-) {
+internal fun ReaderStatus(state: ReaderState, actions: ReaderActions, opening: ChapterPlace? = null) {
+    val onRetry = actions.onRetry
+    val onBack = actions.onBack
     val own = state.titleName.isNotEmpty()
     val known = own || opening != null
     val givenName = if (own) state.chapterName else opening?.name?.takeIf { it.isNotBlank() }
@@ -72,7 +71,8 @@ fun ReaderStatus(
         heading = if (known) chapterName ?: numberedUnit(opening?.kind ?: state.kind, number) else null,
         titleName = state.titleName.ifEmpty { opening?.titleName.orEmpty() },
         onBack = onBack,
-        now = message != null,
+        now = message != null || state.elsewhere.looking,
+        note = if (state.elsewhere.looking) stringResource(Res.string.elsewhere_looking) else null,
         bottom = message?.let {
             {
                 if (lock != null && state.challengeUrl == null) {
@@ -85,7 +85,7 @@ fun ReaderStatus(
                         onBack,
                     )
                 } else {
-                    Failure(it, state.challengeUrl != null, onRetry, onSolve)
+                    Failure(it, state.challengeUrl != null, state.elsewhere, actions)
                 }
             }
         },
@@ -94,12 +94,13 @@ fun ReaderStatus(
 
 // Why the chapter cannot be shown, with the ways out under it.
 @Composable
-private fun Failure(message: ReaderMessage, challenge: Boolean, onRetry: () -> Unit, onSolve: () -> Unit) {
+private fun Failure(message: ReaderMessage, challenge: Boolean, elsewhere: ElsewhereState, actions: ReaderActions) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.error)
         Text(messageText(message), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-        InkButton(onRetry) { Text(stringResource(Res.string.try_again)) }
-        if (challenge) ActionButton(Res.string.challenge_open, onSolve)
+        InkButton(actions.onRetry) { Text(stringResource(Res.string.try_again)) }
+        if (challenge) ActionButton(Res.string.challenge_open, actions.onSolve)
+        ElsewhereChoices(elsewhere, actions.onLookElsewhere, actions.onPickElsewhere)
     }
 }
 

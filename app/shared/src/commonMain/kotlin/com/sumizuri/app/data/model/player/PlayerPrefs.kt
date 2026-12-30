@@ -53,6 +53,11 @@ data class PlayerPrefs(
     val aspect: AspectMode = AspectMode.Fit,
     // A soft light in the colors of the edges of the picture fills the bars around a video.
     val ambient: Boolean = true,
+    // The sound goes on when the screen is turned off or the app is left, with controls on the lock screen.
+    val keepPlaying: Boolean = true,
+    // Where the opening and the ending are is looked up when the source does not say, and both can be skipped with no tap.
+    val skipTimes: Boolean = true,
+    val autoSkip: Boolean = false,
 ) {
     companion object {
         val DoubleTapSteps = listOf(5, 10, 15, 20, 30, 60)

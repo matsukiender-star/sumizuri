@@ -1,6 +1,8 @@
 package com.sumizuri.app.source.engine
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.source.host.store.HomeNetworkKey
+import com.sumizuri.app.source.host.store.StorageHost
 import com.sumizuri.app.source.model.FilterOption
 import com.sumizuri.app.source.model.PreferenceOption
 import com.sumizuri.app.source.model.PreferenceType
@@ -120,4 +122,14 @@ internal fun preferencesOf(schema: List<JsonObject>): List<SourcePreference> = s
             PreferenceOption(ResultParser.text(item, "label") ?: value, value)
         },
     )
+}
+
+// The settings of a source as it reads them, each as text: the defaults its repo gives, then what the reader saved.
+internal suspend fun settingTexts(schema: List<JsonObject>, storage: StorageHost): Map<String, String> = buildMap {
+    for (field in schema) {
+        val key = ResultParser.text(field, "key") ?: continue
+        field["default"]?.let { put(key, settingText(it)) }
+    }
+    storage.preferenceMap().forEach { (key, value) -> put(key, settingText(value)) }
+    remove(HomeNetworkKey)
 }

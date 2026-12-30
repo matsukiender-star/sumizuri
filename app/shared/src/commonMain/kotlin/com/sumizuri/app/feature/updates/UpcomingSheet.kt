@@ -75,11 +75,11 @@ internal fun UpcomingPanel(
         // The card starts level with the first row of the list, and names itself like the headings of the days.
         Column(Modifier.softCard().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                stringResource(Res.string.updates_upcoming).uppercase(),
+                stringResource(Res.string.updates_upcoming),
                 Modifier.padding(start = 2.dp),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.outline,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             UpcomingBody(onOpenTitle, calendar, onView, refresh)
         }

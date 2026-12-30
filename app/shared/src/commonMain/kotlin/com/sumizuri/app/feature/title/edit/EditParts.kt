@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.edit_cover_file
@@ -52,7 +51,7 @@ import com.sumizuri.app.shared.resources.edit_genre_hint
 import com.sumizuri.app.shared.resources.edit_use_source
 import com.sumizuri.app.shared.resources.remove
 import com.sumizuri.app.ui.kit.card.CardButton
-import com.sumizuri.app.ui.kit.card.softCard
+import com.sumizuri.app.ui.kit.card.softWash
 import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.kit.input.SoftField
 import com.sumizuri.app.ui.language.stringResource
@@ -60,19 +59,18 @@ import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.motionMs
 import org.jetbrains.compose.resources.StringResource
 
-// One part of the title to edit: its name in small capitals, and once it differs from the source a mark that says so with a way to give the source its say again.
+// One part of the title to edit: its name, and once it differs from the source a mark that says so with a way to give the source its say again.
 @Composable
 internal fun FieldBlock(label: String, edited: Boolean, onUseSource: () -> Unit, content: @Composable () -> Unit) {
     val ms = motionMs(AppMotion.Medium)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 30.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                label.uppercase(),
+                label,
                 Modifier.weight(1f),
-                color = MaterialTheme.colorScheme.outline,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             AnimatedVisibility(
                 edited,
@@ -120,7 +118,7 @@ internal fun GenreEditor(genres: List<String>, onChange: (List<String>) -> Unit)
             ) {
                 for (genre in genres) {
                     Row(
-                        Modifier.heightIn(min = 32.dp).softCard(shape = CircleShape).padding(start = 12.dp),
+                        Modifier.heightIn(min = 32.dp).softWash(shape = CircleShape).padding(start = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(genre, style = MaterialTheme.typography.labelLarge)

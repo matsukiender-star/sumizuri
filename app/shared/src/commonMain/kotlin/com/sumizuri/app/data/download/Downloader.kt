@@ -9,7 +9,6 @@ import com.sumizuri.app.data.db.download.DownloadRow
 import com.sumizuri.app.data.db.download.DownloadState
 import com.sumizuri.app.data.db.download.status
 import com.sumizuri.app.data.library.LibraryRepository
-import com.sumizuri.app.data.local.LocalSources
 import com.sumizuri.app.data.model.ChapterPlace
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.settings.PlayerPrefsRepository
@@ -62,13 +61,6 @@ private const val StopMs = 5_000L
 // Progress reaches the database at most this often, as each write redraws every page that shows it.
 internal const val ProgressEveryMs = 500L
 
-// Why a chapter could not be saved, in words for the page of downloads. One that lasts, such as a source that is not installed, is not tried again by itself.
-class DownloadProblem(message: String, val challengeUrl: String? = null, val lasting: Boolean = false) :
-    Exception(message)
-
-// Whether the chapters of a title can be saved to the device. Files that are on the device already need no saving.
-fun canBeSaved(kind: Kind, sourceId: String?): Boolean = !LocalSources.isLocal(sourceId)
-
 // Saves chapters to the device so they can be read with no connection. Chapters wait in a queue, and a few are saved at a time, each from another source. The queue is kept in the database, so it goes on after the app is opened again.
 class Downloader(
     private val db: AppDatabase,
@@ -93,6 +85,10 @@ class Downloader(
     private val pages = PageSaver(db, files, manager)
     private val episodes = EpisodeSaver(db, files, playerPrefs, prefs)
     private val retries = DownloadRetries()
+    private val rests = SourceRests()
+
+    // Told when the saved chapters take all the room they may, to clear some. Says whether anything was cleared.
+    var onFull: (suspend () -> Boolean)? = null
 
     // The chapters that failed and are tried again by themselves, with when.
     val retrying: StateFlow<Map<Long, Retry>> = retries.all
@@ -103,6 +99,9 @@ class Downloader(
 
     // How many chapters wait or are being saved.
     val active: Flow<Int> = db.downloads().observeActive()
+
+    // The room the saved chapters take.
+    val savedBytes: Flow<Long> = db.downloads().observeSavedByTitle().map { rows -> rows.sumOf { it.bytes } }
 
     // How many chapters failed and are still on the page of downloads.
     val failed: Flow<Int> = db.downloads().observeFailed()
@@ -127,7 +126,7 @@ class Downloader(
             db.downloads().requeueRunning()
             val back = files.takeBack(db.downloads().done())
             if (back > 0) AppLog.info(Tag, "took back $back saved chapters from before a rename")
-            sweep()
+            clearLeftovers(db, files)
             work()
         }
     }
@@ -183,7 +182,8 @@ class Downloader(
 
     // Puts chapters that wait ahead of all others, in the order given.
     suspend fun saveNext(chapterIds: List<Long>) {
-        val first = db.downloads().firstQueuedAt() ?: return
+        // A time of zero or less marks a chapter as put ahead, whatever the order of the queue is.
+        val first = minOf(db.downloads().firstQueuedAt() ?: return, 1L)
         chapterIds.forEachIndexed { index, id -> db.downloads().setQueuedAt(id, first - chapterIds.size + index) }
         wake.trySend(Unit)
     }
@@ -219,6 +219,9 @@ class Downloader(
         .first()
         .filter { it.status == DownloadState.Done }
         .mapTo(HashSet()) { it.chapterId }
+
+    // The saved chapters read before a time, the ones read longest ago first.
+    suspend fun readBefore(time: Long): List<DownloadEntity> = db.downloads().savedReadBefore(time)
 
     // The pages of a saved chapter, with its pictures as addresses on the device, or null when it is not saved.
     suspend fun savedPages(titleId: Long, chapterId: Long): List<SourcePage>? {
@@ -273,12 +276,17 @@ class Downloader(
         if (!prefs.tryAgain) retries.forgetAll()
         val due = retries.takeDue(nowMillis())
         if (due.isNotEmpty()) db.downloads().requeueFailed(due, nowMillis())
+        val full = saving.values
+            .groupingBy { it.sourceId }
+            .eachCount()
+            .filterValues { it >= prefs.perSource }
+            .keys
         val next = if (saving.size < prefs.chaptersAtOnce) {
-            db.downloads().nextQueued(saving.values.map { it.sourceId })
+            db.downloads().nextQueued((full + rests.resting(nowMillis(), prefs.restSeconds)).toList(), prefs.order.code)
         } else {
             null
         }
-        val held = if (next == null) null else downloadHold(files, prefs.wifiOnly)
+        val held = if (next == null) null else holdNow(prefs)
         mutableHold.value = held
         leftInQueue = active.first()
         if (next != null && held == null) {
@@ -286,8 +294,21 @@ class Downloader(
             return
         }
         if (saving.isEmpty()) idle()
-        val wait = listOfNotNull(HoldCheckMs.takeIf { held != null }, retries.nextIn(nowMillis())).minOrNull()
+        val wait = listOfNotNull(
+            HoldCheckMs.takeIf {
+                held != null
+            },
+            retries.nextIn(nowMillis()),
+            rests.nextIn(nowMillis(), prefs.restSeconds),
+        ).minOrNull()
         if (wait == null) wake.receive() else withTimeoutOrNull(wait.milliseconds) { wake.receive() }
+    }
+
+    // What holds the queue. When the room for saved chapters is used up, the oldest read ones make room first where the person asked for that.
+    private suspend fun holdNow(prefs: DownloadPrefs): DownloadHold? {
+        val held = downloadHold(files, prefs, db.downloads().savedBytes())
+        if (held != DownloadHold.Limit || !prefs.makeRoom || onFull?.invoke() != true) return held
+        return downloadHold(files, prefs, db.downloads().savedBytes())
     }
 
     private suspend fun begin(item: DownloadEntity, prefs: DownloadPrefs) {
@@ -311,6 +332,7 @@ class Downloader(
         running.update { it + (item.chapterId to Saving(place.sourceId, job)) }
         job.invokeOnCompletion {
             running.update { it - item.chapterId }
+            rests.done(place.sourceId, nowMillis())
             wake.trySend(Unit)
         }
     }
@@ -338,7 +360,7 @@ class Downloader(
         } catch (error: Throwable) {
             withContext(NonCancellable) {
                 // A drive that was taken out or a lost connection is no fault of the chapter, so it waits for that to pass.
-                val held = downloadHold(files, prefs.wifiOnly)
+                val held = downloadHold(files, prefs, savedBytes = 0)
                 if (held != null) {
                     AppLog.warn(Tag, "${place.titleName} ${place.number} waits, $held, ${error.message}")
                     letGo(place, DownloadState.Queued)
@@ -349,7 +371,7 @@ class Downloader(
                 if (prefs.tryAgain &&
                     (error as? DownloadProblem)?.lasting != true
                 ) {
-                    retries.failed(place.id, nowMillis())
+                    retries.failed(place.id, nowMillis(), prefs.tries)
                 }
                 letGo(place, DownloadState.Failed, message)
             }
@@ -367,17 +389,6 @@ class Downloader(
             files.stop(place.titleId, place.id)
         }
         if (gone) retries.forget(listOf(place.id)) else db.downloads().setState(place.id, state.code, message)
-    }
-
-    // Folders of chapters that are no longer saved or waiting, such as those of a title that was deleted, are cleared.
-    private suspend fun sweep() {
-        val kept = db.downloads().doneIds().toHashSet()
-        val gone = files.saved().filter { (_, chapterId) -> chapterId !in kept }
-        for ((titleId, chapterId) in gone) files.delete(titleId, chapterId)
-        val parts = files.clearParts(db.downloads().openIds().toHashSet())
-        if (gone.isNotEmpty() || parts > 0) {
-            AppLog.info(Tag, "cleared ${gone.size} saved chapters and $parts halves the library no longer has")
-        }
     }
 
     private companion object {

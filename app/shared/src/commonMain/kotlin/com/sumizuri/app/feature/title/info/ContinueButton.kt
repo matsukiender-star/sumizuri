@@ -61,7 +61,8 @@ import com.sumizuri.app.shared.resources.title_continue_next
 import com.sumizuri.app.shared.resources.title_continue_read
 import com.sumizuri.app.shared.resources.title_continue_resume
 import com.sumizuri.app.shared.resources.title_continue_watched
-import com.sumizuri.app.ui.kit.card.cardFill
+import com.sumizuri.app.ui.kit.card.CardShape
+import com.sumizuri.app.ui.kit.card.plateFill
 import com.sumizuri.app.ui.kit.card.softFill
 import com.sumizuri.app.ui.kit.glass.glassPane
 import com.sumizuri.app.ui.language.pluralStringResource
@@ -91,7 +92,7 @@ internal fun ContinueButton(
     if (target == null) return
     val narrow = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < NarrowPage
     val colors = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.large
+    val shape = CardShape
     val hover = remember { MutableInteractionSource() }
     val hovered by hover.collectIsHoveredAsState()
     val so = remember(chapters) { readSoFar(chapters) }
@@ -103,7 +104,7 @@ internal fun ContinueButton(
     LaunchedEffect(so.share, ms) { filled.animateTo(so.share, tween(ms * 2, easing = AppMotion.Entrance)) }
     // A plain card with a wash of the accent that fades out from the play button, a little stronger under the mouse.
     val fast = motionMs(AppMotion.Fast)
-    val lift by animateColorAsState(cardFill(lit = hovered), tween(fast), label = "lift")
+    val lift by animateColorAsState(plateFill(lit = hovered), tween(fast), label = "lift")
     val wash by animateFloatAsState(if (hovered) 0.22f else 0.14f, tween(fast), label = "wash")
     val accent = colors.primary
     Column(modifier.fillMaxWidth().clip(shape).glassPane(shape)) {

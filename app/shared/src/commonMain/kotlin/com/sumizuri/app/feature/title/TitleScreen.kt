@@ -15,6 +15,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.settings.SettingKey
+import com.sumizuri.app.feature.elsewhere.rememberElsewhere
 import com.sumizuri.app.feature.title.info.CoverFocusDialog
 import com.sumizuri.app.feature.title.info.CoverPreview
 import com.sumizuri.app.feature.title.layout.PhoneTitle
@@ -40,8 +41,9 @@ fun TitleScreen(state: TitleState, asked: TitleCallbacks) {
         container.settings.flag(SettingKey.TitleCoverBeside, false)
     }.collectAsState(false)
     var dialog by remember { mutableStateOf(TitleDialog.None) }
-    val fitting = asked.fitting(state)
-    val calls = fitting
+    // With other sources to read from, every chapter still opens.
+    val elsewhere = rememberElsewhere(state.title)
+    val calls = asked.fitting(state, elsewhere)
     // Back while chapters are picked ends the picking, and only the next one leaves the page.
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = state.selecting) {
         calls.selection.onClose()

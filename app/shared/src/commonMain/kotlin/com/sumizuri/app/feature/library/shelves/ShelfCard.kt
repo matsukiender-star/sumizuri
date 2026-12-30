@@ -1,7 +1,5 @@
 package com.sumizuri.app.feature.library.shelves
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,17 +20,20 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.model.library.Category
+import com.sumizuri.app.data.model.rules.CheckPace
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.display_drag
 import com.sumizuri.app.shared.resources.shelves_every_kind
+import com.sumizuri.app.shared.resources.shelves_hidden_note
 import com.sumizuri.app.shared.resources.shelves_left_out
+import com.sumizuri.app.shared.resources.shelves_rules_note
 import com.sumizuri.app.shared.resources.shelves_smart
 import com.sumizuri.app.shared.resources.titles_count
 import com.sumizuri.app.ui.kit.card.AppCard
 import com.sumizuri.app.ui.language.pluralStringResource
 import com.sumizuri.app.ui.language.stringResource
 
-// One shelf as a card, in the way the parts of the library top are: a tile with an icon, the name with how many titles it holds and whether it is left out of updates, and a handle to drag it by. Tapping the card opens the dialog to change it.
+// One shelf as a card, in the way the parts of the library top are: a tile with an icon, the name with how many titles it holds and what it does in its own way, and a handle to drag it by. Tapping the card opens the dialog to change it.
 @Composable
 internal fun ShelfCard(shelf: Category, lifted: Boolean, handle: Modifier, onEdit: () -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
@@ -51,7 +52,15 @@ internal fun ShelfCard(shelf: Category, lifted: Boolean, handle: Modifier, onEdi
         shelf.sort?.let {
             stringResource(it.label)
         },
-        if (shelf.excludeFromUpdate) stringResource(Res.string.shelves_left_out) else null,
+        stringResource(Res.string.shelves_left_out).takeIf { shelf.rules.pace == CheckPace.Never },
+        stringResource(Res.string.shelves_rules_note).takeIf {
+            shelf.rules
+                .copy(pace = null)
+                .isEmpty
+                .not() ||
+                shelf.rules.pace.let { it != null && it != CheckPace.Never }
+        },
+        stringResource(Res.string.shelves_hidden_note).takeIf { shelf.hidden },
     ).joinToString(" · ")
     AppCard(modifier.fillMaxWidth().shadow(if (lifted) 6.dp else 0.dp, MaterialTheme.shapes.medium), onClick = onEdit) {
         Row(
@@ -59,16 +68,12 @@ internal fun ShelfCard(shelf: Category, lifted: Boolean, handle: Modifier, onEdi
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(
-                Modifier
-                    .size(
-                        40.dp,
-                    ).background(
-                        colors.surfaceContainerHighest,
-                        MaterialTheme.shapes.small,
-                    ).border(1.dp, colors.outlineVariant, MaterialTheme.shapes.small),
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icons.AutoMirrored.Outlined.Label, null, Modifier.size(19.dp), tint = colors.onSurfaceVariant) }
+            Icon(
+                shelf.icon?.outlined ?: Icons.AutoMirrored.Outlined.Label,
+                null,
+                Modifier.size(22.dp),
+                tint = colors.onSurfaceVariant,
+            )
             Column(Modifier.weight(1f)) {
                 Text(shelf.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 Text(note, style = MaterialTheme.typography.bodySmall, color = colors.outline)

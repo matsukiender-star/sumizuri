@@ -60,14 +60,17 @@ data class InstalledSource(
         .orEmpty()
 }
 
-// The format of a source. Only the current one runs, and a source kept from the old engine stays listed until it is installed again.
+// The format of a source. A source kept from the old engine does not run, and stays listed until it is installed again.
 enum class EngineKind(val key: String) {
     Current("boundless"),
+
+    // An extension of a phone app in a JAR, which is translated while it runs. Its file is kept apart from the database.
+    Jar("jar"),
     Old("old"),
     ;
 
     companion object {
-        fun fromKey(key: String?): EngineKind = if (key?.lowercase() == Current.key) Current else Old
+        fun fromKey(key: String?): EngineKind = entries.firstOrNull { it.key == key?.lowercase() } ?: Old
     }
 }
 

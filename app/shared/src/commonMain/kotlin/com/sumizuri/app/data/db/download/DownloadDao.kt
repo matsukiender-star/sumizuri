@@ -30,19 +30,34 @@ interface DownloadDao {
     @Query("SELECT COUNT(*) FROM download WHERE state = 3")
     fun observeFailed(): Flow<Int>
 
-    // The first chapter that waits and is not of one of the sources given, which are saving a chapter already.
+    // The first chapter that waits and is not of one of the sources given, which have enough to do or rest. One the person put ahead comes first, and the rest in the order chosen: as asked for, the last asked for first, or the lowest number first.
     @Query(
         """
         SELECT d.* FROM download d JOIN chapter c ON c.id = d.chapterId JOIN title t ON t.id = d.titleId
         WHERE d.state = 0 AND t.sourceId NOT IN (:busySources)
-        ORDER BY d.queuedAt, c.number, d.chapterId LIMIT 1
+        ORDER BY CASE WHEN d.queuedAt <= 0 THEN d.queuedAt ELSE 1 END,
+            CASE :order WHEN 1 THEN -d.queuedAt WHEN 2 THEN c.number ELSE d.queuedAt END,
+            d.queuedAt, c.number, d.chapterId LIMIT 1
         """,
     )
-    suspend fun nextQueued(busySources: List<String>): DownloadEntity?
+    suspend fun nextQueued(busySources: List<String>, order: Int): DownloadEntity?
 
     // The time the first chapter that waits was asked for, to put others ahead of it.
     @Query("SELECT MIN(queuedAt) FROM download WHERE state = 0")
     suspend fun firstQueuedAt(): Long?
+
+    // The room every saved chapter takes together.
+    @Query("SELECT COALESCE(SUM(bytes), 0) FROM download WHERE state = 2")
+    suspend fun savedBytes(): Long
+
+    // The saved chapters that were read before a time, the ones read longest ago first.
+    @Query(
+        """
+        SELECT d.* FROM download d JOIN progress p ON p.chapterId = d.chapterId
+        WHERE d.state = 2 AND p.read = 1 AND p.readAt IS NOT NULL AND p.readAt < :before ORDER BY p.readAt
+        """,
+    )
+    suspend fun savedReadBefore(before: Long): List<DownloadEntity>
 
     @Query("UPDATE download SET queuedAt = :at WHERE chapterId = :chapterId")
     suspend fun setQueuedAt(chapterId: Long, at: Long)

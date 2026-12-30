@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- The part that runs extensions in JARs needs Android 8. On an older one the app never starts it and says so. -->
+    <uses-sdk tools:overrideLibrary="com.notakari.hashiri.jar" />
+
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Suki: Android 17 keeps the app off the home network, where a sync server or a nearby device can be, until the person allows it. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
@@ -9,6 +12,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- A video goes on with the screen off, with its controls on the lock screen. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Saving chapters only on Wi-Fi looks at the kind of connection, and the lock of the app asks for the fingerprint or screen lock of the phone. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
@@ -1337,6 +1343,11 @@
             android:name="com.sumizuri.app.data.work.BusyService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <!-- Shows the controls of the video that plays, and keeps its sound going while the screen is off. -->
+        <service
+            android:name="com.sumizuri.app.playback.PlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
         <!-- The stop button on the notice of a running check of the library. -->
         <receiver
             android:name="com.sumizuri.app.data.sync.StopCheckReceiver"

@@ -54,10 +54,10 @@ internal fun FeedDayHeading(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text.uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = colors.outline,
+            text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.onSurfaceVariant,
         )
         // The count rolls as titles are marked read or come in.
         RollingCount(

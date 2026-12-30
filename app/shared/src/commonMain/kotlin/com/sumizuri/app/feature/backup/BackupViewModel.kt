@@ -91,6 +91,8 @@ class BackupViewModel(
     // A file was chosen. Its first bytes say what kind of backup it is, and a file that is none of the kinds is said so.
     fun onPicked(file: Path) {
         mutable.value = BackupState.Reading
+        sealed = null
+        sealedIsBoundless = false
         viewModelScope.launch {
             try {
                 val app =

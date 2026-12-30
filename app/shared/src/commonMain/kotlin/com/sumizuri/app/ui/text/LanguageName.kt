@@ -21,7 +21,21 @@ import com.sumizuri.app.shared.resources.lang_vi
 import com.sumizuri.app.shared.resources.lang_zh
 import com.sumizuri.app.ui.language.stringResource
 
-// A language code as a person would say it. A code the app has no name for shows as capital letters.
+// The name the system has for a language, or the code again when it has none.
+internal expect fun systemLanguageName(code: String): String
+
+// The name the system has for the country or the script of a code such as pt-BR, or nothing.
+internal expect fun systemPlaceName(code: String): String
+
+// The language with its country or script, for lists that hold the same language more than once.
+@Composable
+fun languageAndPlace(code: String): String {
+    val name = languageName(code)
+    val place = if ('-' in code) systemPlaceName(code) else ""
+    return if (place.isBlank()) name else "$name ($place)"
+}
+
+// A language code as a person would say it. One neither the app nor the system has a name for shows as capital letters.
 @Composable
 fun languageName(code: String): String = when (code.lowercase().substringBefore('-')) {
     "local" -> stringResource(Res.string.lang_local)
@@ -41,5 +55,11 @@ fun languageName(code: String): String = when (code.lowercase().substringBefore(
     "th" -> stringResource(Res.string.lang_th)
     "tr" -> stringResource(Res.string.lang_tr)
     "vi", "vn" -> stringResource(Res.string.lang_vi)
-    else -> code.uppercase()
+    else -> otherName(code)
+}
+
+private fun otherName(code: String): String {
+    val name = systemLanguageName(code)
+    val unknown = name.isBlank() || name.equals(code.substringBefore('-'), ignoreCase = true)
+    return if (unknown) code.uppercase() else name.replaceFirstChar { it.uppercase() }
 }

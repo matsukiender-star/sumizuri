@@ -23,6 +23,7 @@ import com.sumizuri.app.data.account.SyncPlan
 import com.sumizuri.app.data.account.SyncPlatform
 import com.sumizuri.app.data.account.SyncWhy
 import com.sumizuri.app.data.language.Languages
+import com.sumizuri.app.data.model.rules.DayWindow
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.data.storage.places.PlaceMoves
 import com.sumizuri.app.data.sync.UpdatePlan
@@ -181,8 +182,12 @@ internal fun AppBackgroundWork(container: AppContainer, loader: ImageLoader) {
             settings.flag(SettingKey.UpdateInBackground, true),
             settings.flag(SettingKey.UpdateWifiOnly, false),
             settings.flag(SettingKey.UpdateCharging, false),
-        ) { hours, background, wifi, charging -> UpdatePlan(hours, background, wifi, charging) }
-            .distinctUntilChanged()
+            settings.text(SettingKey.UpdateWindow),
+        ) { hours, background, wifi, charging, window ->
+            // With hours of the day chosen the system looks in every hour, so those hours are not missed. Whether a check is due is still decided then.
+            val every = if (hours > 0 && !DayWindow.read(window).allDay) 1 else hours
+            UpdatePlan(every, background, wifi, charging)
+        }.distinctUntilChanged()
             .collect { UpdatePlatform.plan(it) }
     }
     // Notices need a yes from the person on newer phones, asked once while notices are on, after the first steps, which ask it themselves.

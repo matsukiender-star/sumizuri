@@ -17,7 +17,6 @@ import coil3.size.Dimension
 import coil3.size.Precision
 import coil3.size.Size
 import com.sumizuri.app.data.net.SiteKinds
-import com.sumizuri.app.data.net.hostOf
 import com.sumizuri.app.source.host.store.SettingHeaders
 import com.sumizuri.app.source.model.PictureHeaders
 
@@ -117,6 +116,6 @@ object SourceReferers {
     // Only a picture on the server named in the source's settings gets them.
     fun filledOf(sourceId: String?, url: String): Map<String, String> {
         val filled = sourceId?.takeIf { it.isNotEmpty() }?.let { filledBySource[it] } ?: return emptyMap()
-        return if (hostOf(url).lowercase() in filled.hosts) filled.headers else emptyMap()
+        return if (filled.mayGoTo(url)) filled.headers else emptyMap()
     }
 }

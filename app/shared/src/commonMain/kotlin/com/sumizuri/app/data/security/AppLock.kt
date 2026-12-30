@@ -1,6 +1,9 @@
 package com.sumizuri.app.data.security
 
+import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.data.profile.PinAnswer
 import com.sumizuri.app.data.profile.ProfileLock
+import com.sumizuri.app.data.profile.waitAfter
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.data.settings.SettingsRepository
 import com.sumizuri.app.data.text.nowMillis
@@ -11,7 +14,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.concurrent.Volatile
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 // When the app hides itself from screenshots and the list of recent apps: never, only while incognito, or always.
 enum class SecureScreen { Off, Incognito, Always }
@@ -106,11 +115,49 @@ class AppLock(private val settings: SettingsRepository, private val scope: Corou
 
     suspend fun setSecureScreen(mode: SecureScreen) = settings.setText(SettingKey.SecureScreen, mode.name)
 
-    suspend fun setPin(pin: String) = settings.setText(SettingKey.LockPin, PinHash.of(pin))
+    suspend fun setPin(pin: String) {
+        settings.setText(SettingKey.LockPin, PinHash.of(pin))
+        count(0, Duration.ZERO)
+    }
 
-    suspend fun checkPin(pin: String): Boolean {
-        val kept = settings.textNow(SettingKey.LockPin) ?: return false
-        return PinHash.matches(pin, kept)
+    // One try at a time, so none slips past the count.
+    private val trying = Mutex()
+
+    // When the wait of this run ends, by a clock nobody can set forward.
+    private var waitEnds: TimeMark? = null
+
+    // How long the person still has to wait before another try.
+    fun waitLeft(): Duration = (waitEnds?.let { -it.elapsedNow() } ?: Duration.ZERO).coerceAtLeast(Duration.ZERO)
+
+    // Looks at a try, and opens the lock when it is right. It is counted before it is looked at, so closing the app in between gives nothing back, and after too many wrong ones each makes the person wait longer.
+    suspend fun open(pin: String): PinAnswer = trying.withLock {
+        val kept = settings.textNow(SettingKey.LockPin) ?: return@withLock PinAnswer.Wrong
+        val before = settings.textNow(SettingKey.LockWrong)?.toIntOrNull() ?: 0
+        // A wait kept from an earlier run goes on, and a clock set back never makes it longer than it was.
+        val until = settings.textNow(SettingKey.LockWaitUntil)?.toLongOrNull() ?: 0
+        val byDate = (until - nowMillis()).milliseconds.coerceIn(Duration.ZERO, waitAfter(before))
+        val left = maxOf(byDate, waitLeft())
+        if (left > Duration.ZERO) return@withLock hold(left)
+        val wait = waitAfter(before + 1)
+        count(before + 1, wait)
+        if (PinHash.matches(pin, kept)) {
+            count(0, Duration.ZERO)
+            unlock()
+            return@withLock PinAnswer.Right
+        }
+        AppLog.warn("lock", "wrong PIN, ${before + 1} in a row")
+        if (wait > Duration.ZERO) hold(wait) else PinAnswer.Wrong
+    }
+
+    private fun hold(wait: Duration): PinAnswer {
+        waitEnds = TimeSource.Monotonic.markNow() + wait
+        return PinAnswer.Wait(wait)
+    }
+
+    private suspend fun count(wrong: Int, wait: Duration) {
+        settings.setText(SettingKey.LockWrong, wrong.toString())
+        val until = if (wait > Duration.ZERO) nowMillis() + wait.inWholeMilliseconds else 0
+        settings.setText(SettingKey.LockWaitUntil, until.toString())
     }
 }
 

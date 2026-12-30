@@ -1,5 +1,7 @@
 package com.sumizuri.app.data.pair
 
+import com.sumizuri.app.data.net.ipv4Of
+
 // Sends a locked package to the TV of a link and tells whether the TV took it.
 expect suspend fun sendPair(link: PairLink, body: ByteArray): Boolean
 
@@ -8,7 +10,6 @@ fun isHomeAddress(address: String): Boolean {
     val host = address.substringBefore(':')
     val port = address.substringAfter(':', "").toIntOrNull() ?: return false
     if (port !in 1..65535) return false
-    val parts = host.split('.').mapNotNull { it.toIntOrNull() }
-    if (parts.size != 4 || parts.any { it !in 0..255 }) return false
+    val parts = ipv4Of(host) ?: return false
     return parts[0] == 10 || (parts[0] == 172 && parts[1] in 16..31) || (parts[0] == 192 && parts[1] == 168)
 }

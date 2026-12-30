@@ -184,7 +184,7 @@ class SourceMatcher(
                         ) {
                             emptyList()
                         } else {
-                            offers.list(look)
+                            offers.list(look, candidates.mapNotNullTo(HashSet()) { it.originId })
                         }
                     }
                     for (candidate in candidates) {
@@ -253,7 +253,7 @@ class SourceMatcher(
         look: Look,
         gate: Semaphore,
     ): Boolean = same.any { installed ->
-        val address = look.turnOrAddress(installed.id, addressesOf(candidate.url, installed.baseUrl))
+        val address = look.turnOrAddress(installed.id, addressesOf(candidate.url, installed))
         if (address !=
             null
         ) {
@@ -315,7 +315,7 @@ class SourceMatcher(
         source: Source,
         look: Look,
     ): SourceEntry? {
-        val forms = addressesOf(candidate.url, installed.baseUrl)
+        val forms = addressesOf(candidate.url, installed)
         if (look.addressesDied(installed.id)) return null
         for ((form, address) in look.learned.pick(installed.id, forms)) {
             // A title that is saved under that source already needs no look at the site.
@@ -387,6 +387,6 @@ class SourceMatcher(
             it !in sameOrigin && it !in byHost && wanted != null &&
                 (plainName(it.name) == wanted || siteNameOrNull(it.baseUrl) == site)
         }
-        return sameOrigin + byHost + byName
+        return onePerExtension(sameOrigin + byHost + byName)
     }
 }

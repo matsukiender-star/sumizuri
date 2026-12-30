@@ -36,8 +36,8 @@ import com.sumizuri.app.shared.resources.words_help_other
 import com.sumizuri.app.shared.resources.words_help_similar
 import com.sumizuri.app.shared.resources.words_help_terms
 import com.sumizuri.app.shared.resources.words_looks_like
+import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.chips.SoftActionChip
-import com.sumizuri.app.ui.kit.setting.settingPlate
 import com.sumizuri.app.ui.kit.text.NoteText
 import com.sumizuri.app.ui.kit.text.WorkingRow
 import com.sumizuri.app.ui.language.TranslatedLanguages
@@ -156,7 +156,7 @@ private fun Suggestion(from: String, text: String, onUse: (() -> Unit)?) {
     Column(
         Modifier
             .fillMaxWidth()
-            .settingPlate()
+            .softCard()
             .then(if (onUse != null) Modifier.clickable(onClick = onUse) else Modifier)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),

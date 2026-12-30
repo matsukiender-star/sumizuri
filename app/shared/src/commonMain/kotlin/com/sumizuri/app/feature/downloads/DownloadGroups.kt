@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -45,7 +44,6 @@ import com.sumizuri.app.shared.resources.storage_delete_title
 import com.sumizuri.app.shared.resources.try_again
 import com.sumizuri.app.ui.kit.card.CardPlace
 import com.sumizuri.app.ui.kit.card.cardRow
-import com.sumizuri.app.ui.kit.card.cardRowShape
 import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
 import com.sumizuri.app.ui.language.pluralStringResource
@@ -104,8 +102,7 @@ internal fun LazyListScope.downloadGroup(
                     } else {
                         0.dp
                     },
-                ).cardRow(place)
-                .clip(cardRowShape(place)),
+                ).cardRow(place),
         )
     }
     if (count == 1) return

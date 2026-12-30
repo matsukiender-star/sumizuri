@@ -15,6 +15,7 @@ import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.model.TitleNames
 import com.sumizuri.app.data.settings.SettingKey
 import com.sumizuri.app.feature.browse.BrowseLook
+import com.sumizuri.app.feature.browse.BrowseLookPicker
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.feature.settings.SettingsViewModel
 import com.sumizuri.app.navigation.NavTabs
@@ -22,8 +23,6 @@ import com.sumizuri.app.navigation.bar.NavLabels
 import com.sumizuri.app.navigation.bar.NavStyle
 import com.sumizuri.app.navigation.navTabs
 import com.sumizuri.app.shared.resources.Res
-import com.sumizuri.app.shared.resources.browse_look
-import com.sumizuri.app.shared.resources.browse_look_hint
 import com.sumizuri.app.shared.resources.browse_title
 import com.sumizuri.app.shared.resources.layout_group_motion
 import com.sumizuri.app.shared.resources.layout_group_navigation
@@ -210,10 +209,8 @@ fun LayoutRoute(
         }
         // What Browse opens on.
         SettingsSection(Res.string.browse_title) {
-            padded {
-                ChoiceSetting(Res.string.browse_look, BrowseLook.entries, BrowseLook.of(browse), {
-                    stringResource(it.label)
-                }, hint = Res.string.browse_look_hint) { look ->
+            row {
+                BrowseLookPicker(BrowseLook.of(browse)) { look ->
                     scope.launch { container.settings.setText(SettingKey.BrowseLook, look.key) }
                 }
             }

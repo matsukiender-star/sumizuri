@@ -54,13 +54,11 @@ import com.sumizuri.app.data.browse.foldersOf
 import com.sumizuri.app.data.browse.moveSource
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Repo
-import com.sumizuri.app.data.sources.RepoMigration
 import com.sumizuri.app.data.sources.RepoProblem
 import com.sumizuri.app.data.sources.UpdatesState
-import com.sumizuri.app.feature.browse.extensions.ExtensionsViewModel
 import com.sumizuri.app.feature.browse.extensions.RemoveRepoDialog
 import com.sumizuri.app.feature.browse.extensions.RepoMoveDialog
-import com.sumizuri.app.feature.browse.extensions.SourceFileImporter
+import com.sumizuri.app.feature.browse.extensions.extensionsModel
 import com.sumizuri.app.feature.tv.pair.TvPhonePair
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.folder_name
@@ -85,7 +83,7 @@ import com.sumizuri.app.source.repo.sameRepo
 import com.sumizuri.app.ui.kit.cover.SourceMark
 import com.sumizuri.app.ui.language.pluralStringResource
 import com.sumizuri.app.ui.language.stringResource
-import com.sumizuri.app.ui.text.languageName
+import com.sumizuri.app.ui.text.languageAndPlace
 import com.sumizuri.app.ui.tv.TvButton
 import com.sumizuri.app.ui.tv.TvOverlay
 import com.sumizuri.app.ui.tv.TvRow
@@ -113,14 +111,7 @@ internal fun TvBrowseRoute(onOpenSource: (InstalledSource) -> Unit, onOpenRepo: 
     var naming by remember { mutableStateOf<InstalledSource?>(null) }
     val own by remember(container) { container.session.browseFolders() }.collectAsStateWithLifecycle(emptyList())
     val moved by remember(container) { container.session.browseFolderOf() }.collectAsStateWithLifecycle(emptyMap())
-    val repoModel = viewModel {
-        ExtensionsViewModel(
-            container.repos,
-            container.updates,
-            SourceFileImporter(container.manager, container.sources),
-            RepoMigration(container.manager.repos, container.sources, container.database),
-        )
-    }
+    val repoModel = viewModel { extensionsModel(container) }
     val repoState by repoModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val videos = installed.filter { it.kind == Kind.Anime && it.enabled }
@@ -391,7 +382,7 @@ internal fun SourceTile(source: InstalledSource, onOpen: () -> Unit, modifier: M
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            languageName(source.lang),
+            languageAndPlace(source.lang),
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,

@@ -1,15 +1,12 @@
 package com.sumizuri.app.data.library
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.data.anilist.AniListNames
+import com.sumizuri.app.data.anilist.aniListNamesOf
+import com.sumizuri.app.data.anilist.searchAniList
 import com.sumizuri.app.data.text.nowMillis
-import io.ktor.client.HttpClient
-import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
-import io.ktor.http.contentType
-import io.ktor.http.isSuccess
+import com.sumizuri.app.data.tracker.obj
+import com.sumizuri.app.data.tracker.text
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -17,13 +14,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.put
 import okio.FileSystem
 import okio.Path
 
@@ -44,7 +38,6 @@ private const val Alike = 0.75
 
 // The covers of the seasons of an anime, found on AniList by the names of the seasons. What is found for a title out of the library is kept five minutes, and for a title in the library on disk until the cache is cleared.
 class SeasonCovers(private val folder: Path) {
-    private val http = HttpClient { install(HttpTimeout) { requestTimeoutMillis = 10_000 } }
     private val lock = Mutex()
     private val recent = HashMap<String, Pair<Long, String?>>()
     private var kept: MutableMap<String, String>? = null
@@ -144,24 +137,11 @@ class SeasonCovers(private val folder: Path) {
         val queries = names.associateWith(::seasonQueries)
         val asked = queries.values.flatten().distinct()
         // Suki: adult anime are left out, so a series named like one, such as Euphoria, never gets its poster.
-        val fields = asked.indices.joinToString(" ") {
-            "a$it: Page(perPage: 3) { media(search: \$s$it, type: ANIME, isAdult: false) { title { romaji english native } synonyms coverImage { extraLarge large } } }"
-        }
-        val params = asked.indices.joinToString(", ") { "\$s$it: String" }
-        val body = buildJsonObject {
-            put("query", "query($params) { $fields }")
-            put("variables", buildJsonObject { asked.forEachIndexed { index, query -> put("s$index", query) } })
-        }
-        val answer = http.post("https://graphql.anilist.co") {
-            contentType(ContentType.Application.Json)
-            setBody(body.toString())
-        }
-        if (!answer.status.isSuccess()) throw IllegalStateException("AniList answered ${answer.status.value}")
-        val data = Json.parseToJsonElement(answer.bodyAsText()).jsonObject["data"] as? JsonObject ?: return emptyMap()
+        val answers = searchAniList(asked, 3, "$AniListNames coverImage { extraLarge large }", adult = false) { true }
         val out = HashMap<String, String>()
         for ((name, tries) in queries) {
             val hit = tries.firstNotNullOfOrNull { query ->
-                coverFor(query, data["a${asked.indexOf(query)}"])?.let { query to it }
+                coverFor(query, answers[asked.indexOf(query)])?.let { query to it }
             } ?: continue
             if (hit.first != tries.first()) AppLog.info(Tag, "the season $name was found as ${hit.first}")
             out[name] = hit.second
@@ -170,27 +150,14 @@ class SeasonCovers(private val folder: Path) {
     }
 
     // The cover of the found title most alike to what was asked, when one is alike enough.
-    private fun coverFor(query: String, answer: Any?): String? {
-        val media = ((answer as? JsonObject)?.get("media") as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
-        val best = media
-            .map { it to likeness(query, titlesOf(it)) }
+    private fun coverFor(query: String, found: List<JsonObject>): String? {
+        val best = found
+            .map { it to likeness(query, aniListNamesOf(it)) }
             .filter { it.second >= Alike }
             .maxByOrNull { it.second }
             ?.first ?: return null
-        val cover = best["coverImage"] as? JsonObject
-        return (cover?.get("extraLarge") as? JsonPrimitive)?.contentOrNull
-            ?: (cover?.get("large") as? JsonPrimitive)?.contentOrNull
-    }
-
-    private fun titlesOf(media: JsonObject): List<String> {
-        val title = media["title"] as? JsonObject
-        val names = listOf(
-            "romaji",
-            "english",
-            "native",
-        ).mapNotNull { (title?.get(it) as? JsonPrimitive)?.contentOrNull }
-        val synonyms = (media["synonyms"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
-        return names + synonyms
+        val cover = best["coverImage"].obj()
+        return cover.text("extraLarge") ?: cover.text("large")
     }
 
     private suspend fun keptCovers(): MutableMap<String, String> {

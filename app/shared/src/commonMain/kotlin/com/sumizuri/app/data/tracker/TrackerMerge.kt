@@ -1,5 +1,7 @@
 package com.sumizuri.app.data.tracker
 
+import androidx.room3.withWriteTransaction
+import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.db.tracker.LastRead
 import com.sumizuri.app.data.db.tracker.TrackerLinkEntity
 import com.sumizuri.app.data.text.nowMillis
@@ -144,4 +146,23 @@ internal fun followReading(
             link.copy(progress = read, status = next.code, changedAt = now)
         }
     }
+}
+
+// A link as a sync read it, and as it leaves it.
+internal typealias LinkWrite = Pair<TrackerLinkEntity, TrackerLinkEntity>
+
+// Writes what a sync found. The links were read before the tracker answered, which can take long, so each is read again: one that was unlinked meanwhile stays away, and one the person changed keeps that change, which goes to the tracker with the next sync.
+internal suspend fun AppDatabase.keepLinks(writes: List<LinkWrite>) = withWriteTransaction {
+    val links = trackerLinks()
+    val kept = writes.mapNotNull { (before, final) ->
+        val now = links.get(before.titleId, before.tracker, before.season)?.takeIf { it.remoteId == before.remoteId }
+        val same = now?.status == before.status && now.progress == before.progress &&
+            now.score == before.score && now.changedAt == before.changedAt
+        if (now == null || same) {
+            final.takeIf { now != null }
+        } else {
+            final.copy(status = now.status, progress = now.progress, score = now.score, changedAt = now.changedAt)
+        }
+    }
+    links.putAll(kept)
 }

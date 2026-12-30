@@ -27,7 +27,11 @@ data class ShelfCondition(
             (actual == value) == (op == ConditionOp.Is)
         }
 
-        ValueKind.Flag -> title.favorite == (value == "true")
+        ValueKind.Flag -> (value == "true") == when (field) {
+            ConditionField.Saved -> title.id in context.facts.saved
+            ConditionField.Tracked -> title.id in context.facts.tracked
+            else -> title.favorite
+        }
 
         ValueKind.Number -> numeric(title, context)
 
@@ -78,6 +82,8 @@ data class ShelfCondition(
 
             ConditionField.Genre -> title.genres
 
+            ConditionField.Language -> listOf(context.facts.languages[title.sourceId].orEmpty())
+
             else -> listOf(title.name)
         }
         val wanted = value.trim()
@@ -108,20 +114,34 @@ object ShelfConditions {
     private fun unescape(value: String): String = value.replace("%0A", "\n").replace("%7C", "|").replace("%25", "%")
 }
 
+// What the conditions ask about that a title does not carry itself: the titles with something saved, the ones a tracker follows, and the language of each source.
+data class ShelfFacts(
+    val saved: Set<Long> = emptySet(),
+    val tracked: Set<Long> = emptySet(),
+    val languages: Map<String, String> = emptyMap(),
+)
+
 // What the conditions of a shelf need to know besides a title: the names of the installed sources, the time now in milliseconds, and when each title was last read and had its newest chapter, for the conditions that ask.
 class ShelfContext(
     val sourceNames: Map<String, String>,
     val now: Long,
     val lastRead: Map<Long, Long> = emptyMap(),
     val latest: Map<Long, Long> = emptyMap(),
+    val facts: ShelfFacts = ShelfFacts(),
 ) {
     companion object {
         // The context with the times the entries of the library carry.
-        fun of(sourceNames: Map<String, String>, now: Long, entries: List<LibraryEntry>) = ShelfContext(
+        fun of(
+            sourceNames: Map<String, String>,
+            now: Long,
+            entries: List<LibraryEntry>,
+            facts: ShelfFacts = ShelfFacts(),
+        ) = ShelfContext(
             sourceNames,
             now,
             entries.filter { it.lastRead > 0 }.associate { it.title.id to it.lastRead },
             entries.filter { it.latest > 0 }.associate { it.title.id to it.latest },
+            facts,
         )
     }
 }

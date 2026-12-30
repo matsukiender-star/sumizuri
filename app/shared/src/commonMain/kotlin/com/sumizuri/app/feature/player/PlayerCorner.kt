@@ -58,13 +58,12 @@ internal fun BoxScope.PlayerCornerButtons(
     )
     val bottom = WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
     val start = PaddingValues(start = 20.dp, bottom = lift)
-    val video = state.current
-    if (video != null && (video.intro != null || video.outro != null)) {
+    if (state.intro != null || state.outro != null) {
         PlayerCorner(Alignment.BottomStart, bottom, start) {
-            PlayerMarkerButton(player.positionMs, player.durationMs, video.intro, video.outro, onMarker)
+            PlayerMarkerButton(player.positionMs, player.durationMs, state.intro, state.outro, onMarker)
         }
     }
-    if (controls && video?.intro == null) {
+    if (controls && state.intro == null) {
         PlayerCorner(Alignment.BottomStart, bottom, start) { PlayerSkipButton(skipSeconds, onSkip) }
     }
     PlayerCorner(Alignment.BottomEnd, bottom, PaddingValues(end = 20.dp, bottom = lift)) {

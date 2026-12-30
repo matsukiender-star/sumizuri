@@ -17,14 +17,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.ui.kit.card.CardPlace
 import com.sumizuri.app.ui.kit.card.cardRow
-import com.sumizuri.app.ui.kit.card.cardRowShape
 
 // One line of a choice, as a row of the card the lines share: an icon in the color of the theme, the name and a note under it, and on the right a tick when it is the one chosen, or the value it is set to with an arrow for a line that opens more choices. The chosen line is tinted.
 @Composable
@@ -43,7 +41,6 @@ internal fun PickerRow(
         Modifier
             .fillMaxWidth()
             .cardRow(place, tint = if (selected) scheme.primary.copy(alpha = 0.12f) else null)
-            .clip(cardRowShape(place))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

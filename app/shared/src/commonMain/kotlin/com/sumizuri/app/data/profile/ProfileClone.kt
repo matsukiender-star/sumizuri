@@ -12,12 +12,13 @@ import kotlinx.coroutines.withContext
 import okio.FileSystem
 import okio.Path
 
-// What a new profile does not take from the one it is made from: the titles with their chapters and marks, the shelves, the log, what was searched for, the settings that are about the place the reader was at, and the link to a profile on the sync server. The link has to go, or the new profile syncs with the same server profile as the one it was made from, and fills with its library.
+// What a new profile does not take from the one it is made from: the titles with their chapters and marks, the shelves, the lists, the log, what was searched for, the settings that are about the place the reader was at, and the link to a profile on the sync server. The link has to go, or the new profile syncs with the same server profile as the one it was made from, and fills with its library.
 private val Emptied = listOf(
     "DELETE FROM title",
     "DELETE FROM category",
+    "DELETE FROM reading_list",
     "DELETE FROM log",
-    "DELETE FROM setting WHERE name LIKE 'session.%' OR name LIKE 'cover.focus.%' OR name LIKE 'reader.title.%' OR name LIKE 'memo.%' OR name = 'library.category'",
+    "DELETE FROM setting WHERE name LIKE 'session.%' OR name LIKE 'cover.focus.%' OR name LIKE 'reader.title.%' OR name LIKE 'rules.title.%' OR name LIKE 'memo.%' OR name = 'library.category'",
     "DELETE FROM setting WHERE name IN ('${SettingKey.SyncLibraryId}', '${LibrarySyncer.LastAtKey}', '${LibrarySyncer.HistoryKey}')",
 )
 
@@ -25,10 +26,9 @@ private val Emptied = listOf(
 suspend fun cloneWithoutLibrary(from: Path, to: Path, system: FileSystem = FileSystem.SYSTEM) =
     withContext(Dispatchers.IO) {
         val driver = BundledSQLiteDriver()
-        // What is waiting in the journal goes into the file first, so the copy has everything.
-        driver.open(from.toString()).use { it.run("PRAGMA wal_checkpoint(TRUNCATE)") }
-        system.copy(from, to)
         try {
+            // The database writes the copy itself, so it is whole even while the profile is open and saves something.
+            driver.open(from.toString()).use { it.run("VACUUM INTO '${to.toString().replace("'", "''")}'") }
             driver.open(to.toString()).use { connection ->
                 connection.execSQL("PRAGMA foreign_keys = ON")
                 for (sql in Emptied) connection.execSQL(sql)

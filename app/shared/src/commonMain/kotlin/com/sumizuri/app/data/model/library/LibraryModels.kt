@@ -5,6 +5,8 @@ import com.sumizuri.app.data.model.Status
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.data.model.library.shelf.ShelfCondition
 import com.sumizuri.app.data.model.library.shelf.ShelfContext
+import com.sumizuri.app.data.model.rules.OwnRules
+import com.sumizuri.app.navigation.bar.NavGlyph
 
 // A shelf of the library with how many titles it holds.
 data class Category(
@@ -26,6 +28,12 @@ data class Category(
     val matchAll: Boolean = true,
     // Marked as 18+ by the person, which hides the shelf while titles for older readers are hidden.
     val adult: Boolean = false,
+    // What the titles on the shelf do in their own way when chapters are checked and saved.
+    val rules: OwnRules = OwnRules.None,
+    // The icon of the shelf, whether it has no tab in the library, and the most titles it shows, with 0 for all.
+    val icon: NavGlyph? = null,
+    val hidden: Boolean = false,
+    val most: Int = 0,
 ) {
     // The conditions that have a value, which are the ones that count.
     private val active: List<ShelfCondition> get() = conditions.filter { it.complete }

@@ -26,11 +26,11 @@ import com.sumizuri.app.shared.resources.words_replace_all
 import com.sumizuri.app.shared.resources.words_replace_skipped
 import com.sumizuri.app.shared.resources.words_replace_with
 import com.sumizuri.app.ui.kit.art.InkButton
+import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.chips.ChipRow
 import com.sumizuri.app.ui.kit.chips.ToggleChip
 import com.sumizuri.app.ui.kit.input.SoftField
 import com.sumizuri.app.ui.kit.page.AppSheet
-import com.sumizuri.app.ui.kit.setting.settingPlate
 import com.sumizuri.app.ui.kit.text.NoteText
 import com.sumizuri.app.ui.language.pluralStringResource
 import com.sumizuri.app.ui.language.stringResource
@@ -120,7 +120,7 @@ internal fun FindReplaceSheet(
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for ((line, next) in found.changes.entries.take(MostShown)) {
             Column(
-                Modifier.fillMaxWidth().settingPlate().padding(horizontal = 14.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().softCard().padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Text(

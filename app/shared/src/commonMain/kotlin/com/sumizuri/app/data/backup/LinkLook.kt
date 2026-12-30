@@ -1,5 +1,8 @@
 package com.sumizuri.app.data.backup
 
+import com.sumizuri.app.source.jar.JarNotes
+import com.sumizuri.app.source.repo.EngineKind
+import com.sumizuri.app.source.repo.InstalledSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -152,6 +155,10 @@ internal fun addressesOf(url: String, baseUrl: String): Map<AddressForm, String>
     }.filterValues { it.isNotBlank() }
 }
 
+// The forms for one source. An extension in a JAR knows a title by the very address the phone app kept, so nothing else is tried.
+internal fun addressesOf(url: String, source: InstalledSource): Map<AddressForm, String> =
+    if (source.engineKind == EngineKind.Jar) mapOf(AddressForm.Given to url) else addressesOf(url, source.baseUrl)
+
 // Which form worked for each source during one look. The titles of one source are all written the same way, so once one form worked the others are not asked for, as each wrong one can take a minute. Addresses with an id at the end are another way of writing, so they are learned apart.
 internal class LearnedForms {
     private val known = MutableStateFlow(emptyMap<Pair<String, Boolean>, AddressForm>())
@@ -171,4 +178,14 @@ internal class LearnedForms {
     }
 
     private fun keyOf(sourceId: String, forms: Map<AddressForm, String>) = sourceId to (AddressForm.IdFirst in forms)
+}
+
+// An extension in a JAR can hold the same site in a hundred languages, and one of them is enough to find a title. One for every language comes first, and then the English one.
+internal fun onePerExtension(found: List<InstalledSource>): List<InstalledSource> {
+    if (found.none { it.engineKind == EngineKind.Jar }) return found
+    val (exact, others) = found.withIndex().partition { it.index == 0 }
+    val order = listOf("all", "en")
+    return (exact + others.sortedBy { (_, source) -> order.indexOf(source.lang).takeIf { it >= 0 } ?: order.size })
+        .map { it.value }
+        .distinctBy { source -> JarNotes.of(source.extra)?.packageName ?: source.id }
 }

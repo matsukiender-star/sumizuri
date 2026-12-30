@@ -124,3 +124,22 @@ fun matchChapters(old: List<ChapterEntity>, new: List<ChapterEntity>): Map<Long,
         }
     }
 }
+
+// Pairs the saved chapters with the ones a source lists, as the id of the saved one to the place in the list. The listed ones are made the way they would be saved, so they are paired as a move pairs them.
+fun pairChapters(saved: List<ChapterEntity>, listed: List<SourceChapter>): Map<Long, Int> {
+    val numbers = chapterNumbers(listed)
+    val made = listed.mapIndexed { index, chapter ->
+        ChapterEntity(
+            id = index + 1L,
+            titleId = 0,
+            url = chapter.url,
+            number = numbers[index],
+            name = chapter.title,
+            publishedAt = 0,
+            bookmarked = false,
+            season = chapter.season,
+            language = chapter.language,
+        )
+    }
+    return matchChapters(saved, made).mapValues { (it.value - 1).toInt() }
+}

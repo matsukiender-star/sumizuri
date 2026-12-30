@@ -6,15 +6,14 @@ import com.sumizuri.app.data.db.setting.SettingEntity
 import com.sumizuri.app.data.db.title.UnreadCount
 import com.sumizuri.app.data.migration.numberKey
 import com.sumizuri.app.data.model.Facet
-import com.sumizuri.app.data.model.chapterTags
 import com.sumizuri.app.data.model.facetsFrom
-import com.sumizuri.app.data.model.facetsOf
 import com.sumizuri.app.data.settings.HiddenFacetsPrefix
 import com.sumizuri.app.data.settings.HideDuplicatesKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 
@@ -68,13 +67,12 @@ internal class UnreadCounts(private val db: AppDatabase) {
             hiding.keys.chunked(Chunk).sumOf { ids -> db.chapters().unreadUpdateIdsOf(ids, kind).count { it in gone } }
     }
 
-    // The titles of the library with a chapter left to read.
-    suspend fun withUnread(): List<Long> {
-        val hiding = hiddenOf(db.settings().withPrefix(HiddenFacetsPrefix))
-        return db.titles().libraryIdsWithUnread().filter { id ->
-            hiding[id]?.let { shownCount(id, it, once = false).unread > 0 } ?: true
-        }
-    }
+    // The titles of the library with more than so many chapters left to read.
+    suspend fun withUnread(over: Int): List<Long> = all
+        .first()
+        .filter { (_, count) -> count.unread > over }
+        .keys
+        .toList()
 
     private fun hiddenOf(rows: List<SettingEntity>): Map<Long, Set<Facet>> = rows
         .mapNotNull { row ->

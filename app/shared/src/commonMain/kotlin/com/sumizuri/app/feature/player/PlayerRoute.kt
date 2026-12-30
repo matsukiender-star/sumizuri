@@ -15,6 +15,7 @@ import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.model.ChapterPlace
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.player.PlayerPrefs
+import com.sumizuri.app.feature.elsewhere.ElsewhereNote
 import com.sumizuri.app.feature.player.overlay.subtitleStyle
 import com.sumizuri.app.feature.reader.ChapterOpening
 import com.sumizuri.app.feature.reader.OpeningLayer
@@ -25,6 +26,7 @@ import com.sumizuri.app.playback.PlayerWindow
 import com.sumizuri.app.playback.rememberPlayerEngine
 import com.sumizuri.app.playback.touchPlayer
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.elsewhere_looking
 import com.sumizuri.app.shared.resources.player_loading_finding
 import com.sumizuri.app.shared.resources.player_loading_opening
 import com.sumizuri.app.shared.resources.player_loading_opening_quality
@@ -73,6 +75,8 @@ fun PlayerRoute(chapterId: Long, onBack: () -> Unit, opening: ChapterPlace? = nu
             container.playerPrefs,
             container.reading,
             container.downloads,
+            container.others,
+            container.skipTimes,
         )
     }
     DisposableEffect(session) {
@@ -81,6 +85,7 @@ fun PlayerRoute(chapterId: Long, onBack: () -> Unit, opening: ChapterPlace? = nu
     }
     val state by session.state.collectAsStateWithLifecycle()
     val player by engine.state.collectAsStateWithLifecycle()
+    PlayerSystemControls(state, session, engine, opening?.coverUrl)
     // Once the first frame is up the opening stays gone, so a wait for more of the stream later shows the small card of the player instead. A failure lets the player show why.
     var started by remember(chapterId) { mutableStateOf(false) }
     val showing =
@@ -92,9 +97,12 @@ fun PlayerRoute(chapterId: Long, onBack: () -> Unit, opening: ChapterPlace? = nu
         delay(FirstFrameWaitMs.milliseconds)
         started = true
     }
-    OpeningLayer(done = started, opening = { EpisodeOpening(opening, state, player, turning, onBack) }) {
+    OpeningLayer(done = started && !state.elsewhere.looking, opening = {
+        EpisodeOpening(opening, state, player, turning, onBack)
+    }) {
         // A TV has a player of its own, moved with the remote.
         if (LocalTv.current) TvPlayerScreen(session, engine, onBack) else PlayerScreen(session, engine, onBack)
+        ElsewhereNote(state.elsewhere, visible = state.phase == PlayerPhase.Ready)
     }
 }
 
@@ -127,13 +135,14 @@ private fun EpisodeOpening(
             stringResource(Res.string.player_loading_resuming, formatTime(it))
         } ?: stringResource(Res.string.player_loading_starting)
     }
+    val looking = state?.elsewhere?.looking == true
     ChapterOpening(
         cover = opening?.coverUrl,
         sourceId = opening?.sourceId,
         heading = heading,
         titleName = state?.titleName?.ifEmpty { null } ?: opening?.titleName,
         onBack = onBack,
-        note = note,
+        note = if (looking) stringResource(Res.string.elsewhere_looking) else note,
         hold = turning,
         steps = OpeningSteps(step, OpeningStepCount),
     )

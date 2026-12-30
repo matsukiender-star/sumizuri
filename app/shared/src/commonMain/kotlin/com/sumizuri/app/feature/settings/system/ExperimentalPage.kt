@@ -3,6 +3,7 @@ package com.sumizuri.app.feature.settings.system
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Science
@@ -27,6 +28,9 @@ import com.sumizuri.app.data.translate.models.ModelState
 import com.sumizuri.app.data.translate.models.ModelStore
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.experimental_jars
+import com.sumizuri.app.shared.resources.experimental_jars_hint
+import com.sumizuri.app.shared.resources.experimental_jars_note
 import com.sumizuri.app.shared.resources.experimental_models
 import com.sumizuri.app.shared.resources.experimental_models_failed
 import com.sumizuri.app.shared.resources.experimental_models_fetching
@@ -46,6 +50,7 @@ import com.sumizuri.app.shared.resources.suki_experimental_live
 import com.sumizuri.app.shared.resources.suki_experimental_live_hint
 import com.sumizuri.app.shared.resources.suki_experimental_subtitles
 import com.sumizuri.app.shared.resources.suki_experimental_subtitles_hint
+import com.sumizuri.app.source.jar.jarsRun
 import com.sumizuri.app.ui.kit.art.InkLinearProgressIndicator
 import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.card.ExperimentalTag
@@ -76,6 +81,17 @@ fun ExperimentalRoute(onBack: () -> Unit) {
                     icon = Icons.Outlined.Science,
                 )
             }
+        }
+        // Extensions made for Mihon, which run translated.
+        if (jarsRun) {
+            ExperimentCard(
+                Experiment.MihonExtensions,
+                on,
+                Icons.Outlined.Extension,
+                Res.string.experimental_jars,
+                Res.string.experimental_jars_hint,
+                Res.string.experimental_jars_note,
+            )
         }
         // Manga pages put in the language of the app, with the models that read them.
         if (CanRunModels) {

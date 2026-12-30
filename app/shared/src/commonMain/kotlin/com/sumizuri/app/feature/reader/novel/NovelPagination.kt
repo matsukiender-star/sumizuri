@@ -39,7 +39,7 @@ suspend fun paginate(
             continue
         }
         val text = paragraph.text.orEmpty()
-        val layout = measurer.measure(text, style, constraints = Constraints(maxWidth = width))
+        val layout = measurer.measure(text, style, constraints = Constraints(maxWidth = width.coerceAtLeast(1)))
         var line = 0
         while (line < layout.lineCount) {
             val before = if (line == 0 && chunks.isNotEmpty()) gap else 0

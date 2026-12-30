@@ -146,7 +146,9 @@ actual fun rememberFilesImporter(onPicked: (List<PickedFile>) -> Unit): () -> Un
                                 )?.use { cursor ->
                                     if (cursor.moveToFirst()) cursor.getString(0) else null
                                 } ?: "file-$index"
-                        val target = context.copyPicked(uri, File(folder, "$index-$name")) ?: return@runCatching null
+                        val target =
+                            context.copyPicked(uri, File(folder, "$index-${name.substringAfterLast('/')}"))
+                                ?: return@runCatching null
                         PickedFile(name, target.toOkioPath(), temporary = true)
                     }.getOrNull()
                 }

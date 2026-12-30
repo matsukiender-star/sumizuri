@@ -56,7 +56,7 @@ import com.sumizuri.app.ui.kit.page.fullSpan
 import com.sumizuri.app.ui.kit.page.readableLine
 import com.sumizuri.app.ui.language.pluralStringResource
 import com.sumizuri.app.ui.language.stringResource
-import com.sumizuri.app.ui.text.languageName
+import com.sumizuri.app.ui.text.languageAndPlace
 
 // What the list of sources can ask for.
 internal class SourceListCalls(
@@ -164,7 +164,7 @@ private fun LazyGridScope.part(
 @Composable
 private fun groupTitle(name: GroupName): String = when (name) {
     is GroupName.OfRepo -> name.name
-    is GroupName.OfLanguage -> languageName(name.code)
+    is GroupName.OfLanguage -> languageAndPlace(name.code)
     GroupName.ByHand -> stringResource(Res.string.repos_by_hand)
     GroupName.Device -> stringResource(Res.string.local_on_device)
     GroupName.All -> stringResource(Res.string.browse_all)

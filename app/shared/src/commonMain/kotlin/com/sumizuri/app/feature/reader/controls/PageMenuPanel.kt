@@ -50,6 +50,7 @@ import com.sumizuri.app.shared.resources.reader_page_save
 import com.sumizuri.app.shared.resources.reader_page_saved
 import com.sumizuri.app.shared.resources.reader_page_set_cover
 import com.sumizuri.app.shared.resources.reader_page_share
+import com.sumizuri.app.source.jar.LazyPage
 import com.sumizuri.app.source.model.Descramble
 import com.sumizuri.app.ui.kit.dock.DockAction
 import com.sumizuri.app.ui.kit.dock.LocalDockLabels
@@ -145,8 +146,8 @@ fun PageMenuPanel(
                 },
             )
         }
-        // The address of a picture on the device means nothing outside the app.
-        if (!isLocalAddress(address)) {
+        // The address of a picture on the device, or of one only its source can fetch, means nothing outside the app.
+        if (!isLocalAddress(address) && !LazyPage.fits(address)) {
             add(
                 PageAction(Icons.Outlined.Link, stringResource(Res.string.reader_page_copy_link)) {
                     copy(address)

@@ -28,7 +28,6 @@ import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.motion.RollingCount
 import com.sumizuri.app.ui.motion.feedbackScale
-import com.sumizuri.app.ui.text.agoText
 import com.sumizuri.app.ui.text.displayName
 
 // A new chapter as a soft card like the chapter rows: a cover, the title, and under it which chapter it is and when it came, with the count and the button at the end. The time sits under the name so a phone keeps the whole line for the name. The compact list has a smaller cover.
@@ -64,22 +63,7 @@ internal fun UpdateCardRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    feedSpanText(item.title.kind, item.numbers, item.name),
-                    Modifier.weight(1f, fill = false),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    "  ·  " + agoText(item.at),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.outline,
-                    maxLines = 1,
-                )
-            }
+            LineWithTime(feedSpanText(item.title.kind, item.numbers, item.name), item.at)
         }
         if (item.count > 1) CountPill(item.count)
         if (onClear != null) FeedActionButton(FeedAction.Clear, item.title.kind, onClear)

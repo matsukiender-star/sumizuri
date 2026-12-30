@@ -44,6 +44,9 @@ interface PlayerEngine {
     // Asks for the small picture of the video at a time.
     fun thumbnailAt(positionMs: Long) = Unit
 
+    // What the media controls of the system show, or nothing to take them away.
+    fun setNowPlaying(playing: NowPlaying?) = Unit
+
     // Lets go of the video and what plays it. The engine cannot be used after.
     fun release()
 }

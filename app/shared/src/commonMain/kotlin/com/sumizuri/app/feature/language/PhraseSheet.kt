@@ -66,7 +66,7 @@ import com.sumizuri.app.ui.kit.art.InkTextButton
 import com.sumizuri.app.ui.kit.chips.SoftActionChip
 import com.sumizuri.app.ui.kit.input.SoftField
 import com.sumizuri.app.ui.kit.page.AppSheet
-import com.sumizuri.app.ui.kit.setting.settingPlate
+import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.text.NoteText
 import com.sumizuri.app.ui.language.stringResource
 
@@ -210,7 +210,7 @@ private fun phraseFrom(forms: List<PluralForm>, typed: Map<PluralForm, String>):
 @Composable
 private fun English(line: TranslateLine) {
     Column(
-        Modifier.fillMaxWidth().settingPlate().padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().softCard().padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(

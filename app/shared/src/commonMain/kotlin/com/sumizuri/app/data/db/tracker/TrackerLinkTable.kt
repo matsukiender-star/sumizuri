@@ -100,6 +100,9 @@ interface TrackerLinkDao {
     )
     suspend fun unlinked(tracker: String): List<LibraryTitle>
 
+    @Query("SELECT DISTINCT titleId FROM tracker_link")
+    fun observeTitles(): Flow<List<Long>>
+
     @Query("SELECT * FROM tracker_link")
     suspend fun everything(): List<TrackerLinkEntity>
 

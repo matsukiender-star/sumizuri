@@ -65,7 +65,7 @@ fun ContinuousReader(state: ReaderState, view: ReaderView, onOpenChapter: (Long)
     val settings = state.settings
     val list = rememberLazyListState(initialFirstVisibleItemIndex = view.startPage)
     val scope = rememberCoroutineScope()
-    val last = state.pages.size - 1
+    val last = (state.pages.size - 1).coerceAtLeast(0)
     val page by remember(last) { derivedStateOf { list.firstVisibleItemIndex.coerceIn(0, last) } }
     var height by remember { mutableIntStateOf(0) }
     val ink = settings.background.ink()

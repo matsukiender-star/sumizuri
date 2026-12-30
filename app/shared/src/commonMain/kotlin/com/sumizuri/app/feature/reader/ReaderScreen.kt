@@ -34,6 +34,7 @@ import com.sumizuri.app.data.model.controls.TapLayout
 import com.sumizuri.app.data.model.reader.ReaderLookup
 import com.sumizuri.app.data.model.reader.ReaderMode
 import com.sumizuri.app.data.model.reader.ReaderWidth
+import com.sumizuri.app.feature.elsewhere.ElsewhereNote
 import com.sumizuri.app.feature.reader.controls.ChaptersPanel
 import com.sumizuri.app.feature.reader.controls.DockPanel
 import com.sumizuri.app.feature.reader.controls.PageMenuPanel
@@ -104,14 +105,15 @@ fun ReaderScreen(state: ReaderState, actions: ReaderActions, opening: ChapterPla
     }
     // A chapter opened from the reader comes in as before the opening card: a small spinner while it loads, and the card only to say why it failed.
     OpeningLayer(
-        done = (ready && drawn) || (quiet && state.message == null),
-        opening = { ReaderStatus(state, actions.onRetry, actions.onSolve, actions.onBack, opening) },
+        done = (ready && drawn) || (quiet && state.message == null && !state.elsewhere.looking),
+        opening = { ReaderStatus(state, actions, opening) },
     ) {
         if (ready) {
             CompositionLocalProvider(LocalPageShown provides { drawn = true }) {
                 val translations = translator.translations.takeIf { translator.active }.orEmpty()
                 val shown = remember(state, translations) { state.translatedWith(translations) }
                 Reader(shown, actions, if (state.isText) translator else rememberPageTranslator(state))
+                ElsewhereNote(state.elsewhere)
             }
         } else if (quiet) {
             Box(

@@ -1,5 +1,8 @@
 package com.sumizuri.app.data.account
 
+import okio.FileSystem
+import okio.Path
+
 // Locks small secrets with a key of the system that only this user on this device can use: the Android Keystore on an Android phone, the Keychain on an iPhone, the data protection of Windows, and the key store of the system on Linux and a Mac. Where the system has none, sealing gives null and the file is only kept private.
 expect object DeviceSecret {
     // Whether secrets are sealed on this device, for saying so on the pages that keep them.
@@ -11,4 +14,11 @@ expect object DeviceSecret {
 
     // Lets only the person who owns the file read it, where the system allows that.
     fun keepPrivate(file: String)
+}
+
+// Writes a file only this user can read. It is made private while it is still empty, so nobody else can read it at any moment.
+internal fun FileSystem.writePrivately(file: Path, text: String) {
+    write(file) { }
+    DeviceSecret.keepPrivate(file.toString())
+    write(file) { writeUtf8(text) }
 }

@@ -55,7 +55,7 @@ internal object WindowsSetup {
         File(folder, SettingsFile)
             .takeIf { it.isFile }
             ?.readLines(Charsets.UTF_8)
-            ?.map { it.removePrefix("").trim() }
+            ?.map { it.removePrefix("\uFEFF").trim() }
             ?.firstOrNull { it.startsWith("DataFolder=") }
             ?.substringAfter('=')
             ?.trim()

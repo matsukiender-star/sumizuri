@@ -27,16 +27,20 @@ private val OwnItems = setOf(
     "profiles", "backups", "browser", "browser-edge", "covers", "downloads", "local", "logs", "models", "pages",
     "avatars", "profiles.json", "places.json", "sync.json", "network.json", "nearby.json", "profile-pins.json",
     "anilist-season-covers.json", "tvmaze-season-covers.json", "start-color.txt", "build-links.args",
-    "start-tries.txt", "safe-next.txt", "crash.txt", "crash-last.txt",
+    "start-tries.txt", "safe-next.txt", "crash.txt", "crash-last.txt", "languages",
 )
 
-// The note in the usual folder: where the library is now, where it goes at the next start, and the folder it left that still has to be cleared. An empty next is the usual folder.
+// The names of a folder the app makes for itself, where everything in it is the library.
+private val OwnFolders = setOf("sumizuri", ".sumizuri")
+
+// The note in the usual folder: where the library is now, where it goes at the next start, and the folder it left that still has to be cleared, with the names of what was copied from there. An empty next is the usual folder.
 @Serializable
 private data class HomeNote(
     val now: String? = null,
     val next: String? = null,
     val opens: Boolean = false,
     val leftover: String? = null,
+    val copied: List<String> = emptyList(),
     val problem: String? = null,
 )
 
@@ -110,24 +114,26 @@ object LibraryHome : LibraryPlace {
                 keep(usual, HomeNote(now = next.ifEmpty { null }))
                 return@withContext
             }
-            copyAll(from, to, progress)
-            keep(usual, HomeNote(now = next.ifEmpty { null }, leftover = from.absolutePath))
+            val copied = copyAll(from, to, progress)
+            keep(usual, HomeNote(now = next.ifEmpty { null }, leftover = from.absolutePath, copied = copied))
             clearLeftover(usual)
         } catch (error: Exception) {
             AppLog.error("places", "the library could not be moved", error)
-            quietly { if (File(to, CopyMark).exists()) clear(to) }
+            quietly { if (File(to, CopyMark).exists()) clearCopy(to) }
             keep(usual, note.copy(next = null, opens = false, problem = error.message ?: error.toString()))
         }
     }
 
-    private suspend fun copyAll(from: File, to: File, progress: (Long, Long) -> Unit) {
+    // Gives the names of what was copied.
+    private suspend fun copyAll(from: File, to: File, progress: (Long, Long) -> Unit): List<String> {
         check(!hasLibrary(to)) { "There is a library in ${to.absolutePath} already" }
         to.mkdirs()
-        if (File(to, CopyMark).exists()) clear(to)
+        if (File(to, CopyMark).exists()) clearCopy(to)
         val items = itemsOf(from)
-        // Looked at before the mark, since a marked folder is emptied when the copy fails.
+        // Looked at before the mark, since what the mark names is deleted when the copy fails.
         items.forEach { check(!File(to, it.name).exists()) { "${it.name} is in ${to.absolutePath} already" } }
-        File(to, CopyMark).writeText("")
+        val names = items.map { it.name }
+        File(to, CopyMark).writeText(names.joinToString("\n"))
         val total = items.sumOf { sizeOf(it.absolutePath.toPath()).second }
         var done = 0L
         progress(0, total)
@@ -138,37 +144,46 @@ object LibraryHome : LibraryPlace {
             }
         }
         check(File(to, CopyMark).delete()) { "The copy in ${to.absolutePath} could not be finished" }
+        return names
     }
 
-    // What of a folder is the library. A folder with the name of the app holds nothing else, so all of it counts there.
+    // What of a folder is the library. In a folder the app made for itself all of it counts, and in any other only what the app is known to keep.
     private fun itemsOf(folder: File): List<File> {
-        val ownFolder = "sumizuri" in folder.name.lowercase()
-        return folder.listFiles().orEmpty().filter {
-            it.name !in RunFiles && (ownFolder || it.name in OwnItems || it.name.startsWith("sumizuri.db"))
-        }
+        val ownFolder = folder.name.lowercase() in OwnFolders
+        return folder.listFiles().orEmpty().filter { it.name !in RunFiles && (ownFolder || isOwn(it.name)) }
     }
 
-    private fun clear(folder: File) {
-        for (item in itemsOf(folder)) item.deleteRecursively()
-        File(folder, CopyMark).delete()
+    private fun isOwn(name: String): Boolean = name in OwnItems || name.startsWith("sumizuri.db")
+
+    // The parts of a library that may be deleted from a folder: only what a copy named, or what the app is known to keep when nothing was written down. A file of the person beside the library is never one of them.
+    private fun leftIn(folder: File, copied: List<String>): List<File> = folder.listFiles().orEmpty().filter {
+        it.name !in RunFiles && (if (copied.isEmpty()) isOwn(it.name) else it.name in copied)
+    }
+
+    // Takes away a copy that was cut short.
+    private fun clearCopy(folder: File) {
+        val mark = File(folder, CopyMark)
+        val copied = mark.readLines().filter { it.isNotEmpty() }
+        for (item in leftIn(folder, copied)) item.deleteRecursively()
+        mark.delete()
     }
 
     // Clears the folder the library left. What cannot be deleted now is tried again at the next start.
     private fun clearLeftover(usual: File) {
         val note = noteOf(usual)
         val old = note.leftover?.let(::File) ?: return
-        if (old == folderOf(usual)) return keep(usual, note.copy(leftover = null))
+        if (old == folderOf(usual)) return keep(usual, note.copy(leftover = null, copied = emptyList()))
         if (old.isDirectory) {
             // Never the only copy: the library must be in its new folder first.
             if (!hasLibrary(folderOf(usual))) return
-            clear(old)
+            for (item in leftIn(old, note.copied)) item.deleteRecursively()
             if (old != usual) {
                 RunFiles.forEach { File(old, it).delete() }
                 if (old.list()?.isEmpty() == true) old.delete()
             }
-            if (itemsOf(old).isNotEmpty()) return
+            if (leftIn(old, note.copied).isNotEmpty()) return
         }
-        keep(usual, note.copy(leftover = null))
+        keep(usual, note.copy(leftover = null, copied = emptyList()))
     }
 
     override suspend fun look(picked: String): LibraryLook = withContext(Dispatchers.IO) {

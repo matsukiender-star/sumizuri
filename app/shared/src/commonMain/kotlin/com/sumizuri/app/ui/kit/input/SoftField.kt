@@ -26,7 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.sumizuri.app.ui.kit.card.softCard
+import com.sumizuri.app.ui.kit.card.softWash
 import com.sumizuri.app.ui.motion.AppMotion
 import com.sumizuri.app.ui.motion.motionMs
 
@@ -54,7 +54,7 @@ fun SoftField(
         modifier
             .fillMaxWidth()
             .heightIn(min = 44.dp)
-            .softCard(lit = focused, shape = shape)
+            .softWash(lit = focused, shape = shape)
             .border(1.dp, edge, shape)
             .onFocusChanged { focused = it.isFocused },
         lineLimits = if (singleLine) {

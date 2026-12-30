@@ -164,7 +164,9 @@ class NearbyExchange(private val container: AppContainer, private val profile: S
     private fun namesOf(one: ImportedBackup, two: ImportedBackup): Map<String, String> =
         (one.titles + two.titles).filter { it.sourceId != null }.associate { syncKey(it.sourceId!!, it.url) to it.name }
 
-    private fun basePath(peerId: String) = "${container.databasePath}.nearby-$peerId.json".toPath()
+    // The other device chose its id, so nothing in it may name another folder.
+    private fun basePath(peerId: String) =
+        "${container.databasePath}.nearby-${peerId.replace('/', '_').replace('\\', '_')}.json".toPath()
 
     private fun readBase(peerId: String): NearbyBase? = runCatching {
         val path = basePath(peerId)

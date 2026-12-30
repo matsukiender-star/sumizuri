@@ -1,17 +1,17 @@
 package com.sumizuri.app.data.library
 
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.data.anilist.AniListNames
+import com.sumizuri.app.data.anilist.aniListNamesOf
+import com.sumizuri.app.data.anilist.askAniList
 import com.sumizuri.app.data.text.nowMillis
+import com.sumizuri.app.data.tracker.obj
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
-import io.ktor.client.request.post
-import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -21,7 +21,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
@@ -86,33 +85,9 @@ class EpisodeStills {
 
     // The thumbnails AniList lists for the episodes of the anime of this name, by the number in the name of each.
     private suspend fun aniList(name: String): List<EpisodeStill> {
-        val body = buildJsonObject {
-            put(
-                "query",
-                "query(\$s: String) { Media(search: \$s, type: ANIME) { title { romaji english native } synonyms streamingEpisodes { title thumbnail } } }",
-            )
-            put("variables", buildJsonObject { put("s", name) })
-        }
-        val answer = http.post("https://graphql.anilist.co") {
-            contentType(ContentType.Application.Json)
-            setBody(body.toString())
-        }
-        if (answer.status == HttpStatusCode.NotFound) return emptyList()
-        if (!answer.status.isSuccess()) throw IllegalStateException("AniList answered ${answer.status.value}")
-        val media =
-            (
-                (
-                    Json.parseToJsonElement(
-                        answer.bodyAsText(),
-                    ) as? JsonObject
-                    )?.get("data") as? JsonObject
-                )?.get("Media") as? JsonObject
-                ?: return emptyList()
-        val titles = buildList {
-            (media["title"] as? JsonObject)?.values?.forEach { (it as? JsonPrimitive)?.contentOrNull?.let(::add) }
-            (media["synonyms"] as? JsonArray)?.forEach { (it as? JsonPrimitive)?.contentOrNull?.let(::add) }
-        }
-        if (likeness(name, titles) < Alike) return emptyList()
+        val query = "query(\$s: String) { Media(search: \$s, type: ANIME) { $AniListNames streamingEpisodes { title thumbnail } } }"
+        val media = askAniList(query) { put("s", name) }["Media"].obj() ?: return emptyList()
+        if (likeness(name, aniListNamesOf(media)) < Alike) return emptyList()
         return (media["streamingEpisodes"] as? JsonArray).orEmpty().mapNotNull { item ->
             val episode = item as? JsonObject ?: return@mapNotNull null
             val title = (episode["title"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null

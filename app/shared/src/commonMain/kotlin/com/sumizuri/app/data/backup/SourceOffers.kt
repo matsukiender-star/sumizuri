@@ -46,8 +46,8 @@ internal class SourceOffers(
     private suspend fun <T> inTurn(id: String, block: suspend () -> T): T =
         lock.withLock { turns.getOrPut(id) { Mutex() } }.withLock { block() }
 
-    // The sources of the added repos whose site has no source installed here, still without their code. A repo that does not answer is passed over, and a source for an age the person hides is left out. One that is switched off counts as installed, since the person chose that.
-    suspend fun list(look: Look): List<InstalledSource> {
+    // The sources of the added repos whose site has no source installed here, still without their code. A repo that does not answer is passed over, and a source for an age the person hides is left out. One that a title names by its id is offered even when its site has another source here. One that is switched off counts as installed, since the person chose that.
+    suspend fun list(look: Look, named: Set<String>): List<InstalledSource> {
         val installed = sources.installed.first()
         val have = installed.map { it.originId to it.kind }.toSet()
         val sites = installed.mapNotNull { source -> siteNameOrNull(source.baseUrl)?.let { it to source.kind } }.toSet()
@@ -66,7 +66,8 @@ internal class SourceOffers(
         return indexes
             .flatMap { (url, index) -> index?.sources.orEmpty().map { url to it } }
             .filter { (_, source) ->
-                (source.id to source.kind) !in have && (siteNameOrNull(source.baseUrl) to source.kind) !in sites
+                (source.id to source.kind) !in have &&
+                    (source.id in named || (siteNameOrNull(source.baseUrl) to source.kind) !in sites)
             }.distinctBy { (_, source) -> source.id }
             .map { (url, source) ->
                 val id = installIdFor(url, source.id, installed)

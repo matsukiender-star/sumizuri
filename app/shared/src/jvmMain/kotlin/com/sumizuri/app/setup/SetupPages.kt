@@ -121,7 +121,7 @@ internal fun SetupPage(
         }
         Spacer(Modifier.height(14.dp))
         Row(
-            Modifier.fillMaxWidth().rise(6).softCard(shape = MaterialTheme.shapes.medium).padding(10.dp),
+            Modifier.fillMaxWidth().rise(6).softCard().padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             content = bottom,

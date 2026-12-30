@@ -115,8 +115,8 @@ internal class PlayerKeyCalls(val engine: PlayerEngine, val session: PlayerSessi
     // Skips the intro or the ending that plays now, and says whether one did.
     private fun PlayerKeyScreen.skipMarker(): Boolean {
         val now = engine.state.value
-        val video = session.state.value.current
-        val marker = PlayerMarkers.active(now.positionMs, video?.intro, video?.outro, now.durationMs) ?: return false
+        val at = session.state.value
+        val marker = PlayerMarkers.active(now.positionMs, at.intro, at.outro, now.durationMs) ?: return false
         onMarker(marker)
         return true
     }

@@ -5,7 +5,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Explicit
-import androidx.compose.material.icons.outlined.UpdateDisabled
+import androidx.compose.material.icons.outlined.FormatListNumbered
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,17 +26,21 @@ import com.sumizuri.app.data.LocalAppContainer
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Status
 import com.sumizuri.app.data.model.library.Category
-import com.sumizuri.app.data.model.library.LibrarySortField
 import com.sumizuri.app.data.model.library.SortRule
 import com.sumizuri.app.data.model.library.shelf.ShelfCondition
+import com.sumizuri.app.feature.rules.rememberUsualRules
+import com.sumizuri.app.feature.rules.ruleRows
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.all
 import com.sumizuri.app.shared.resources.edit_leave
 import com.sumizuri.app.shared.resources.edit_leave_message
 import com.sumizuri.app.shared.resources.edit_leave_title
 import com.sumizuri.app.shared.resources.edit_name
 import com.sumizuri.app.shared.resources.rule_own_order
 import com.sumizuri.app.shared.resources.rule_status
+import com.sumizuri.app.shared.resources.rules_shelf_hint
+import com.sumizuri.app.shared.resources.rules_title
 import com.sumizuri.app.shared.resources.save
 import com.sumizuri.app.shared.resources.shelves_adult
 import com.sumizuri.app.shared.resources.shelves_adult_hint
@@ -43,28 +48,26 @@ import com.sumizuri.app.shared.resources.shelves_delete
 import com.sumizuri.app.shared.resources.shelves_delete_message
 import com.sumizuri.app.shared.resources.shelves_edit
 import com.sumizuri.app.shared.resources.shelves_every_kind
-import com.sumizuri.app.shared.resources.shelves_exclude
+import com.sumizuri.app.shared.resources.shelves_hidden
+import com.sumizuri.app.shared.resources.shelves_hidden_hint
 import com.sumizuri.app.shared.resources.shelves_kind
-import com.sumizuri.app.shared.resources.sort_ascending
-import com.sumizuri.app.shared.resources.sort_by
-import com.sumizuri.app.shared.resources.sort_descending
-import com.sumizuri.app.shared.resources.sort_direction
-import com.sumizuri.app.shared.resources.sort_then
-import com.sumizuri.app.shared.resources.sort_then_direction
-import com.sumizuri.app.shared.resources.sort_then_none
+import com.sumizuri.app.shared.resources.shelves_most
+import com.sumizuri.app.shared.resources.shelves_view
 import com.sumizuri.app.shared.resources.status_any
 import com.sumizuri.app.ui.kit.art.InkTonalButton
 import com.sumizuri.app.ui.kit.card.CardButton
 import com.sumizuri.app.ui.kit.dialog.ConfirmDialog
 import com.sumizuri.app.ui.kit.input.AppTextField
 import com.sumizuri.app.ui.kit.setting.ChoiceSetting
-import com.sumizuri.app.ui.kit.setting.SettingsRows
 import com.sumizuri.app.ui.kit.setting.SettingsSection
 import com.sumizuri.app.ui.kit.setting.SwitchSetting
 import com.sumizuri.app.ui.language.stringResource
 
 // The statuses a shelf can be told to show, with null for all of them.
 private val Statuses: List<Status?> = listOf(null, Status.Ongoing, Status.Completed, Status.Hiatus, Status.Cancelled)
+
+// How many titles a shelf shows at most, with 0 for all of them.
+private val MostChoices = listOf(0, 10, 20, 30, 50, 100, 200)
 
 // The page that changes one shelf, opened by tapping it on the shelves page.
 @Composable
@@ -88,7 +91,7 @@ fun EditShelfRoute(shelfId: Long, onBack: () -> Unit) {
     )
 }
 
-// What a shelf can be changed to: its name and kind, the conditions that put titles on it by themselves, an order of its own with a second field for ties, the one status it shows, and whether its titles are left out of the check for new chapters. Save is in the bar, leaving with changes asks first, and deleting asks again.
+// What a shelf can be changed to: its name and kind, the conditions that put titles on it by themselves, an order of its own with a second field for ties, the one status it shows and how many titles at most, how its tab looks, and the rules its titles are checked and saved by. Save is in the bar, leaving with changes asks first, and deleting asks again.
 @Composable
 private fun EditShelfScreen(
     shelf: Category,
@@ -98,7 +101,10 @@ private fun EditShelfScreen(
     onBack: () -> Unit,
 ) {
     var name by remember(shelf.id) { mutableStateOf(shelf.name) }
-    var exclude by remember(shelf.id) { mutableStateOf(shelf.excludeFromUpdate) }
+    var rules by remember(shelf.id) { mutableStateOf(shelf.rules) }
+    var icon by remember(shelf.id) { mutableStateOf(shelf.icon) }
+    var hidden by remember(shelf.id) { mutableStateOf(shelf.hidden) }
+    var most by remember(shelf.id) { mutableStateOf(shelf.most) }
     var adult by remember(shelf.id) { mutableStateOf(shelf.adult) }
     var kind by remember(shelf.id) { mutableStateOf(shelf.kind) }
     var rule by remember(shelf.id) { mutableStateOf(shelf.rule) }
@@ -107,8 +113,9 @@ private fun EditShelfScreen(
     var matchAll by remember(shelf.id) { mutableStateOf(shelf.matchAll) }
     var leaving by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
-    val edit = ShelfEdit(name, exclude, kind, rule, status, conditions, matchAll, adult)
+    val edit = ShelfEdit(name, rules, kind, rule, status, conditions, matchAll, adult, icon, hidden, most)
     val dirty = edit.differsFrom(shelf)
+    val usual = rememberUsualRules()
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), isBackEnabled = dirty) {
         leaving = true
     }
@@ -159,11 +166,20 @@ private fun EditShelfScreen(
                 }) { status = it }
             }
             padded {
+                ChoiceSetting(Res.string.shelves_most, MostChoices, most, {
+                    if (it == 0) stringResource(Res.string.all) else it.toString()
+                }, icon = Icons.Outlined.FormatListNumbered) { most = it }
+            }
+        }
+        SettingsSection(Res.string.shelves_view) {
+            padded { ShelfIconPicker(icon) { icon = it } }
+            padded {
                 SwitchSetting(
-                    Res.string.shelves_exclude,
-                    exclude,
-                    { exclude = it },
-                    icon = Icons.Outlined.UpdateDisabled,
+                    Res.string.shelves_hidden,
+                    hidden,
+                    { hidden = it },
+                    hint = Res.string.shelves_hidden_hint,
+                    icon = Icons.Outlined.VisibilityOff,
                 )
             }
             padded {
@@ -175,6 +191,9 @@ private fun EditShelfScreen(
                     icon = Icons.Outlined.Explicit,
                 )
             }
+        }
+        SettingsSection(Res.string.rules_title, hint = Res.string.rules_shelf_hint) {
+            ruleRows(rules, usual) { rules = it }
         }
         CardButton({ deleting = true }) {
             Icon(
@@ -215,37 +234,3 @@ private fun EditShelfScreen(
         )
     }
 }
-
-// The rows of an order of its own: the field, its direction, a second field for ties and the direction of that one.
-private fun SettingsRows.orderRows(own: SortRule, onRule: (SortRule) -> Unit) {
-    val directions = listOf(true, false)
-    padded {
-        ChoiceSetting(Res.string.sort_by, LibrarySortField.entries, own.sort, { stringResource(it.label) }) {
-            onRule(own.copy(sort = it, then = own.then?.takeIf { next -> next != it }))
-        }
-    }
-    padded {
-        ChoiceSetting(Res.string.sort_direction, directions, own.ascending, { directionLabel(it) }) {
-            onRule(own.copy(ascending = it))
-        }
-    }
-    padded {
-        ChoiceSetting(
-            Res.string.sort_then,
-            listOf<LibrarySortField?>(null) + LibrarySortField.entries.filter { it != own.sort },
-            own.then,
-            { it?.let { field -> stringResource(field.label) } ?: stringResource(Res.string.sort_then_none) },
-        ) { onRule(own.copy(then = it)) }
-    }
-    if (own.then != null) {
-        padded {
-            ChoiceSetting(Res.string.sort_then_direction, directions, own.thenAscending, { directionLabel(it) }) {
-                onRule(own.copy(thenAscending = it))
-            }
-        }
-    }
-}
-
-@Composable
-private fun directionLabel(ascending: Boolean): String =
-    stringResource(if (ascending) Res.string.sort_ascending else Res.string.sort_descending)

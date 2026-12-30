@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Checkbox
@@ -32,7 +34,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sumizuri.app.feature.elsewhere.ElsewhereChoices
 import com.sumizuri.app.feature.player.FailureKind
+import com.sumizuri.app.feature.player.PlayerSession
 import com.sumizuri.app.feature.player.SessionState
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.player_close
@@ -53,14 +57,9 @@ import com.sumizuri.app.ui.language.stringResource
 
 // What fills the screen when an episode cannot play: black with what went wrong in words and what can be done. It can pass a bot check, try another source, try again, or close. Trying another source can also be set to happen by itself from then on, so the person is not asked again.
 @Composable
-internal fun PlayerFailureView(
-    state: SessionState,
-    onSolve: () -> Unit,
-    onAnother: (always: Boolean) -> Unit,
-    onRetry: () -> Unit,
-    onClose: () -> Unit,
-) {
+internal fun PlayerFailureView(state: SessionState, session: PlayerSession, onClose: () -> Unit) {
     val failure = state.failure ?: return
+    val onSolve = session::solve
     var always by remember { mutableStateOf(false) }
     val reason = failure.note?.let { stringResource(it) } ?: stringResource(
         when (failure.kind) {
@@ -73,7 +72,10 @@ internal fun PlayerFailureView(
         },
     )
     Box(Modifier.fillMaxSize().background(Color.Black).padding(24.dp), contentAlignment = Alignment.Center) {
-        Column(Modifier.widthIn(max = 420.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            Modifier.widthIn(max = 420.dp).verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(44.dp), tint = Color.White.copy(alpha = 0.7f))
             Text(
                 stringResource(Res.string.player_failed_title),
@@ -115,7 +117,7 @@ internal fun PlayerFailureView(
                         ) { Text(stringResource(Res.string.player_solve)) }
                     }
                     if (state.hasAnotherVideo) {
-                        InkButton({ onAnother(always) }, Modifier.fillMaxWidth()) {
+                        InkButton({ session.tryAnotherVideo(always) }, Modifier.fillMaxWidth()) {
                             Text(stringResource(Res.string.player_try_other))
                         }
                         Row(
@@ -138,9 +140,16 @@ internal fun PlayerFailureView(
                             )
                         }
                     }
-                    InkOutlinedButton(onRetry, Modifier.fillMaxWidth()) {
+                    InkOutlinedButton(session::retry, Modifier.fillMaxWidth()) {
                         Text(stringResource(Res.string.player_retry), color = Color.White)
                     }
+                    ElsewhereChoices(
+                        state.elsewhere,
+                        session::lookElsewhere,
+                        session::pickElsewhere,
+                        quiet = Color.White.copy(alpha = 0.7f),
+                        words = Color.White,
+                    )
                 }
                 TextButton(onClose) { Text(stringResource(Res.string.player_close), color = Color.White) }
             }

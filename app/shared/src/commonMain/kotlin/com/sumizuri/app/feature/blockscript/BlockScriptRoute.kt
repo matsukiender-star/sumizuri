@@ -18,6 +18,7 @@ import com.sumizuri.app.data.blocks.ProfileBlocksRepository
 import com.sumizuri.app.data.blocks.SimpleBlock
 import com.sumizuri.app.data.blocks.script
 import com.sumizuri.app.data.library.StatisticsRepository
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -29,7 +30,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlin.time.Duration.Companion.milliseconds
@@ -62,6 +62,9 @@ class BlockScriptViewModel(
         private set
 
     private val saving = Mutex()
+
+    // A save finishes even when the screen closes right after it was asked for.
+    private val saver = CoroutineScope(viewModelScope.coroutineContext + NonCancellable)
     private var pending: Job? = null
     private var saved = ""
 
@@ -123,9 +126,8 @@ class BlockScriptViewModel(
         val script = text.text
         if (script == saved || block == null) return
         saved = script
-        // The save finishes even when the screen closes right after.
-        viewModelScope.launch {
-            withContext(NonCancellable) { saving.withLock { blocks.updateBlock(blockId) { it.copy(script = script) } } }
+        saver.launch {
+            saving.withLock { blocks.updateBlock(blockId) { it.copy(script = script) } }
         }
     }
 }

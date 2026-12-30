@@ -1,5 +1,7 @@
 package com.sumizuri.app.feature.settings
 
+import com.sumizuri.app.feature.rules.OwnRulesRoute
+import com.sumizuri.app.feature.settings.library.LastCheckRoute
 import androidx.compose.runtime.Composable
 import com.sumizuri.app.data.tracker.TrackerId
 import com.sumizuri.app.feature.appupdate.AppUpdateRoute
@@ -61,9 +63,9 @@ import com.sumizuri.app.feature.trackers.TrackerRulesRoute
 import com.sumizuri.app.feature.trackers.TrackersRoute
 import com.sumizuri.app.feature.widget.WidgetsRoute
 
-// The page a target of the settings stands for, for the targets that have no page of their own above. A page that leads on to another asks for it with onOpen, the page of the controls opens one of them with onOpenControls, the page of the missing sources moves a title with onMove, and the page of downloads opens one with onOpenTitle.
+// The page a target of the settings stands for, for the targets that have no page of their own above. A page that leads on to another asks for it with onOpen, the page of the controls opens one of them with onOpenControls, the page of the missing sources moves a title with onMove, and the page of downloads opens one with onOpenTitle. A shelf of the page of rules opens with onOpenShelf.
 @Composable
-fun SettingsTargetRoute(target: SettingsTarget, onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit, onMove: (Long) -> Unit, onMigrate: (List<Long>) -> Unit, onEditTheme: (String) -> Unit, onOpenTitle: (Long) -> Unit, onOpenControls: (ControlsPage) -> Unit) {
+fun SettingsTargetRoute(target: SettingsTarget, onBack: () -> Unit, onOpen: (SettingsTarget) -> Unit, onMove: (Long) -> Unit, onMigrate: (List<Long>) -> Unit, onEditTheme: (String) -> Unit, onOpenTitle: (Long) -> Unit, onOpenShelf: (Long) -> Unit, onOpenControls: (ControlsPage) -> Unit) {
     when (target) {
         SettingsTarget.Controls -> ControlsHubRoute(onBack, onOpenControls)
         SettingsTarget.Appearance -> AppearanceRoute(onBack, onEditTheme)
@@ -73,7 +75,9 @@ fun SettingsTargetRoute(target: SettingsTarget, onBack: () -> Unit, onOpen: (Set
         SettingsTarget.Languages -> LanguagesRoute(onBack) { onOpen(SettingsTarget.Translate) }
         SettingsTarget.Translate -> TranslateRoute(onBack)
         SettingsTarget.Tabs -> NavTabsRoute(onBack)
-        SettingsTarget.LibraryUpdates -> LibraryUpdatesRoute(onBack) { onOpen(SettingsTarget.Shelves) }
+        SettingsTarget.LibraryUpdates -> LibraryUpdatesRoute(onBack, { onOpen(SettingsTarget.LastCheck) }) { onOpen(SettingsTarget.OwnRules) }
+        SettingsTarget.LastCheck -> LastCheckRoute(onBack, onOpenTitle)
+        SettingsTarget.OwnRules -> OwnRulesRoute(onBack, onOpenShelf)
         SettingsTarget.MissingSources -> MissingSourcesRoute(onBack, onMove, onMigrate)
         SettingsTarget.Reading -> ReadingRoute(onBack)
         SettingsTarget.Player -> PlayerSettingsRoute(onBack)
@@ -84,7 +88,7 @@ fun SettingsTargetRoute(target: SettingsTarget, onBack: () -> Unit, onOpen: (Set
         SettingsTarget.StorageData -> StorageDataRoute(onBack)
         SettingsTarget.Locations -> LocationsRoute(onBack)
         SettingsTarget.Downloads -> DownloadsRoute(onBack, { onOpen(SettingsTarget.Locations) }, onOpenTitle) { onOpen(SettingsTarget.DownloadOptions) }
-        SettingsTarget.DownloadOptions -> DownloadSettingsRoute(onBack, { onOpen(SettingsTarget.Locations) }) { onOpen(SettingsTarget.Downloads) }
+        SettingsTarget.DownloadOptions -> DownloadSettingsRoute(onBack, { onOpen(SettingsTarget.Locations) }, { onOpen(SettingsTarget.OwnRules) }) { onOpen(SettingsTarget.Downloads) }
         SettingsTarget.Sync -> SyncRoute(onBack, onOpen)
         SettingsTarget.SyncLink -> SyncLinkRoute(onBack)
         SettingsTarget.SyncServer -> SyncServerRoute(onBack)

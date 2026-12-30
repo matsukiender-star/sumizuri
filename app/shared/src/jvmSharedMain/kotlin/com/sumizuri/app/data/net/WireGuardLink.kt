@@ -53,9 +53,9 @@ internal class WireGuardLink(private val connection: Connection) : Link {
         val file = File.createTempFile("wg-start", ".conf", folder)
         val said = ArrayDeque<String>()
         try {
-            file.writeText(configFor(connection["config"], free))
             file.setReadable(false, false)
             file.setReadable(true, true)
+            file.writeText(configFor(connection["config"], free))
             val made = ProcessBuilder(program.absolutePath, "-c", file.absolutePath).redirectErrorStream(true).start()
             tieToApp(made)
             thread(name = "wireproxy log", isDaemon = true) {

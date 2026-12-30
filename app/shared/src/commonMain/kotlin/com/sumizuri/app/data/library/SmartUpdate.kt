@@ -14,10 +14,11 @@ private const val FewestDays = 3
 private const val ShortestGap = Day
 private const val LongestGap = 90 * Day
 
-// A title is asked a little before the day it is due, since sources are not exact about when a chapter came out.
-private const val Early = Day
+// A title is asked a day before it is due unless the person chose otherwise, since sources are not exact about when a chapter came out.
+const val UsualEarlyDays = 1
 
-// A title with nothing new for this long is taken as resting, and is asked once a week.
+// A title with nothing new for this many months is taken as resting, and is asked once a week.
+const val UsualRestMonths = 6
 private const val Resting = 180 * Day
 
 // The day of the last chapter of a title and the usual gap between its chapters, which is the middle of the gaps between the days its newest chapters came out.
@@ -32,14 +33,20 @@ private fun rhythmOf(times: List<Long>): Rhythm? {
 }
 
 // Works out which titles are not due for a check yet. The next chapter of a title is expected one gap after the last one. A title with too few dated chapters to have a rhythm is always asked, and so is a title whose next chapter is already late. A resting title is asked on one day of the week, which depends on the title, so the resting ones are not all asked together.
-fun titlesNotDue(releases: Map<Long, List<Long>>, now: Long): Set<Long> = buildSet {
+fun titlesNotDue(
+    releases: Map<Long, List<Long>>,
+    now: Long,
+    // With 0 months no title counts as resting.
+    restMonths: Int = UsualRestMonths,
+    earlyDays: Int = UsualEarlyDays,
+): Set<Long> = buildSet {
     for ((id, times) in releases) {
         val rhythm = rhythmOf(times) ?: continue
-        if (now - rhythm.last > Resting) {
+        if (restMonths > 0 && now - rhythm.last > restMonths * 30 * Day) {
             if ((now / Day) % 7 != id % 7) add(id)
             continue
         }
-        if (rhythm.last + rhythm.gap - Early > now) add(id)
+        if (rhythm.last + rhythm.gap - earlyDays * Day > now) add(id)
     }
 }
 

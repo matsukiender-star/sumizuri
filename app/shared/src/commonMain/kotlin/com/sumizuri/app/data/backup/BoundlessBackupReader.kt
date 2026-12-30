@@ -100,7 +100,7 @@ private suspend fun boundlessText(bytes: ByteArray, password: String?): String {
         GzipSource(Buffer().write(packed)).buffer().use { it.readUtf8() }
     } else {
         packed.decodeToString()
-    }.removePrefix("")
+    }.removePrefix(ByteOrderMark)
 }
 
 // Opens the sealed backup with the password. A wrong password and a damaged file both fail the cipher the same way.

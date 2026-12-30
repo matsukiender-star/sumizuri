@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,7 +18,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
@@ -27,9 +25,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import com.sumizuri.app.ui.kit.card.CardPlace
+import com.sumizuri.app.ui.kit.card.CardRowGap
 import com.sumizuri.app.ui.kit.card.Hairline
 import com.sumizuri.app.ui.kit.card.ListChevron
-import com.sumizuri.app.ui.kit.card.darkPage
+import com.sumizuri.app.ui.kit.card.cardRowShape
+import com.sumizuri.app.ui.kit.card.plateFill
 import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.glass.glassOn
 import com.sumizuri.app.ui.language.stringResource
@@ -139,27 +140,11 @@ fun SettingsSection(title: String?, hint: String? = null, build: SettingsRows.()
     }
 }
 
-// The gap between the rows of a group and the small corners they have toward each other.
-private val RowGap = 2.dp
-private val InnerCorner = CornerSize(4.dp)
-
-// The fill of the plates: a light wash without a color of its own, so a plate stays as clear over the waves of the page as over its plain part.
-@Composable
-private fun plateFill(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (darkPage()) 0.075f else 0.05f)
-
-// A plate for something of a settings page that is not a row, such as a sum at its top, so it looks like the rows under it.
-@Composable
-internal fun Modifier.settingPlate(): Modifier {
-    val shape = MaterialTheme.shapes.medium
-    return if (glassOn) softCard(shape = shape) else clip(shape).background(plateFill())
-}
-
 // The rows of a group, each on a plate of its own with round corners only at the ends of the group, so a long group stays easy to follow. With glass on the group is one pane with thin lines, as many panes would cost more to draw.
 @Composable
 private fun SettingsGroup(rows: SettingsRows) {
-    val shape = MaterialTheme.shapes.medium
     if (glassOn) {
-        Column(Modifier.softCard(shape = shape)) {
+        Column(Modifier.softCard()) {
             rows.items.forEachIndexed { index, row ->
                 if (index > 0) Hairline(Modifier.padding(horizontal = 14.dp))
                 row()
@@ -168,16 +153,9 @@ private fun SettingsGroup(rows: SettingsRows) {
         return
     }
     val fill = plateFill()
-    Column(verticalArrangement = Arrangement.spacedBy(RowGap)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardRowGap)) {
         rows.items.forEachIndexed { index, row ->
-            val first = index == 0
-            val last = index == rows.items.lastIndex
-            val plate = shape.copy(
-                topStart = if (first) shape.topStart else InnerCorner,
-                topEnd = if (first) shape.topEnd else InnerCorner,
-                bottomStart = if (last) shape.bottomStart else InnerCorner,
-                bottomEnd = if (last) shape.bottomEnd else InnerCorner,
-            )
+            val plate = cardRowShape(CardPlace(index, rows.items.size))
             Box(Modifier.fillMaxWidth().clip(plate).background(fill)) { row() }
         }
     }

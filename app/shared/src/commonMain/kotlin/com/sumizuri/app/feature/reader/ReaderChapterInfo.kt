@@ -30,9 +30,13 @@ internal fun webAddress(url: String, base: String): String? = when {
     // A chapter of an extension source is not a web address, it holds the title and the chapter.
     url.contains(PackedChapterMark) -> null
 
-    url.startsWith("http://") || url.startsWith("https://") -> url
+    isOfWeb(url) -> url
 
-    base.isNotBlank() -> base.trimEnd('/') + "/" + url.trimStart('/')
+    // Only a site of the web can be opened, not another kind of address a source may give.
+    isOfWeb(base) -> base.trimEnd('/') + "/" + url.trimStart('/')
 
     else -> null
 }
+
+private fun isOfWeb(address: String): Boolean =
+    address.startsWith("http://", ignoreCase = true) || address.startsWith("https://", ignoreCase = true)

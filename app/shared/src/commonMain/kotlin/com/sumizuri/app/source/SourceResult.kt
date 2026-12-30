@@ -32,4 +32,8 @@ sealed class SourceError(val message: String) {
 
     // The host refused the request, for example a private address.
     class Blocked(message: String) : SourceError(message)
+
+    // It needs the extensions made for Mihon, which are off. The list is the name of the repo that has them, when it is a repo.
+    class JarsOff(val list: String = "") :
+        SourceError("This needs Mihon extensions, which are experimental and turned off.")
 }

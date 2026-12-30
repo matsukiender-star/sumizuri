@@ -109,6 +109,8 @@ private fun NovelScreens(
         }
     }
     LaunchedEffect(pager, screens) {
+        // A chapter with no words has no screen to report.
+        if (end == 0) return@LaunchedEffect
         snapshotFlow { pager.currentPage }.collect { index ->
             view.onPage(index.coerceAtMost(end - 1))
             val screen = index.coerceAtMost(end - 1)

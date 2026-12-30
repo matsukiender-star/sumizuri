@@ -1,5 +1,28 @@
 package com.sumizuri.app.feature.settings
 
+import com.sumizuri.app.shared.resources.update_unread_over
+import com.sumizuri.app.shared.resources.update_aside
+import com.sumizuri.app.shared.resources.update_smart
+import com.sumizuri.app.shared.resources.update_early
+import com.sumizuri.app.shared.resources.update_rest
+import com.sumizuri.app.shared.resources.update_details
+import com.sumizuri.app.shared.resources.update_speed
+import com.sumizuri.app.shared.resources.update_notify_for
+import com.sumizuri.app.shared.resources.window_title
+import com.sumizuri.app.shared.resources.update_last_open
+import com.sumizuri.app.shared.resources.rules_own_page
+import com.sumizuri.app.shared.resources.download_new_kinds
+import com.sumizuri.app.shared.resources.download_new_favorites
+import com.sumizuri.app.shared.resources.download_order
+import com.sumizuri.app.shared.resources.download_per_source
+import com.sumizuri.app.shared.resources.download_rest
+import com.sumizuri.app.shared.resources.download_tries
+import com.sumizuri.app.shared.resources.download_most_room
+import com.sumizuri.app.shared.resources.download_make_room
+import com.sumizuri.app.shared.resources.download_keep_free
+import com.sumizuri.app.shared.resources.download_delete_days
+import com.sumizuri.app.shared.resources.download_keep_favorites
+import com.sumizuri.app.shared.resources.elsewhere_group_hint
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.automirrored.outlined.Label
@@ -56,6 +79,7 @@ import com.sumizuri.app.shared.resources.appupdate_new_version
 import com.sumizuri.app.shared.resources.appupdate_prerelease
 import com.sumizuri.app.shared.resources.appupdate_source
 import com.sumizuri.app.shared.resources.appupdate_title
+import com.sumizuri.app.shared.resources.browse_look
 import com.sumizuri.app.shared.resources.chapter_filter_bookmarked
 import com.sumizuri.app.shared.resources.chapter_filter_downloaded
 import com.sumizuri.app.shared.resources.chapter_filter_title
@@ -85,7 +109,6 @@ import com.sumizuri.app.shared.resources.display_style
 import com.sumizuri.app.shared.resources.display_title
 import com.sumizuri.app.shared.resources.download_ahead
 import com.sumizuri.app.shared.resources.download_chapters_at_once
-import com.sumizuri.app.shared.resources.download_try_again
 import com.sumizuri.app.shared.resources.download_delete_after
 import com.sumizuri.app.shared.resources.download_delete_on_mark
 import com.sumizuri.app.shared.resources.download_keep_bookmarked
@@ -97,10 +120,12 @@ import com.sumizuri.app.shared.resources.download_place
 import com.sumizuri.app.shared.resources.download_queue_open
 import com.sumizuri.app.shared.resources.download_retry_all
 import com.sumizuri.app.shared.resources.download_settings_hint
-import com.sumizuri.app.shared.resources.download_skip_shelves
 import com.sumizuri.app.shared.resources.download_title
+import com.sumizuri.app.shared.resources.download_try_again
 import com.sumizuri.app.shared.resources.download_wifi_only
+import com.sumizuri.app.shared.resources.experimental_jars
 import com.sumizuri.app.shared.resources.experimental_pages
+import com.sumizuri.app.shared.resources.greetings_title
 import com.sumizuri.app.shared.resources.hide_age_rated
 import com.sumizuri.app.shared.resources.home_widgets_hint
 import com.sumizuri.app.shared.resources.home_widgets_title
@@ -174,11 +199,11 @@ import com.sumizuri.app.shared.resources.settings_backup
 import com.sumizuri.app.shared.resources.settings_compact_lists
 import com.sumizuri.app.shared.resources.settings_diagnostics
 import com.sumizuri.app.shared.resources.settings_experimental_hint
+import com.sumizuri.app.shared.resources.settings_glass
 import com.sumizuri.app.shared.resources.settings_home_parts
 import com.sumizuri.app.shared.resources.settings_import_page
 import com.sumizuri.app.shared.resources.settings_import_page_hint
 import com.sumizuri.app.shared.resources.settings_language
-import com.sumizuri.app.shared.resources.browse_look
 import com.sumizuri.app.shared.resources.settings_layout
 import com.sumizuri.app.shared.resources.settings_anilist_names
 import com.sumizuri.app.shared.resources.settings_title_names
@@ -191,9 +216,7 @@ import com.sumizuri.app.shared.resources.settings_nav_style
 import com.sumizuri.app.shared.resources.settings_nav_swipe
 import com.sumizuri.app.shared.resources.settings_network
 import com.sumizuri.app.shared.resources.settings_network_hint
-import com.sumizuri.app.shared.resources.settings_glass
 import com.sumizuri.app.shared.resources.settings_oled
-import com.sumizuri.app.shared.resources.greetings_title
 import com.sumizuri.app.shared.resources.settings_oled_glow
 import com.sumizuri.app.shared.resources.settings_player
 import com.sumizuri.app.shared.resources.settings_player_hint
@@ -244,14 +267,14 @@ import com.sumizuri.app.shared.resources.update_interval
 import com.sumizuri.app.shared.resources.update_notify
 import com.sumizuri.app.shared.resources.update_skip_completed
 import com.sumizuri.app.shared.resources.update_skip_not_started
-import com.sumizuri.app.shared.resources.update_skip_unread
 import com.sumizuri.app.shared.resources.update_wifi_only
 import com.sumizuri.app.shared.resources.web_in_app
+import com.sumizuri.app.source.jar.jarsRun
+import com.sumizuri.app.ui.language.pluralStringResource
+import com.sumizuri.app.ui.language.stringResource
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
-import com.sumizuri.app.ui.language.pluralStringResource
-import com.sumizuri.app.ui.language.stringResource
 
 // The pages of the settings with what each is set to now. This list is the one place that says which pages there are, so the home and the search both come from it. The words a search can find inside a page are the names of the settings in it.
 @Composable
@@ -295,17 +318,17 @@ internal fun settingsPages(now: SettingsNow, opens: SettingsOpens): List<Setting
         )
         add(page(SettingsGroup.Library, Icons.Outlined.GridView, stringResource(Res.string.display_title), if (now.library.style.isGrid) "$style · ${now.library.cellWidth} dp" else style, displayItems, SettingsTarget.LibraryDisplay))
         add(page(SettingsGroup.Library, Icons.AutoMirrored.Outlined.Label, stringResource(Res.string.shelves_title), if (now.shelves > 0) pluralStringResource(Res.plurals.shelves_count, now.shelves, now.shelves) else stringResource(Res.string.shelves_hint), emptyList(), SettingsTarget.Shelves))
-        add(page(SettingsGroup.Library, Icons.Outlined.Update, stringResource(Res.string.settings_library_updates), updateEvery, listOf(Res.string.update_interval, Res.string.update_background, Res.string.update_wifi_only, Res.string.update_charging, Res.string.update_notify, Res.string.update_skip_completed, Res.string.update_skip_not_started, Res.string.update_skip_unread), SettingsTarget.LibraryUpdates))
+        add(page(SettingsGroup.Library, Icons.Outlined.Update, stringResource(Res.string.settings_library_updates), updateEvery, listOf(Res.string.update_interval, Res.string.update_background, Res.string.update_wifi_only, Res.string.update_charging, Res.string.update_notify, Res.string.update_skip_completed, Res.string.update_skip_not_started, Res.string.update_unread_over, Res.string.update_aside, Res.string.update_smart, Res.string.update_early, Res.string.update_rest, Res.string.update_details, Res.string.update_speed, Res.string.update_notify_for, Res.string.window_title, Res.string.update_last_open, Res.string.rules_own_page), SettingsTarget.LibraryUpdates))
         add(page(SettingsGroup.Library, Icons.AutoMirrored.Outlined.FormatListBulleted, stringResource(Res.string.chapter_settings_title), stringResource(Res.string.chapter_settings_hint), listOf(Res.string.chapter_sort_title, Res.string.chapter_list_oldest, Res.string.chapter_list_grid, Res.string.chapter_list_pictures, Res.string.chapter_list_duplicates, Res.string.chapter_filter_title, Res.string.chapter_filter_unread, Res.string.chapter_filter_downloaded, Res.string.chapter_filter_bookmarked, Res.string.reader_skip_read, Res.string.reader_skip_filtered), SettingsTarget.ChapterList))
         add(page(SettingsGroup.Library, Icons.AutoMirrored.Outlined.MergeType, stringResource(Res.string.show_rules_title), stringResource(Res.string.show_rules_hint), listOf(Res.string.show_rules_on, Res.string.show_rules_notes, Res.string.show_rules_years, Res.string.show_rules_subtitles, Res.string.show_rules_seasons, Res.string.show_rules_parts, Res.string.show_rules_roman, Res.string.show_rules_words, Res.string.show_rules_cuts, Res.string.show_rules_never), SettingsTarget.ShowRules))
 
         // Reading: the reader, the player and every key, tap and gesture in one place.
-        add(page(SettingsGroup.Reading, Icons.Outlined.AutoStories, stringResource(Res.string.settings_reading), "$readerMode · $font · ${now.reader.fontSize}", listOf(Res.string.reader_default_mode, Res.string.reader_scale, Res.string.reader_quality, Res.string.reader_background, Res.string.reader_gap, Res.string.reader_width, Res.string.reader_dual, Res.string.reader_invert_taps, Res.string.reader_font, Res.string.reader_text_align, Res.string.reader_text_size, Res.string.reader_line_height, Res.string.reader_paragraph_gap, Res.string.reader_keep_on, Res.string.reader_hide_bars, Res.string.reader_inline_next, Res.string.reader_counts_at, Res.string.reader_brightness, Res.string.reader_warmth, Res.string.reader_auto_speed, Res.string.reader_wpm), SettingsTarget.Reading))
+        add(page(SettingsGroup.Reading, Icons.Outlined.AutoStories, stringResource(Res.string.settings_reading), "$readerMode · $font · ${now.reader.fontSize}", listOf(Res.string.reader_default_mode, Res.string.elsewhere_group_hint, Res.string.reader_scale, Res.string.reader_quality, Res.string.reader_background, Res.string.reader_gap, Res.string.reader_width, Res.string.reader_dual, Res.string.reader_invert_taps, Res.string.reader_font, Res.string.reader_text_align, Res.string.reader_text_size, Res.string.reader_line_height, Res.string.reader_paragraph_gap, Res.string.reader_keep_on, Res.string.reader_hide_bars, Res.string.reader_inline_next, Res.string.reader_counts_at, Res.string.reader_brightness, Res.string.reader_warmth, Res.string.reader_auto_speed, Res.string.reader_wpm), SettingsTarget.Reading))
         add(page(SettingsGroup.Reading, Icons.Outlined.PlayCircle, stringResource(Res.string.settings_player), stringResource(Res.string.settings_player_hint), listOf(Res.string.player_set_speed, Res.string.player_set_quality, Res.string.player_set_resume, Res.string.player_set_auto_next, Res.string.player_set_watched, Res.string.player_set_seek, Res.string.player_set_skip, Res.string.player_set_double_tap, Res.string.player_set_hold_speed, Res.string.player_set_show_subtitles, Res.string.player_set_language), SettingsTarget.Player))
         add(page(SettingsGroup.Reading, Icons.Outlined.TouchApp, stringResource(Res.string.controls_title), stringResource(Res.string.controls_hint), controlsItems, SettingsTarget.Controls))
 
         // Data: what is kept and moved, the backups, and the tools that mend the library.
-        add(page(SettingsGroup.Data, Icons.Outlined.Download, stringResource(Res.string.download_title), stringResource(Res.string.download_settings_hint), listOf(Res.string.download_queue_open, Res.string.download_place, Res.string.download_pause, Res.string.download_retry_all, Res.string.download_wifi_only, Res.string.download_pages_at_once, Res.string.download_chapters_at_once, Res.string.download_try_again, Res.string.download_new, Res.string.download_new_limit, Res.string.download_skip_shelves, Res.string.download_ahead, Res.string.download_delete_after, Res.string.download_delete_on_mark, Res.string.download_keep_bookmarked), SettingsTarget.DownloadOptions))
+        add(page(SettingsGroup.Data, Icons.Outlined.Download, stringResource(Res.string.download_title), stringResource(Res.string.download_settings_hint), listOf(Res.string.download_queue_open, Res.string.download_place, Res.string.download_pause, Res.string.download_retry_all, Res.string.download_wifi_only, Res.string.download_pages_at_once, Res.string.download_chapters_at_once, Res.string.download_try_again, Res.string.download_new, Res.string.download_new_limit, Res.string.download_new_kinds, Res.string.download_new_favorites, Res.string.download_order, Res.string.download_per_source, Res.string.download_rest, Res.string.download_tries, Res.string.download_most_room, Res.string.download_make_room, Res.string.download_keep_free, Res.string.download_delete_days, Res.string.download_keep_favorites, Res.string.download_ahead, Res.string.download_delete_after, Res.string.download_delete_on_mark, Res.string.download_keep_bookmarked), SettingsTarget.DownloadOptions))
         add(page(SettingsGroup.Data, Icons.Outlined.SettingsBackupRestore, stringResource(Res.string.settings_import_page), stringResource(Res.string.settings_import_page_hint), listOf(Res.string.settings_backup), SettingsTarget.Import))
         add(page(SettingsGroup.Data, Icons.Outlined.PieChart, stringResource(Res.string.settings_storage), stringResource(Res.string.settings_storage_hint), listOf(Res.string.storage_image_cache, Res.string.storage_page_cache, Res.string.storage_path_database, Res.string.storage_path_images), SettingsTarget.Storage))
         // Suki: the page of places is not listed, as the folders are chosen in Storage.
@@ -318,7 +341,7 @@ internal fun settingsPages(now: SettingsNow, opens: SettingsOpens): List<Setting
         if (networkSupported) add(page(SettingsGroup.System, Icons.Outlined.Lan, stringResource(Res.string.settings_network), stringResource(Res.string.settings_network_hint), listOf(Res.string.network_routes_title, Res.string.network_connections, Res.string.network_type_wireguard), SettingsTarget.Network))
         add(page(SettingsGroup.System, Icons.Outlined.Tune, stringResource(Res.string.settings_advanced), stringResource(Res.string.settings_advanced_hint), listOf(Res.string.advanced_reset_look, Res.string.advanced_reset_library, Res.string.advanced_reset_reader, Res.string.settings_diagnostics, Res.string.settings_logs, Res.string.diagnostics_copy, Res.string.diagnostics_safe_next), SettingsTarget.Advanced))
         // Suki: the features still being tried out have a page of their own in the list, with a switch over all of them.
-        add(page(SettingsGroup.System, Icons.Outlined.Science, stringResource(Res.string.suki_experimental), stringResource(Res.string.settings_experimental_hint), listOf(Res.string.suki_experimental_all, Res.string.experimental_pages, Res.string.suki_experimental_live, Res.string.suki_experimental_subtitles), SettingsTarget.Experimental))
+        add(page(SettingsGroup.System, Icons.Outlined.Science, stringResource(Res.string.suki_experimental), stringResource(Res.string.settings_experimental_hint), listOfNotNull(Res.string.suki_experimental_all, Res.string.experimental_jars.takeIf { jarsRun }, Res.string.experimental_pages, Res.string.suki_experimental_live, Res.string.suki_experimental_subtitles), SettingsTarget.Experimental))
         add(page(SettingsGroup.System, Icons.Outlined.Info, stringResource(Res.string.settings_about), updateLine, listOf(Res.string.about_licenses, Res.string.legal_title, Res.string.privacy_title, Res.string.appupdate_title, Res.string.appupdate_check_now, Res.string.appupdate_auto_check, Res.string.appupdate_prerelease, Res.string.appupdate_source, Res.string.appupdate_changes), SettingsTarget.About))
     }
 }

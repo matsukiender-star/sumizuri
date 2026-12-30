@@ -14,16 +14,19 @@ class CoverFiles(private val folder: Path, private val fs: FileSystem = FileSyst
     // Keeps the picture as the cover file of a title and gives its address. The file has a new name each time, so a picture already shown is never taken for the new one.
     suspend fun save(titleId: Long, bytes: ByteArray): String = withContext(Dispatchers.IO) {
         fs.createDirectories(folder)
-        forget(titleId)
         val file = folder / "$titleId-${nowMillis()}.${extensionOf(bytes)}"
         fs.write(file) { write(bytes) }
+        // The one before goes only once the new one is there.
+        clear(titleId, except = file)
         localFileAddress(file.toString())
     }
 
     // Takes away the cover files of a title.
-    suspend fun forget(titleId: Long) = withContext(Dispatchers.IO) {
-        if (!fs.exists(folder)) return@withContext
-        fs.list(folder).filter { it.name.startsWith("$titleId-") }.forEach { fs.delete(it) }
+    suspend fun forget(titleId: Long) = withContext(Dispatchers.IO) { clear(titleId, except = null) }
+
+    private fun clear(titleId: Long, except: Path?) {
+        if (!fs.exists(folder)) return
+        fs.list(folder).filter { it.name.startsWith("$titleId-") && it != except }.forEach { fs.delete(it) }
     }
 
     private fun extensionOf(bytes: ByteArray): String = when {

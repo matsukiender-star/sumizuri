@@ -21,6 +21,7 @@ internal class MpvThumbnails(private val mpv: MpvApi, private val picture: Mutab
     @Volatile private var alive = true
     private var handle: Pointer? = null
     private var context: Pointer? = null
+    private var listener: Thread? = null
     private var media: PlayerMedia? = null
     private var opened: String? = null
 
@@ -59,7 +60,10 @@ internal class MpvThumbnails(private val mpv: MpvApi, private val picture: Mutab
         val drawn = context
         handle = null
         context = null
+        val waits = listener
         thread(name = "mpv thumbnails release", isDaemon = true) {
+            // mpv must not be ended while another thread still waits for what it says.
+            waits?.join()
             synchronized(wake) {
                 drawn?.let {
                     mpv.mpv_render_context_set_update_callback(it, null, null)
@@ -89,7 +93,8 @@ internal class MpvThumbnails(private val mpv: MpvApi, private val picture: Mutab
         handle = made
         context = result.value
         mpv.mpv_render_context_set_update_callback(result.value, wake, null)
-        thread(name = "mpv thumbnails events", isDaemon = true) { while (alive) mpv.mpv_wait_event(made, 0.5) }
+        listener =
+            thread(name = "mpv thumbnails events", isDaemon = true) { while (alive) mpv.mpv_wait_event(made, 0.5) }
         thread(name = "mpv thumbnails frames", isDaemon = true) { draw(made, result.value) }
         return made
     }

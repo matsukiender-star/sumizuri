@@ -15,16 +15,21 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 // The installed sources, and the settings kept for them.
-class SourceRepository(private val db: AppDatabase, private val session: SessionRepository) {
+class SourceRepository(
+    private val db: AppDatabase,
+    private val session: SessionRepository,
+    // Whether extensions in JARs may run.
+    private val jarsOn: Flow<Boolean>,
+) {
     // The installed sources, and after them the sources of files on the device, which are built in.
     val installed: Flow<List<InstalledSource>> = db.sources().observeAll().map { rows ->
         rows.map(::toInstalled) +
             LocalSources.all
     }
 
-    // The sources Browse shows: the installed ones, without those rated for the age from which the person hides titles.
-    val shown: Flow<List<InstalledSource>> = combine(installed, AgeLimit.changes) { all, hideFrom ->
-        if (hideFrom <= 0) all else all.filter { it.youngestAge() < hideFrom }
+    // The sources Browse shows: the installed ones, without those rated for the age from which the person hides titles, and without extensions in JARs while those may not run.
+    val shown: Flow<List<InstalledSource>> = combine(installed, AgeLimit.changes, jarsOn) { all, hideFrom, jars ->
+        all.filter { (hideFrom <= 0 || it.youngestAge() < hideFrom) && (jars || it.engineKind != EngineKind.Jar) }
     }
 
     // Saving a source again, as an update does, keeps whether it is switched on and when it was last used.

@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.library
 
+import com.sumizuri.app.data.model.library.shelf.ShelfFacts
 import com.sumizuri.app.data.db.AppDatabase
 import com.sumizuri.app.data.db.chapter.FeedRow
 import com.sumizuri.app.data.db.chapter.UpdateRow
@@ -127,15 +128,21 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
         return completed.filter { it !in shows || edits.hasOwnStatus(it) }
     }
 
-    // The titles the person asked to leave out of the check for new chapters: the finished ones, the ones not started, and the ones with chapters still to read.
-    suspend fun leftOutOfUpdate(completed: Boolean, notStarted: Boolean, unread: Boolean = false): Set<Long> = buildSet {
-        if (completed) addAll(completedTitles())
-        if (notStarted) addAll(db.titles().libraryIdsNeverRead())
-        if (unread) addAll(counts.withUnread())
+    // The titles the check for new chapters may leave out: the finished ones, the ones not started, the ones with more than so many chapters to read, and the ones started but not opened for so many days.
+    suspend fun finishedTitles(): Set<Long> = completedTitles().toSet()
+
+    suspend fun neverReadTitles(): Set<Long> = db.titles().libraryIdsNeverRead().toSet()
+
+    suspend fun titlesWithUnread(over: Int): Set<Long> = counts.withUnread(over).toSet()
+
+    suspend fun setAsideTitles(days: Int): Set<Long> {
+        val before = nowMillis() - days * 24L * 60 * 60 * 1000
+        return db.progress().observeLastRead().first().filter { it.at < before }.mapTo(HashSet()) { it.titleId }
     }
 
     // The titles whose next chapter is not expected yet, by the rhythm of their past chapters.
-    suspend fun notDueForUpdate(): Set<Long> = titlesNotDue(db.chapters().recentReleases(SmartSample).groupBy({ it.titleId }, { it.at }), nowMillis())
+    suspend fun notDueForUpdate(restMonths: Int, earlyDays: Int): Set<Long> =
+        titlesNotDue(db.chapters().recentReleases(SmartSample).groupBy({ it.titleId }, { it.at }), nowMillis(), restMonths, earlyDays)
 
     // The titles of the library with the day their next chapter is expected, the soonest first. A title whose chapter is already late is expected today.
     suspend fun upcoming(): List<UpcomingTitle> {
@@ -149,26 +156,16 @@ class LibraryRepository(private val db: AppDatabase, private val scope: Coroutin
     suspend fun releasePlans(): List<ReleasePlan> =
         releasePlans(library.first(), db.chapters().recentReleases(SmartSample).groupBy({ it.titleId }, { it.at }), nowMillis())
 
-    // The titles on a shelf that is left out of the check for new chapters.
-    suspend fun excludedFromUpdate(): Set<Long> {
-        val manual = db.categories().excludedTitles().toSet()
-        val smart = db
-            .categories()
-            .all()
-            .filter { it.excludeFromUpdate && it.conditions.isNotBlank() }
-            .map { Category(it.id, it.name, true, 0, conditions = ShelfConditions.decode(it.conditions), matchAll = it.matchAll) }
-            .filter { it.isSmart }
-        if (smart.isEmpty()) return manual
-        val context = ShelfContext(
-            db
-                .sources()
-                .observeAll()
-                .first()
-                .associate { it.id to it.name },
-            nowMillis(),
-        )
-        return manual + library.first().filter { title -> smart.any { it.matches(title, context) } }.map { it.id }
-    }
+    // The titles with a link to a tracker.
+    val trackedTitles: Flow<Set<Long>> = db.trackerLinks().observeTitles().map { it.toSet() }.distinctUntilChanged()
+
+    // What the conditions of the shelves ask about that the titles do not carry: which have something saved, which a tracker follows, and the languages of the sources.
+    val shelfFacts: Flow<ShelfFacts> = combine(
+        db.downloads().observeSavedTitles().map { it.toSet() }.distinctUntilChanged(),
+        trackedTitles,
+        db.sources().observeAll().map { rows -> rows.associate { it.id to it.lang } }.distinctUntilChanged(),
+        ::ShelfFacts,
+    )
 
     suspend fun setFavorite(ids: Collection<Long>, favorite: Boolean) {
         ids.chunked(BulkChunk).forEach { db.titles().setFavoriteMany(it, favorite) }.also { suki.onChanged?.invoke() }

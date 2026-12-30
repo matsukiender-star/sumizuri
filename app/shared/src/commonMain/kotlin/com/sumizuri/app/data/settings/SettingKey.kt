@@ -24,6 +24,10 @@ object SettingKey {
     // Whether manga pages can be translated, with the models that read them on the device.
     const val PageTranslation = "experimental.pageTranslation"
 
+    // Whether extensions made for Mihon may run, and the sources that are off only because they may not.
+    const val MihonExtensions = "experimental.mihonExtensions"
+    const val MihonPaused = "experimental.mihonPaused"
+
     // The banner of covers on the profile was tried out behind this switch. A layout saved before the page had tops shows the banner when it was on.
     const val ProfileBanner = "experimental.profileBanner"
 
@@ -83,6 +87,9 @@ object SettingKey {
     // The step of the first run the person was on, so it opens there again after the app closes.
     const val OnboardingStep = "onboarding.step"
 
+    // The kinds the person said they like in the first steps, by name with commas between.
+    const val OnboardingKinds = "onboarding.kinds"
+
     // How one page gives way to another, and whether the parts of a page rise in one after the other.
     const val PageMotion = "layout.pageMotion"
     const val Opening = "layout.opening"
@@ -115,6 +122,20 @@ object SettingKey {
     const val DownloadPagesAtOnce = "downloads.pagesAtOnce"
     const val DownloadChaptersAtOnce = "downloads.chaptersAtOnce"
     const val DownloadTryAgain = "downloads.tryAgain"
+    const val DownloadCharging = "downloads.charging"
+    const val DownloadWindow = "downloads.window"
+    const val DownloadPerSource = "downloads.perSource"
+    const val DownloadRest = "downloads.rest"
+    const val DownloadOrder = "downloads.order"
+    const val DownloadSort = "downloads.sort"
+    const val DownloadTries = "downloads.tries"
+    const val DownloadKeepFree = "downloads.keepFree"
+    const val DownloadMostRoom = "downloads.mostRoom"
+    const val DownloadMakeRoom = "downloads.makeRoom"
+    const val DownloadDeleteDays = "downloads.delete.days"
+    const val DownloadKeepFavorites = "downloads.delete.keepFavorites"
+    const val DownloadNewKinds = "downloads.new.kinds"
+    const val DownloadNewFavorites = "downloads.new.favoritesOnly"
     const val DownloadNew = "downloads.new"
     const val DownloadNewStarted = "downloads.new.startedOnly"
     const val DownloadNewLimit = "downloads.new.limit"
@@ -130,6 +151,8 @@ object SettingKey {
     const val LockOn = "security.lock"
     const val LockAfter = "security.lockAfter"
     const val LockPin = "security.pin"
+    const val LockWrong = "security.pinWrong"
+    const val LockWaitUntil = "security.pinWaitUntil"
     const val SecureScreen = "security.secureScreen"
 
     // From which age titles that sources rate are left out of their lists and searches, 0 for none.
@@ -141,6 +164,9 @@ object SettingKey {
     // Whether the reader passes over read chapters, and the chapters the filters of the chapter list hide, on its way to the next or the one before.
     const val ReaderSkipRead = "reader.skipRead"
     const val ReaderSkipFiltered = "reader.skipFiltered"
+
+    // What happens when the source of a title gives no chapter: its other sources are searched by themselves, only when asked, or never.
+    const val Elsewhere = "sources.elsewhere"
 
     // Hours between two checks of the library for new chapters, 0 for only when asked.
     const val UpdateHours = "library.update.hours"
@@ -154,6 +180,21 @@ object SettingKey {
     const val UpdateCharging = "library.update.charging"
     const val UpdateNotify = "library.update.notify"
     const val NoticeAsked = "library.update.noticeAsked"
+
+    // The parent of the choices of the library check, the hours of the day it may run in, its speed, whose new chapters are told about, when the details are asked for, and what it leaves out besides.
+    const val UpdatePrefix = "library.update."
+    const val UpdateWindow = "library.update.window"
+    const val UpdateSpeed = "library.update.speed"
+    const val UpdateNotifyFor = "library.update.notifyFor"
+    const val UpdateDetails = "library.update.details"
+    const val UpdateUnreadOver = "library.update.unreadOver"
+    const val UpdateAsideDays = "library.update.asideDays"
+    const val UpdateRestMonths = "library.update.restMonths"
+    const val UpdateEarlyDays = "library.update.earlyDays"
+
+    // What the last check did, and when the titles with a pace of their own were last asked.
+    const val UpdateReport = "library.update.report"
+    const val UpdateAsked = "library.update.asked"
 
     // The most the image cache may keep on disk in megabytes, and the share of memory it may take in percent.
     const val ImageDiskMb = "cache.imageDiskMb"

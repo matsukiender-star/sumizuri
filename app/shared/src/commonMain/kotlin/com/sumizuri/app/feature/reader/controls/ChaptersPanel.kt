@@ -46,7 +46,6 @@ import com.sumizuri.app.shared.resources.reader_reading_now
 import com.sumizuri.app.ui.kit.art.InkLinearProgressIndicator
 import com.sumizuri.app.ui.kit.card.CardPlace
 import com.sumizuri.app.ui.kit.card.cardRow
-import com.sumizuri.app.ui.kit.card.cardRowShape
 import com.sumizuri.app.ui.kit.dock.PanelHead
 import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
 import com.sumizuri.app.ui.kit.setting.PartTabs
@@ -140,7 +139,6 @@ private fun ChapterChoice(chapter: Chapter, kind: Kind, now: Boolean, place: Car
         Modifier
             .fillMaxWidth()
             .cardRow(place, tint = if (now) colors.primaryContainer else null)
-            .clip(cardRowShape(place))
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

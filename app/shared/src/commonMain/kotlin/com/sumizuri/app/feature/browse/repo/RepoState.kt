@@ -2,6 +2,7 @@ package com.sumizuri.app.feature.browse.repo
 
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Repo
+import com.sumizuri.app.source.repo.EngineKind
 import com.sumizuri.app.source.repo.RepoSource
 
 // A source installed from this repo, with the id it is installed under, its version, and what it is called and looks like.
@@ -20,6 +21,8 @@ data class RepoState(
     val installed: Map<String, InstalledRef> = emptyMap(),
     val loading: Boolean = true,
     val error: String? = null,
+    // Whether the repo is a list of extensions made for Mihon while those are off, so nothing of it shows.
+    val jarsOff: Boolean = false,
     // The sources that are being installed or removed right now.
     val busy: Set<String> = emptySet(),
     val removing: RemovePrompt? = null,
@@ -38,6 +41,9 @@ data class RepoState(
     }
     val kind: Kind? by lazy { chosenKind?.takeIf { it in kinds } ?: kinds.firstOrNull() }
     val hasNsfw: Boolean by lazy { available.any { it.nsfw } }
+
+    // Whether the repo is a list of extensions in JARs, which the page says something about.
+    val hasJars: Boolean by lazy { available.any { it.engineKind == EngineKind.Jar } }
 
     // The languages of the sources the kind and the adult choice leave, the biggest first, and the one on show. A language no longer there falls back to all.
     val languages: List<String> by lazy {
@@ -79,7 +85,7 @@ data class RepoState(
 
     // Installed from here but no longer listed, so they will get no updates. Nothing is said while the list is not read.
     val obsolete: List<InstalledRef> by lazy {
-        if (loading || error != null) {
+        if (loading || error != null || jarsOff) {
             emptyList()
         } else {
             val listed = available.mapTo(HashSet()) { it.id }
@@ -101,5 +107,6 @@ class RepoActions(
     val onShowNsfw: (Boolean) -> Unit,
     val onUpdateAll: () -> Unit,
     val onCopyAddress: () -> Unit,
+    val onTurnOnJars: () -> Unit,
     val onBack: () -> Unit,
 )

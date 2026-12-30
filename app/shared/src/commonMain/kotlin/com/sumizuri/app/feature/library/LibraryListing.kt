@@ -12,13 +12,14 @@ import com.sumizuri.app.data.model.library.SortRule
 import com.sumizuri.app.data.model.library.SourceBrief
 import com.sumizuri.app.data.model.library.searchText
 import com.sumizuri.app.data.model.library.shelf.ShelfContext
+import com.sumizuri.app.data.model.library.shelf.ShelfFacts
 import com.sumizuri.app.data.text.nowMillis
 
 // The filtered and ordered titles of the last build, with what they were worked out from.
 internal class Listing(
     val shown: Shown,
     val sources: Map<String, SourceBrief>,
-    val saved: Set<Long>,
+    val facts: ShelfFacts,
     val query: String,
     val kind: Kind?,
     val onlyUnreachable: Boolean,
@@ -63,7 +64,7 @@ internal class LibraryLister(private val seed: Long) {
     ): Listing {
         last?.let { last ->
             if (last.shown === now && last.sources == besides.sources && last.query == typed.query &&
-                last.saved == besides.saved &&
+                last.facts == besides.facts &&
                 last.kind == typed.kind &&
                 last.onlyUnreachable == typed.onlyUnreachable &&
                 last.askedEverywhere == typed.everywhere &&
@@ -76,8 +77,9 @@ internal class LibraryLister(private val seed: Long) {
         val shelfNames = now.categories.associate { it.id to searchText(it.name) }
         val search = LibrarySearch.parse(typed.query)
         // Titles are on a shelf when they were put there and when they meet its conditions.
-        val context = ShelfContext.of(besides.sources.mapValues { it.value.name }, nowMillis(), entries)
-        val only = categories.firstOrNull { it.id == prefs.category }?.status
+        val context = ShelfContext.of(besides.sources.mapValues { it.value.name }, nowMillis(), entries, besides.facts)
+        val open = categories.firstOrNull { it.id == prefs.category }
+        val only = open?.status
         val sourceNames = besides.sources.mapValues { searchText(it.value.name) }
         val unreachable = entries.count { it.title.sourceState != SourceState.Ready }
         // Once every source is back there is no note left to switch this off with, so it no longer counts.
@@ -95,7 +97,7 @@ internal class LibraryLister(private val seed: Long) {
             val passes = inPlace &&
                 (!onlyUnreachable || title.sourceState != SourceState.Ready) &&
                 (only == null || title.status == only) &&
-                prefs.filters.all { passesFilter(it, title, prefs.favoritesEnabled, besides.saved) }
+                prefs.filters.all { passesFilter(it, title, prefs.favoritesEnabled, besides.facts.saved) }
             if (search.isEmpty) {
                 if (passes) found += entry
                 continue
@@ -111,13 +113,16 @@ internal class LibraryLister(private val seed: Long) {
         return Listing(
             shown = now,
             sources = besides.sources,
-            saved = besides.saved,
+            facts = besides.facts,
             query = typed.query,
             kind = typed.kind,
             onlyUnreachable = typed.onlyUnreachable,
             askedEverywhere = typed.everywhere,
             prefs = prefs,
-            titles = shownEntries.orderedBy(rule, order).map { it.title },
+            // A shelf that shows only its first titles still finds every one of them in a search.
+            titles = shownEntries.orderedBy(rule, order).map { it.title }.let { all ->
+                if (open != null && open.most > 0 && search.isEmpty) all.take(open.most) else all
+            },
             elsewhere = elsewhere.size,
             everywhere = everywhere,
             here = here,

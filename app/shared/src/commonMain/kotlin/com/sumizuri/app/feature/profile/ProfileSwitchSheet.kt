@@ -1,6 +1,5 @@
 package com.sumizuri.app.feature.profile
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,9 +43,9 @@ import com.sumizuri.app.shared.resources.profile_search_hint
 import com.sumizuri.app.shared.resources.profile_switch
 import com.sumizuri.app.shared.resources.suki_trash_row
 import com.sumizuri.app.ui.kit.card.AppListRow
+import com.sumizuri.app.ui.kit.card.CardShape
 import com.sumizuri.app.ui.kit.card.ListChevron
-import com.sumizuri.app.ui.kit.card.cardFill
-import com.sumizuri.app.ui.kit.glass.glassOn
+import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.page.AppSheet
 import com.sumizuri.app.ui.language.stringResource
@@ -111,10 +111,9 @@ private fun ProfileCard(profile: Profile, isActive: Boolean, onPick: () -> Unit,
         .collectAsStateWithLifecycle()
     Surface(
         onPick,
-        Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = if (glassOn) cardFill() else colors.surfaceContainerHigh,
-        border = BorderStroke(1.dp, if (isActive) colors.primary.copy(alpha = 0.6f) else colors.outlineVariant),
+        Modifier.fillMaxWidth().softCard(strong = isActive),
+        shape = CardShape,
+        color = Color.Transparent,
     ) {
         Row(
             Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),

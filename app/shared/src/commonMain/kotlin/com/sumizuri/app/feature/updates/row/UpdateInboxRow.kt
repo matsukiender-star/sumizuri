@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.model.feed.UpdateItem
 import com.sumizuri.app.ui.kit.cover.CoverArt
 import com.sumizuri.app.ui.motion.feedbackScale
-import com.sumizuri.app.ui.text.agoText
 import com.sumizuri.app.ui.text.displayName
 
 // A new chapter as a dense line like a mail inbox: a dot, a small cover, the title in bold and the chapters, or the range of them, under it. Under the mouse the line glows faintly and its dot swells.
@@ -72,22 +71,7 @@ internal fun UpdateInboxRow(
                 overflow = TextOverflow.Ellipsis,
             )
             // The time sits after the line under the name, so a narrow phone keeps the room for the name.
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    below,
-                    Modifier.weight(1f, fill = false),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    "  ·  " + agoText(item.at),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.outline,
-                    maxLines = 1,
-                )
-            }
+            LineWithTime(below, item.at)
         }
         if (onClear != null) FeedActionButton(FeedAction.Clear, item.title.kind, onClear)
         FeedActionButton(action, item.title.kind, onAction)

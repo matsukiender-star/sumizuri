@@ -1,5 +1,6 @@
 package com.sumizuri.app.data.sync
 
+import com.sumizuri.app.data.library.RuleRepository
 import com.sumizuri.app.source.chapterDateRounds
 import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.db.title.TitleKey
@@ -36,9 +37,6 @@ import kotlinx.coroutines.sync.withPermit
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.milliseconds
 
-// How many titles are asked at once in all, and at most from one source.
-private const val AtOnce = 6
-private const val PerSource = 2
 
 // The pause before a title that failed for a passing reason is asked again.
 private const val RetryGapMs = 1_500L
@@ -79,7 +77,10 @@ class TitleSync(
     private val settings: SettingsRepository,
     private val carry: ChapterCarry,
     private val auto: AutoDownloads,
+    rules: RuleRepository,
 ) {
+    private val chooser = UpdateChooser(library, settings, rules)
+
     // How far a check of the whole library has got, or null when none is running.
     private val mutableProgress = MutableStateFlow<UpdateProgress?>(null)
     val progress: StateFlow<UpdateProgress?> = mutableProgress
@@ -100,8 +101,8 @@ class TitleSync(
     // The titles that got new chapters since the check of the library began, with how many, for the notice after it.
     private val news = MutableStateFlow<Map<Long, Int>>(emptyMap())
 
-    // What the last check found, the titles with the most new chapters first.
-    suspend fun lastNews(): List<ChapterNews> = news.value.map { (id, added) -> ChapterNews(id, library.nameOf(id), added, library.coverOf(id)) }.sortedByDescending { it.added }
+    // What the last check found and may tell about, the titles with the most new chapters first.
+    suspend fun lastNews(): List<ChapterNews> = chooser.toTell(news.value).map { (id, added) -> ChapterNews(id, library.nameOf(id), added, library.coverOf(id)) }.sortedByDescending { it.added }
 
     // When each title was last asked with success, so opening it again soon does not ask the source again.
     private val freshAt = MutableStateFlow<Map<Long, Long>>(emptyMap())
@@ -112,7 +113,7 @@ class TitleSync(
     suspend fun refresh(titleId: Long): SourceError? = refresh(titleId, sources.installed.first().associateBy { it.id }, detailsAlways = true)
 
     // The same with the installed sources read once for a whole check. During a check the details are only asked for when new chapters came in or the title still lacks a cover or a description, since they rarely change otherwise, which saves one request for most titles.
-    private suspend fun refresh(titleId: Long, installedById: Map<String, InstalledSource>, detailsAlways: Boolean, known: TitleOrigin? = null): SourceError? {
+    private suspend fun refresh(titleId: Long, installedById: Map<String, InstalledSource>, detailsAlways: Boolean, known: TitleOrigin? = null, details: DetailsPace = DetailsPace.WithNews): SourceError? {
         val origin = known ?: library.origin(titleId) ?: return null
         val installed = installedById[origin.sourceId]?.takeIf { it.enabled } ?: return null
         val source = when (val opened = manager.open(installed)) {
@@ -135,7 +136,7 @@ class TitleSync(
             news.update { it + (titleId to (it[titleId] ?: 0) + added.size) }
             auto.onNewChapters(titleId, added)
         }
-        if (detailsAlways || added.isNotEmpty() || library.lacksDetails(titleId)) {
+        if (detailsAlways || details == DetailsPace.Always || (added.isNotEmpty() && details == DetailsPace.WithNews) || library.lacksDetails(titleId)) {
             source.details(listed).valueOrNull()?.let { library.applyDetails(titleId, it) }
         }
         freshAt.update { it + (titleId to nowMillis()) }
@@ -182,6 +183,9 @@ class TitleSync(
 
     // When the connection was found to be lost, or zero while it is fine.
     private val lostAt = MutableStateFlow(0L)
+
+    // When the details are asked for during the check that runs.
+    private var details = DetailsPace.WithNews
 
     // Set once the connection stayed away too long, which ends the check.
     private var gaveUp = false
@@ -239,7 +243,7 @@ class TitleSync(
 
     // Asks one title during a check. A failure with no connection waits for the connection and asks again, so a dropped connection does not turn every title left into a failure. Gives what went wrong, or null when it worked or was left unchecked.
     private suspend fun checkOne(id: Long, installedById: Map<String, InstalledSource>, origin: TitleOrigin?): SourceError? {
-        val problem = refresh(id, installedById, detailsAlways = false, origin) ?: run {
+        val problem = refresh(id, installedById, detailsAlways = false, origin, details) ?: run {
             connectionBack()
             origin?.let { known -> missingStreak.update { it - known.sourceId } }
             return null
@@ -251,7 +255,7 @@ class TitleSync(
             return problem
         }
         if (!waitForConnection(id)) return null
-        return refresh(id, installedById, detailsAlways = false, origin)
+        return refresh(id, installedById, detailsAlways = false, origin, details)
     }
 
     // Checks the titles in the library, or only the ones given, a few at a time, and gives how many could not be reached. Each source gets a few places of its own, so one slow or dead site cannot hold all of them, and the titles are taken from the sources in turn so every source starts early. Titles that failed for a passing reason are asked once more at the end. keepAwake keeps the app going in the background with a notice while the check runs. The check run by the system while the app is closed has a notice of its own.
@@ -264,20 +268,23 @@ class TitleSync(
             .map { it.id }
             .toSet()
         val keys = library.libraryKeys()
-        val skipCompleted = settings.flag(SettingKey.UpdateSkipCompleted, true).first()
-        val skipNotStarted = settings.flag(SettingKey.UpdateSkipNotStarted, false).first()
-        val skipUnread = settings.flag(SettingKey.UpdateSkipUnread, false).first()
-        val smart = settings.flag(SettingKey.UpdateSmart, true).first()
-        // Smart update leaves out the titles not due, but a check of chosen titles asks every one of them.
-        val notDue = if (smart && only == null) library.notDueForUpdate() else emptySet()
-        val left = library.excludedFromUpdate() + library.leftOutOfUpdate(skipCompleted, skipNotStarted, skipUnread) + notDue
-        val chosen = keys.filter { it.sourceId in ready && it.id !in left && (only == null || it.id in only) }
-        if (keys.size > chosen.size) AppLog.info("updates", "${keys.size - chosen.size} titles skipped, their source is not installed or is off, or their shelf is left out, or smart update says they are not due")
-        if (chosen.isEmpty()) return 0
+        val prefs = settings.updatePrefs()
+        details = prefs.details
+        val (chosen, skipped) = chooser.choose(keys, ready, prefs, only)
+        if (skipped.isNotEmpty()) AppLog.info("updates", "left out " + skipped.entries.joinToString { "${it.value.size} ${it.key.name}" })
+        if (chosen.isEmpty()) {
+            // A check with nothing to ask is done too, so it is not looked at again until the next one is due.
+            if (only == null) {
+                chooser.keep(UpdateReport(nowMillis(), 0, skipped = skipped), emptyList())
+                settings.setLastUpdateCheck(nowMillis())
+            }
+            return 0
+        }
         val ids = takenInTurn(chosen)
         val sourceOf = chosen.associate { it.id to it.sourceId }
         // Where each title is on its source, already read with the list, so no title is looked up again.
         val originOf = chosen.associate { it.id to TitleOrigin(it.sourceId, it.externalId) }
+        val startedAt = nowMillis()
         cancelled = false
         gaveUp = false
         lostAt.value = 0L
@@ -293,8 +300,8 @@ class TitleSync(
         val problems = MutableStateFlow<Map<Long, SourceError>>(emptyMap())
         val busy = if (keepAwake) BusyWork.begin(BusyKind.Library, { mutableProgress.value?.let { it.done to it.total } }, ::cancelRefresh) else null
         try {
-            val gate = Semaphore(AtOnce)
-            val lanes = sourceOf.values.toSet().associateWith { Semaphore(PerSource) }
+            val gate = Semaphore(prefs.speed.atOnce)
+            val lanes = sourceOf.values.toSet().associateWith { Semaphore(prefs.speed.perSource) }
             coroutineScope {
                 ids
                     .map { id ->
@@ -320,7 +327,7 @@ class TitleSync(
                 for (id in again) {
                     if (cancelled) break
                     delay(RetryGapMs.milliseconds)
-                    if (refresh(id, installedById, detailsAlways = false, originOf[id]) == null) problems.update { it - id }
+                    if (refresh(id, installedById, detailsAlways = false, originOf[id], details) == null) problems.update { it - id }
                 }
             }
         } finally {
@@ -338,21 +345,29 @@ class TitleSync(
         } else {
             settings.setLastUpdateCheck(nowMillis())
         }
+        if (only == null) {
+            chooser.keep(
+                UpdateReport(nowMillis(), checked.value, news.value, failed.mapValues { it.value.message }, mutableUnchecked.value, skipped),
+                // Only the ones that answered count as asked, so a check that was stopped leaves the rest due.
+                chosen.map { it.id }.filter { (freshAt.value[it] ?: 0) >= startedAt },
+            )
+        }
+        auto.tidy()
         AppLog.info("updates", "checked ${checked.value} of ${ids.size} titles, ${failed.size} could not be reached")
         return failed.size
     }
 
-    // The check that runs on its own, as often as the person chose, which is every hour until they change it. Zero hours means only when asked. The slack lets a check planned by the system run a little before the hour is full. Says whether a check ran.
-    suspend fun refreshLibraryIfDue(slackMs: Long = 0): Boolean {
-        if (!isDue(slackMs)) return false
+    // The check that runs on its own, as often as the person chose, which is every hour until they change it. Zero hours means only when asked. Says whether a check ran.
+    suspend fun refreshLibraryIfDue(): Boolean {
+        if (!isDue()) return false
         refreshLibrary()
         return true
     }
 
-    // Whether the check that runs on its own should run now: it is not off, none is running, and the last one is as old as the interval.
+    // Whether the check that runs on its own should run now: it is not off, none is running, and the last one is as old as the interval. The slack lets a check planned by the system run a little before the hour is full.
     suspend fun isDue(slackMs: Long = 0): Boolean {
         val hours = settings.number(SettingKey.UpdateHours, SettingKey.DefaultUpdateHours).first()
-        return hours > 0 && mutableProgress.value == null && nowMillis() - settings.lastUpdateCheck() >= hours * HourMs - slackMs
+        return hours > 0 && settings.updatePrefs().window.isOpen(nowMillis()) && mutableProgress.value == null && nowMillis() - settings.lastUpdateCheck() >= hours * HourMs - slackMs
     }
 }
 

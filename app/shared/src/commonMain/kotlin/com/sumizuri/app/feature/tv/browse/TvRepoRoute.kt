@@ -52,7 +52,7 @@ import com.sumizuri.app.shared.resources.tv_working
 import com.sumizuri.app.source.repo.RepoSource
 import com.sumizuri.app.ui.kit.cover.SourceMark
 import com.sumizuri.app.ui.language.stringResource
-import com.sumizuri.app.ui.text.languageName
+import com.sumizuri.app.ui.text.languageAndPlace
 import com.sumizuri.app.ui.tv.TvButton
 import com.sumizuri.app.ui.tv.TvRow
 import kotlinx.coroutines.delay
@@ -65,7 +65,7 @@ internal fun TvRepoRoute(repo: Repo) {
     val model =
         viewModel(
             key = "repo_${repo.url}",
-        ) { RepoViewModel(repo, container.sources, container.manager, container.library) }
+        ) { RepoViewModel(repo, container.sources, container.manager, container.library, container.jarSwitch) }
     val state by model.state.collectAsStateWithLifecycle()
     // Only the video sources show on a TV.
     LaunchedEffect(state.kinds) {
@@ -171,7 +171,7 @@ private fun Filters(
         }
         items(state.languages, key = { it }) { language ->
             FilterRow(
-                languageName(language),
+                languageAndPlace(language),
                 counts[language] ?: 0,
                 state.language == language,
             ) { onLanguage(language) }
@@ -230,7 +230,7 @@ private fun SourceRow(source: RepoSource, state: RepoState, onPress: () -> Unit)
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                languageName(source.lang),
+                languageAndPlace(source.lang),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

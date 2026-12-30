@@ -19,7 +19,9 @@ internal fun shelfTabs(prefs: LibraryPrefs, categories: List<Category>, hasUncat
         buildList {
             if (!prefs.hideAllTab) add(null)
             if (hasUncategorized && !prefs.hideNoShelfTab) add(UncategorizedShelf)
-            categories.forEach { add(it.id) }
+            // A shelf without a tab still sorts its titles and gives them its rules.
+            categories.forEach { if (!it.hidden) add(it.id) }
+            if (isEmpty()) add(null)
         }
     }
 
@@ -27,13 +29,13 @@ internal fun LibraryState.shelfOrder(): List<Long?> = shelfTabs(prefs, categorie
 
 // The shelf to show when the open one has no tab any more, because the tab was hidden or the shelf is gone.
 internal fun LibraryPrefs.settled(categories: List<Category>): LibraryPrefs {
-    if (categories.isEmpty()) return if (category == null) this else copy(category = null)
+    if (categories.none { !it.hidden }) return if (category == null) this else copy(category = null)
     val fine = when (category) {
         null -> !hideAllTab
         UncategorizedShelf -> !hideNoShelfTab
-        else -> categories.any { it.id == category }
+        else -> categories.any { it.id == category && !it.hidden }
     }
-    return if (fine) this else copy(category = if (hideAllTab) categories.first().id else null)
+    return if (fine) this else copy(category = if (hideAllTab) categories.firstOrNull { !it.hidden }?.id else null)
 }
 
 // The shelves as tabs. A long press on a tab opens the page where the shelves are changed.
@@ -50,5 +52,6 @@ internal fun ShelfTabs(state: LibraryState, onShelf: (Long?) -> Unit, onEdit: ()
             else -> names.getValue(id)
         }
     }
-    FilterTabs(items, state.prefs.category, onShelf, onLongPress = { onEdit() })
+    val icons = state.categories.mapNotNull { shelf -> shelf.icon?.let { shelf.id to it.outlined } }.toMap()
+    FilterTabs(items, state.prefs.category, onShelf, onLongPress = { onEdit() }, icon = { id -> icons[id] })
 }

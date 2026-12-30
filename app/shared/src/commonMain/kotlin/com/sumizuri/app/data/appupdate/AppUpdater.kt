@@ -101,7 +101,8 @@ data class UpdateDownload(
 
 // Looks for new versions of the app in the releases of its repo on GitHub or GitLab, saves the file of one, and hands it to the system to install. A repo with no releases is read from its tags.
 class AppUpdater(private val settings: SettingsRepository, private val scope: CoroutineScope) {
-    private val http = HttpClient { install(HttpTimeout) { requestTimeoutMillis = 30_000 } }
+    // Only a stalled connection gives up. Big files can take minutes.
+    private val http = HttpClient { install(HttpTimeout) { socketTimeoutMillis = 30_000 } }
     private val json = Json { ignoreUnknownKeys = true }
 
     val prefs: Flow<UpdatePrefs> = settings.prefixed(Prefix).map { saved ->

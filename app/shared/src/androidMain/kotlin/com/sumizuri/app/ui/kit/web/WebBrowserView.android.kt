@@ -75,7 +75,8 @@ actual fun WebBrowserView(state: WebBrowserState, modifier: Modifier) {
                     override fun reload() = web.reload()
                     override fun stop() = web.stopLoading()
                 }
-                loadUrl(state.startUrl)
+                // An address of a source is only opened when it is one of the web.
+                if (state.startUrl.startsWith("http", ignoreCase = true)) loadUrl(state.startUrl)
             }
         },
         modifier = modifier,

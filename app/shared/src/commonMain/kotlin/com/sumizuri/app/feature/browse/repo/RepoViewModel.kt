@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Repo
+import com.sumizuri.app.data.sources.JarSwitch
 import com.sumizuri.app.data.sources.SourceRepository
+import com.sumizuri.app.source.SourceError
 import com.sumizuri.app.source.SourceManager
 import com.sumizuri.app.source.SourceResult
 import com.sumizuri.app.source.repo.InstalledSource
@@ -15,6 +17,8 @@ import com.sumizuri.app.source.repo.originId
 import com.sumizuri.app.source.repo.sameRepo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -24,6 +28,7 @@ class RepoViewModel(
     private val sources: SourceRepository,
     private val manager: SourceManager,
     private val library: LibraryRepository,
+    private val jars: JarSwitch,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(RepoState(repo))
     val state: StateFlow<RepoState> = mutableState
@@ -47,14 +52,31 @@ class RepoViewModel(
             }
         }
         onLoad()
+        // Turning the extensions made for Mihon on or off, here or in the settings, reads the repo again.
+        viewModelScope.launch {
+            jars.on
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { onLoad() }
+        }
+    }
+
+    fun onTurnOnJars() {
+        viewModelScope.launch { jars.set(true) }
     }
 
     fun onLoad() {
-        mutableState.update { it.copy(loading = true, error = null) }
+        mutableState.update { it.copy(loading = true, error = null, jarsOff = false) }
         viewModelScope.launch {
             when (val result = manager.repos.fetchIndex(mutableState.value.repo.url)) {
                 is SourceResult.Err -> mutableState.update {
-                    it.copy(loading = false, error = result.error.message, available = emptyList())
+                    val off = result.error is SourceError.JarsOff
+                    it.copy(
+                        loading = false,
+                        error = result.error.message.takeUnless { off },
+                        jarsOff = off,
+                        available = emptyList(),
+                    )
                 }
 
                 is SourceResult.Ok -> mutableState.update { it.copy(loading = false, available = result.value.sources) }
@@ -89,12 +111,11 @@ class RepoViewModel(
     private suspend fun install(source: RepoSource) {
         if (source.id in mutableState.value.busy) return
         mutableState.update { it.copy(busy = it.busy + source.id, error = null) }
-        when (val result = manager.repos.fetchSource(source, mutableState.value.repo.url)) {
+        val repoUrl = mutableState.value.repo.url
+        val id = installIdFor(repoUrl, source.id, all)
+        when (val result = manager.repos.fetchSource(source, repoUrl, all.firstOrNull { it.id == id })) {
             is SourceResult.Err -> mutableState.update { it.copy(error = result.error.message) }
-
-            is SourceResult.Ok -> sources.save(
-                result.value.copy(id = installIdFor(result.value.repoUrl, source.id, all)),
-            )
+            is SourceResult.Ok -> sources.save(result.value.copy(id = id))
         }
         mutableState.update { it.copy(busy = it.busy - source.id) }
     }

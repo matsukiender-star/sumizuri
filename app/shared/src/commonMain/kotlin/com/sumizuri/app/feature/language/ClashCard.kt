@@ -29,7 +29,7 @@ import com.sumizuri.app.shared.resources.words_use_all
 import com.sumizuri.app.shared.resources.words_use_new
 import com.sumizuri.app.ui.kit.art.InkOutlinedButton
 import com.sumizuri.app.ui.kit.art.InkTextButton
-import com.sumizuri.app.ui.kit.setting.settingPlate
+import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.text.NoteText
 import com.sumizuri.app.ui.language.pluralStringResource
 import com.sumizuri.app.ui.language.stringResource
@@ -59,7 +59,7 @@ internal fun UndoNote(undo: Undo, onUndo: () -> Unit) {
 @Composable
 internal fun ActionNote(text: String, action: String, onAction: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().settingPlate().padding(start = 14.dp, end = 6.dp),
+        Modifier.fillMaxWidth().softCard().padding(start = 14.dp, end = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -79,7 +79,7 @@ internal fun ClashCard(line: TranslateLine, onKeep: () -> Unit, onUse: () -> Uni
     Column(
         Modifier
             .fillMaxWidth()
-            .settingPlate()
+            .softCard()
             .clickable(onClick = onOpen)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

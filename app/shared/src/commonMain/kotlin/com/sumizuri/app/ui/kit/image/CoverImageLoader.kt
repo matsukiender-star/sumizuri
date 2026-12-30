@@ -9,10 +9,17 @@ import coil3.network.ktor3.KtorNetworkFetcherFactory
 import com.sumizuri.app.data.library.KeptCovers
 import com.sumizuri.app.data.net.AsksHomeNetwork
 import com.sumizuri.app.source.host.net.ImageHost
+import com.sumizuri.app.source.host.net.QueuesBySite
+import com.sumizuri.app.source.host.net.siteEngine
 import io.ktor.client.HttpClient
 
 // One network client for the covers and the pages, so pictures from the same site reuse their connections.
-private val pictureClient = lazy { HttpClient { install(AsksHomeNetwork) } }
+private val pictureClient = lazy {
+    HttpClient(siteEngine()) {
+        install(AsksHomeNetwork)
+        install(QueuesBySite)
+    }
+}
 
 // The most memory the covers may take, whatever the share is. A cover is drawn at the size it is shown, a few hundred kilobytes, so this holds several hundred.
 private const val MaxMemoryBytes = 128L * 1024 * 1024
@@ -52,7 +59,7 @@ fun coverImageLoader(
     }.build()
 
 // The loader of the pages of the reader. It has a disk cache of its own, so reading long chapters does not push the covers out of theirs, and no memory cache, since the reader keeps its pages cut up in the page cache.
-fun pageImageLoader(context: PlatformContext, images: ImageHost, diskMegabytes: Int = 256): ImageLoader = ImageLoader
+fun pageImageLoader(context: PlatformContext, images: ImageHost, diskMegabytes: Int): ImageLoader = ImageLoader
     .Builder(context)
     .components {
         add(LocalPictureFetcher.Factory())

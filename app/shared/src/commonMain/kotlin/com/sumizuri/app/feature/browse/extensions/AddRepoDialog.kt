@@ -21,6 +21,8 @@ import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.add
 import com.sumizuri.app.shared.resources.extensions_add_repo
 import com.sumizuri.app.shared.resources.extensions_trust
+import com.sumizuri.app.shared.resources.jars_off_repo
+import com.sumizuri.app.shared.resources.jars_turn_on_add
 import com.sumizuri.app.shared.resources.repo_address_hint
 import com.sumizuri.app.shared.resources.repo_problem_added
 import com.sumizuri.app.shared.resources.repo_problem_address
@@ -41,6 +43,7 @@ internal fun AddRepoDialog(
     onDismiss: () -> Unit,
 ) {
     val field = remember { FocusRequester() }
+    val jarsOff = state.problem == RepoProblem.JarsOff
     LaunchedEffect(Unit) { field.requestFocus() }
     AppDialog(
         onDismissRequest = onDismiss,
@@ -60,14 +63,29 @@ internal fun AddRepoDialog(
                         imeAction = ImeAction.Done,
                         autoCorrectEnabled = false,
                     ),
-                    keyboardActions = KeyboardActions(onDone = { if (state.address.isNotBlank()) onConfirm() }),
-                    isError = state.problem != null,
+                    keyboardActions = KeyboardActions(onDone = {
+                        if (state.address.isNotBlank() &&
+                            !jarsOff
+                        ) {
+                            onConfirm()
+                        }
+                    }),
+                    isError = state.problem != null && !jarsOff,
                     enabled = !state.busy,
                 )
                 when (val problem = state.problem) {
                     RepoProblem.NotAnAddress -> Problem(stringResource(Res.string.repo_problem_address))
+
                     is RepoProblem.AlreadyAdded -> Problem(stringResource(Res.string.repo_problem_added, problem.name))
+
+                    RepoProblem.JarsOff -> Text(
+                        stringResource(Res.string.jars_off_repo),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+
                     is RepoProblem.Detail -> Problem(problem.text)
+
                     null -> if (state.busy) InkCircularProgressIndicator(strokeWidth = 2.dp)
                 }
             }
@@ -76,7 +94,7 @@ internal fun AddRepoDialog(
             InkButton(
                 onConfirm,
                 enabled = !state.busy && state.address.isNotBlank(),
-            ) { Text(stringResource(Res.string.add)) }
+            ) { Text(stringResource(if (jarsOff) Res.string.jars_turn_on_add else Res.string.add)) }
         },
         dismissButton = { CancelButton(onDismiss) },
     )

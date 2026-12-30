@@ -36,6 +36,7 @@ import com.sumizuri.app.shared.resources.folder_move
 import com.sumizuri.app.shared.resources.source_migrate_titles
 import com.sumizuri.app.shared.resources.source_remove_menu
 import com.sumizuri.app.shared.resources.title_action_web
+import com.sumizuri.app.source.repo.EngineKind
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
@@ -58,7 +59,7 @@ internal class SourceCalls(
     val onMove: ((InstalledSource) -> Unit)? = null,
 )
 
-// The menu of an installed source: pin it, turn it off or on, open its site, open its code, and remove it. The source for the files on the device is part of the app, so it keeps only the pin.
+// The menu of an installed source: pin it, turn it off or on, open its site, open its code unless it is an extension in a JAR, and remove it. The source for the files on the device is part of the app, so it keeps only the pin.
 @Composable
 internal fun SourceMenu(
     source: InstalledSource,
@@ -103,9 +104,11 @@ internal fun SourceMenu(
                 openSite(source.baseUrl)
             }
         }
-        Item(Res.string.ext_edit_open_code, Icons.Outlined.Code) {
-            onDismiss()
-            calls.onEditCode(source)
+        if (source.engineKind != EngineKind.Jar) {
+            Item(Res.string.ext_edit_open_code, Icons.Outlined.Code) {
+                onDismiss()
+                calls.onEditCode(source)
+            }
         }
         Item(
             if (source.enabled) Res.string.browse_turn_off else Res.string.browse_turn_on,

@@ -33,6 +33,10 @@ private const val RecoveryDigits = 12
 private const val FreeTries = 5
 private val Waits = listOf(30.seconds, 1.minutes, 5.minutes, 15.minutes, 1.hours)
 
+// How long the person waits after this many wrong tries in a row, for a profile and for the app.
+internal fun waitAfter(wrong: Int): Duration =
+    if (wrong < FreeTries) Duration.ZERO else Waits[(wrong - FreeTries).coerceAtMost(Waits.lastIndex)]
+
 // How long the app may be away before a profile locks again, until the person chooses. A phone is handed to others with the app still open, while a window on a computer loses the focus all the time.
 private val DefaultAfterSeconds = if (DeviceUnlock.awayOnBlur) -1 else 300
 
@@ -120,9 +124,6 @@ class ProfilePins(path: Path) {
         waits.value += profile to TimeSource.Monotonic.markNow() + wait
         return PinAnswer.Wait(wait)
     }
-
-    private fun waitAfter(wrong: Int): Duration =
-        if (wrong < FreeTries) Duration.ZERO else Waits[(wrong - FreeTries).coerceAtMost(Waits.lastIndex)]
 
     private suspend fun put(profile: Long, pin: KeptPin?) {
         val next = if (pin == null) mutable.value - profile else mutable.value + (profile to pin)

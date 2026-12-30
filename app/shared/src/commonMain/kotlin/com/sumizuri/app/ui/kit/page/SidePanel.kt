@@ -33,8 +33,6 @@ fun ListWithSide(
     side: Boolean,
     width: Dp,
     modifier: Modifier = Modifier,
-    // The room at the right of the panel, which a panel that is a page list with its own margin sets to nothing.
-    panelGutter: Dp = PageGutter,
     top: @Composable () -> Unit = {},
     panel: @Composable (Modifier) -> Unit,
     content: @Composable () -> Unit,
@@ -50,7 +48,7 @@ fun ListWithSide(
                     enter = fadeIn(tween(ms)) + slideInHorizontally(tween(ms, easing = AppMotion.Entrance)) { it / 4 },
                     exit = fadeOut(tween(ms)) + slideOutHorizontally(tween(ms, easing = AppMotion.Leave)) { it / 4 },
                 ) {
-                    panel(Modifier.width(room).fillMaxHeight().padding(end = panelGutter))
+                    panel(Modifier.width(room).fillMaxHeight().padding(end = PageGutter))
                 }
             }
         }

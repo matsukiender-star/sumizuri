@@ -16,6 +16,9 @@ import org.jetbrains.compose.resources.StringResource
 // How many bytes at the start of a file are enough to tell what it is.
 const val HeadSize = 512L
 
+// The mark some programs put before the text of a file, which cannot be seen and is no part of it.
+internal const val ByteOrderMark = "\uFEFF"
+
 // Tells which app a backup file came from by its first bytes: a packed backup of this app starts with its name, gzip is Mihon, or Boundless when it holds text, a first byte of 0xE1 is a Boundless backup with a password, zip is Mangayomi, and text that begins with a brace is Sumizuri, or Boundless when it names the time it was made. Null when it is none of them.
 fun sniffBackup(file: Path, system: FileSystem = FileSystem.SYSTEM): BackupApp? {
     val head = try {
@@ -37,14 +40,14 @@ fun sniffHead(head: ByteArray): BackupApp? {
         return if (isBoundlessGzip(head)) BackupApp.Boundless else BackupApp.Mihon
     }
     if (head.size >= 2 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte()) return BackupApp.Mangayomi
-    val text = head.decodeToString().removePrefix("").trimStart()
+    val text = head.decodeToString().removePrefix(ByteOrderMark).trimStart()
     if (!text.startsWith("{")) return null
     return if (isBoundlessText(head)) BackupApp.Boundless else BackupApp.Sumizuri
 }
 
 // Reads the text of a file, which is a Sumizuri backup or the envelope of one that has a password.
 fun readBackupText(file: Path, system: FileSystem = FileSystem.SYSTEM): String = try {
-    system.read(file) { readUtf8() }.removePrefix("")
+    system.read(file) { readUtf8() }.removePrefix(ByteOrderMark)
 } catch (error: Exception) {
     throw BackupUnreadable(BackupProblem.NotBackup, error)
 }

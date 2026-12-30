@@ -1,8 +1,10 @@
 package com.sumizuri.app.ui.kit.setting
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.AltRoute
 import androidx.compose.material.icons.outlined.AspectRatio
 import androidx.compose.material.icons.outlined.Audiotrack
+import androidx.compose.material.icons.outlined.DoubleArrow
 import androidx.compose.material.icons.outlined.FastForward
 import androidx.compose.material.icons.outlined.FormatBold
 import androidx.compose.material.icons.outlined.FormatColorFill
@@ -12,6 +14,7 @@ import androidx.compose.material.icons.outlined.HighQuality
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.ScreenLockPortrait
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SlowMotionVideo
 import androidx.compose.material.icons.outlined.Speed
@@ -21,17 +24,21 @@ import androidx.compose.material.icons.outlined.Swipe
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material.icons.outlined.VerticalAlignBottom
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.sumizuri.app.shared.resources.Res
+import com.sumizuri.app.shared.resources.elsewhere_group_hint
 import com.sumizuri.app.shared.resources.player_aspect
 import com.sumizuri.app.shared.resources.player_set_audio_pref
 import com.sumizuri.app.shared.resources.player_set_auto_next
 import com.sumizuri.app.shared.resources.player_set_auto_server
+import com.sumizuri.app.shared.resources.player_set_auto_skip
 import com.sumizuri.app.shared.resources.player_set_double_tap
 import com.sumizuri.app.shared.resources.player_set_hide
 import com.sumizuri.app.shared.resources.player_set_hold_speed
+import com.sumizuri.app.shared.resources.player_set_keep_playing
 import com.sumizuri.app.shared.resources.player_set_language
 import com.sumizuri.app.shared.resources.player_set_quality
 import com.sumizuri.app.shared.resources.player_set_resume
@@ -39,6 +46,7 @@ import com.sumizuri.app.shared.resources.player_set_seek
 import com.sumizuri.app.shared.resources.player_set_show_log
 import com.sumizuri.app.shared.resources.player_set_show_subtitles
 import com.sumizuri.app.shared.resources.player_set_skip
+import com.sumizuri.app.shared.resources.player_set_skip_times
 import com.sumizuri.app.shared.resources.player_set_speed
 import com.sumizuri.app.shared.resources.player_set_sub_background
 import com.sumizuri.app.shared.resources.player_set_sub_bold
@@ -61,6 +69,14 @@ internal fun playerSettingIconOf(title: StringResource): ImageVector? = when (ti
     Res.string.player_set_resume -> Icons.Outlined.History
 
     Res.string.player_set_auto_next -> Icons.Outlined.SkipNext
+
+    Res.string.player_set_keep_playing -> Icons.Outlined.ScreenLockPortrait
+
+    Res.string.player_set_skip_times -> Icons.Outlined.TravelExplore
+
+    Res.string.player_set_auto_skip -> Icons.Outlined.DoubleArrow
+
+    Res.string.elsewhere_group_hint -> Icons.AutoMirrored.Outlined.AltRoute
 
     Res.string.player_set_auto_server -> Icons.Outlined.SwapHoriz
 

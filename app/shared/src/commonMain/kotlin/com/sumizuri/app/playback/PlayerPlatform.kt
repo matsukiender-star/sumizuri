@@ -43,6 +43,10 @@ val LocalMiniPlayer = staticCompositionLocalOf<MiniPlayerControl?> { null }
 object PlayingNow {
     @kotlin.concurrent.Volatile
     var aspect: Float? = null
+
+    // Stops the video when its small window is closed, which leaves the app without coming back to it.
+    @kotlin.concurrent.Volatile
+    var onMiniClosed: (() -> Unit)? = null
 }
 
 // On a phone, turns the screen sideways and hides the bars of the system from the moment an episode is opened until it is left.

@@ -377,7 +377,7 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
                                         // The first steps after installing, over everything until they are gone through or skipped, then fading away to the library.
                                         androidx.compose.animation.AnimatedVisibility(onboardingDone == false, enter = fadeIn(tween(300)), exit = fadeOut(tween(450)) + scaleOut(tween(450), targetScale = 1.03f)) {
                                             CoverWhileShown(onboardingCovers)
-                                            if (LocalTv.current) TvOnboardingScreen(onOpenSettings = { navigation.push(Page.SettingsPage(it)) }) else OnboardingScreen(onMigrate = { navigation.push(Page.Migration(it)) }, onOpenSettings = { navigation.push(Page.SettingsPage(it)) })
+                                            if (LocalTv.current) TvOnboardingScreen(onOpenSettings = { navigation.push(Page.SettingsPage(it)) }) else OnboardingScreen(onMigrate = { navigation.push(Page.Migration(it)) }, onOpenSettings = { navigation.push(Page.SettingsPage(it)) }, onBrowse = { if (Destination.Browse in tabs) navigation.select(Destination.Browse) })
                                         }
                                         CompositionLocalProvider(LocalGlass provides behind) { com.sumizuri.app.feature.greeting.SeasonParticles(onboardingDone == true && place.top !is Page.Reader && place.top !is Page.Year && !LocalTv.current, if (sideNavWidth(shownNav) > 0.dp || place.top != null) 0.dp else 80.dp) }
                                         // Prompts over everything, even the first steps: trackers of titles just removed, sending to a TV, and who is watching on a TV.

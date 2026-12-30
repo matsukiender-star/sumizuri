@@ -1,7 +1,10 @@
 package com.sumizuri.app.data.account
 
+import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.core.log.briefTrace
 import com.sumizuri.app.data.net.AsksHomeNetwork
 import com.sumizuri.app.data.net.RefusePlainHttp
+import com.sumizuri.app.data.net.ipv4Of
 import com.sumizuri.app.data.net.pinnedHttpClient
 import com.sumizuri.sync.core.AccountAnswer
 import com.sumizuri.sync.core.AccountDelete
@@ -83,6 +86,14 @@ class SyncProblem(val code: String, message: String) : Exception(message) {
         const val NeedsHttps = "needs_https"
         const val TooNew = "server_too_new"
         const val BadAnswer = "bad_answer"
+
+        // Any other error of a call as a problem the pages can show. A stopped call is no problem and goes on as it is.
+        fun from(error: Exception): SyncProblem {
+            if (error is CancellationException) throw error
+            if (error is SyncProblem) return error
+            AppLog.warn("sync", "a call to the server ended on an error, ${error.briefTrace()}")
+            return SyncProblem(BadAnswer, error.message ?: "Something went wrong.")
+        }
     }
 }
 
@@ -378,8 +389,7 @@ class SyncClient {
         fun isHome(host: String): Boolean {
             val name = host.lowercase().removePrefix("[").removeSuffix("]")
             if (name == "localhost" || name == "::1" || name.endsWith(".local") || name.endsWith(".lan") || name.endsWith(".home.arpa")) return true
-            val parts = name.split('.').mapNotNull { it.toIntOrNull() }
-            if (parts.size != 4) return false
+            val parts = ipv4Of(name) ?: return false
             return parts[0] == 10 || parts[0] == 127 || (parts[0] == 192 && parts[1] == 168) || (parts[0] == 172 && parts[1] in 16..31) || (parts[0] == 100 && parts[1] in 64..127)
         }
     }

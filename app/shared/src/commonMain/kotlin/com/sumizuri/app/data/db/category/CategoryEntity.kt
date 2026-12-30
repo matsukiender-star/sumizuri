@@ -29,6 +29,12 @@ data class CategoryEntity(
     @ColumnInfo(defaultValue = "1") val matchAll: Boolean = true,
     // A shelf the person marked as 18+, which is hidden while titles for older readers are hidden.
     @ColumnInfo(defaultValue = "0") val adult: Boolean = false,
+    // What the titles on the shelf do in their own way, as text.
+    @ColumnInfo(defaultValue = "") val rules: String = "",
+    // The name of the icon of the shelf, or empty for none, whether it has no tab in the library, and the most titles it shows, with 0 for all.
+    @ColumnInfo(defaultValue = "") val icon: String = "",
+    @ColumnInfo(defaultValue = "0") val hidden: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val most: Int = 0,
 )
 
 // One title on one shelf. A title leaving the database or a shelf being deleted takes its rows with it.

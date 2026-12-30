@@ -1,6 +1,7 @@
 package com.sumizuri.app.feature.reader
 
 import androidx.compose.ui.graphics.ImageBitmap
+import com.sumizuri.app.data.elsewhere.ElsewhereState
 import com.sumizuri.app.data.model.Chapter
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.reader.ReaderMode
@@ -39,6 +40,8 @@ data class ReaderState(
     val message: ReaderMessage? = null,
     // The address of the site when a bot check stopped the chapter, so a person can be sent there to pass it.
     val challengeUrl: String? = null,
+    // Whether the chapter is looked for or read on another source than its own.
+    val elsewhere: ElsewhereState = ElsewhereState(),
     // The address of the chapter on the website of its source, or null when it cannot be worked out.
     val webUrl: String? = null,
     // The comments of this chapter, when its source has them.

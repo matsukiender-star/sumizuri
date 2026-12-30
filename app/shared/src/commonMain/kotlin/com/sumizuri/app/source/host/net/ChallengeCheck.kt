@@ -1,6 +1,5 @@
 package com.sumizuri.app.source.host.net
 
-import com.sumizuri.app.source.host.ChallengeException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -34,10 +33,5 @@ internal object ChallengeCheck {
             blockPageMarkers.firstOrNull { lower.contains(it) }?.let { return "status $status, \"$it\"" }
         }
         return null
-    }
-
-    fun throwIfChallenge(url: String, status: Int, headers: JsonObject, body: String) {
-        val why = reason(status, headers, body) ?: return
-        throw ChallengeException(url.trim(), "$why; body starts: ${body.take(200)}")
     }
 }

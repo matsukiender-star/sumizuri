@@ -1,5 +1,6 @@
 package com.sumizuri.app.feature.reader
 
+import com.sumizuri.app.core.log.AppLog
 import com.sumizuri.app.data.download.AutoDownloads
 import com.sumizuri.app.data.library.LibraryRepository
 import com.sumizuri.app.data.model.ChapterPlace
@@ -7,6 +8,7 @@ import com.sumizuri.app.data.text.nowMillis
 import com.sumizuri.app.feature.reader.view.ReaderSpot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -39,6 +41,9 @@ internal class PlaceKeeper(
 
     // The saves are written one after another in the order they were made, so an older place never lands on a newer one.
     private val writes = Mutex()
+
+    // A save is finished even when the reader closes right after it was asked for, which ends the scope.
+    private val saver = CoroutineScope(scope.coroutineContext + NonCancellable)
 
     private var jumpedAt = 0L
 
@@ -144,7 +149,15 @@ internal class PlaceKeeper(
     }
 
     private fun write(save: suspend () -> Unit) {
-        scope.launch { writes.withLock { save() } }
+        saver.launch {
+            writes.withLock {
+                try {
+                    save()
+                } catch (error: Exception) {
+                    AppLog.warn("reader", "a place could not be saved, ${error.message}")
+                }
+            }
+        }
     }
 }
 
@@ -156,5 +169,6 @@ internal fun ChapterPlace.startIn(pages: Int): Pair<Int, Float> {
         read -> null
         else -> position?.takeIf { it < FinishedAt }
     } ?: return 0 to 0f
-    return (saved * (pages - 1)).roundToInt() to (into ?: 0.0).toFloat()
+    if (pages <= 0) return 0 to 0f
+    return (saved.coerceIn(0.0, 1.0) * (pages - 1)).roundToInt() to (into ?: 0.0).toFloat()
 }

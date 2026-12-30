@@ -72,6 +72,7 @@ import com.sumizuri.app.shared.resources.network_traffic_other_hint
 import com.sumizuri.app.shared.resources.settings_network
 import com.sumizuri.app.shared.resources.settings_network_hint
 import com.sumizuri.app.ui.kit.art.InkOutlinedButton
+import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.input.MenuButton
 import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
@@ -79,7 +80,6 @@ import com.sumizuri.app.ui.kit.setting.ChoiceSetting
 import com.sumizuri.app.ui.kit.setting.SettingIcon
 import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsSection
-import com.sumizuri.app.ui.kit.setting.settingPlate
 import com.sumizuri.app.ui.language.stringResource
 import kotlinx.coroutines.launch
 import kotlin.random.Random
@@ -129,7 +129,7 @@ private fun StatusCard(setting: NetworkSetting) {
         ways.size == 1 -> stringResource(Res.string.network_status_through, ways.first().orEmpty())
         else -> stringResource(Res.string.network_status_mixed)
     }
-    Box(Modifier.fillMaxWidth().settingPlate()) {
+    Box(Modifier.fillMaxWidth().softCard()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 SettingIcon(Icons.Outlined.Lan)

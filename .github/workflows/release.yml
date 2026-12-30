@@ -75,6 +75,7 @@ jobs:
         run: bash scripts/release-version.sh
       - uses: ./.github/actions/setup
         with:
+          gradle-cache: read
           rust: android
       # Signed with the key kept in the GitHub secrets, the same key as on the computer of the developer, so every build installs over the one before it.
       - name: Put the key in a file
@@ -131,6 +132,7 @@ jobs:
       # The machine of GitHub brings the MSVC tools of Visual Studio, which give the setup file its icon and version.
       - uses: ./.github/actions/setup
         with:
+          gradle-cache: read
           rust: desktop
       # The libmpv is kept in the cache of GitHub and built again only when the script changes or the cache was not used for a week.
       - name: Find the built libmpv
@@ -185,6 +187,7 @@ jobs:
         run: bash scripts/release-version.sh
       - uses: ./.github/actions/setup
         with:
+          gradle-cache: read
           rust: desktop
       # The Debian package is made with fakeroot, so the files in it belong to root.
       - name: Set up fakeroot

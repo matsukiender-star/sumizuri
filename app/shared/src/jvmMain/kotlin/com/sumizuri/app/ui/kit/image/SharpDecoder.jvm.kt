@@ -21,7 +21,6 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import okio.FileSystem
 import org.jetbrains.skia.Bitmap
-import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.Codec
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
@@ -29,7 +28,6 @@ import org.jetbrains.skia.Data
 import org.jetbrains.skia.EncodedOrigin
 import org.jetbrains.skia.IRect
 import org.jetbrains.skia.ImageInfo
-import org.jetbrains.skia.Rect
 import org.jetbrains.skia.SamplingMode
 import org.jetbrains.skia.makeFromFileName
 import kotlin.math.ceil
@@ -138,22 +136,6 @@ private class SharpDecoder(private val inner: Decoder, private val file: ImageSo
     }
 }
 
-// The picture at half its size, each new pixel the average of the four it covers. Null when it could not be made.
-private fun halved(image: org.jetbrains.skia.Image): org.jetbrains.skia.Image? {
-    val half = Bitmap().apply {
-        allocPixels(
-            ImageInfo.makeN32(image.width / 2, image.height / 2, ColorAlphaType.PREMUL),
-        )
-    }
-    if (!image.scalePixels(half.peekPixels() ?: return null, SamplingMode.LINEAR, false)) return null
-    half.setImmutable()
-    val image = org.jetbrains.skia.Image
-        .makeFromBitmap(half)
-    // The picture holds the pixels now, so the bitmap that made it is let go of at once.
-    half.close()
-    return image
-}
-
 // A desktop sends a picture to the card as it is drawn, so there is nothing to move. Each slice is made fixed, since a picture that can still change is copied every time it is drawn.
 actual fun List<ImageBitmap>.onGraphicsMemory(): List<ImageBitmap> = onEach { it.asSkiaBitmap().setImmutable() }
 
@@ -201,37 +183,6 @@ actual fun Image.sliceTall(maxHeight: Int, scramble: Descramble?): List<ImageBit
     }
     whole.close()
     return slices
-}
-
-// Puts the tiles of a shuffled picture back. Tile number n of the order goes where tile n of the grid is, and the edge left over after the division is dropped.
-private fun Bitmap.putBack(spec: Descramble): Bitmap {
-    val tileWidth = width / spec.cols
-    val tileHeight = height / spec.rows
-    if (tileWidth <= 0 || tileHeight <= 0) return this
-    val out = Bitmap()
-    out.allocN32Pixels(tileWidth * spec.cols, tileHeight * spec.rows)
-    val canvas = Canvas(out)
-    val picture = org.jetbrains.skia.Image
-        .makeFromBitmap(this)
-    spec.order.forEachIndexed { place, from ->
-        if (from !in 0 until spec.cols * spec.rows) return@forEachIndexed
-        val source = Rect.makeXYWH(
-            (from % spec.cols * tileWidth).toFloat(),
-            (from / spec.cols * tileHeight).toFloat(),
-            tileWidth.toFloat(),
-            tileHeight.toFloat(),
-        )
-        val target = Rect.makeXYWH(
-            (place % spec.cols * tileWidth).toFloat(),
-            (place / spec.cols * tileHeight).toFloat(),
-            tileWidth.toFloat(),
-            tileHeight.toFloat(),
-        )
-        canvas.drawImageRect(picture, source, target)
-    }
-    canvas.close()
-    picture.close()
-    return out
 }
 
 actual fun List<ImageBitmap>.release() {

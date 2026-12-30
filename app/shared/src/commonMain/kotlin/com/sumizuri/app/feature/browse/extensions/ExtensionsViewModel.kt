@@ -3,9 +3,12 @@ package com.sumizuri.app.feature.browse.extensions
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sumizuri.app.core.log.AppLog
+import com.sumizuri.app.data.AppContainer
 import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.Repo
+import com.sumizuri.app.data.sources.JarSwitch
 import com.sumizuri.app.data.sources.RepoMigration
+import com.sumizuri.app.data.sources.RepoProblem
 import com.sumizuri.app.data.sources.RepoRepository
 import com.sumizuri.app.data.sources.SourceUpdate
 import com.sumizuri.app.data.sources.SourceUpdates
@@ -18,12 +21,22 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okio.Path
 
+// The model of the pages that add repos, with what it needs from the app.
+internal fun extensionsModel(container: AppContainer) = ExtensionsViewModel(
+    container.repos,
+    container.updates,
+    SourceFileImporter(container.manager, container.sources),
+    RepoMigration(container.manager.repos, container.sources, container.database),
+    container.jarSwitch,
+)
+
 // The repos the user added, adding one and removing one, and the updates of the sources installed from them.
 class ExtensionsViewModel(
     private val repos: RepoRepository,
     private val updates: SourceUpdates,
     private val importer: SourceFileImporter,
     private val migration: RepoMigration,
+    private val jars: JarSwitch,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(ExtensionsState())
     val state: StateFlow<ExtensionsState> = mutableState
@@ -61,6 +74,8 @@ class ExtensionsViewModel(
         if (dialog.busy || dialog.address.isBlank()) return
         mutableState.update { it.copy(adding = dialog.copy(busy = true, problem = null)) }
         viewModelScope.launch {
+            // The window said that these extensions are off, and its button turns them on first.
+            if (dialog.problem == RepoProblem.JarsOff) jars.set(true)
             val problem = repos.add(dialog.address)
             if (problem == null) {
                 repos.repos

@@ -54,6 +54,7 @@ import com.sumizuri.app.shared.resources.more
 import com.sumizuri.app.shared.resources.source_remove_menu
 import com.sumizuri.app.shared.resources.storage_open_folder
 import com.sumizuri.app.shared.resources.title_action_web
+import com.sumizuri.app.source.repo.EngineKind
 import com.sumizuri.app.ui.kit.canOpenFolders
 import com.sumizuri.app.ui.kit.chips.FilterTabs
 import com.sumizuri.app.ui.kit.cover.SourceMark
@@ -69,7 +70,7 @@ import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableWidth
 import com.sumizuri.app.ui.kit.web.LocalOpenSite
 import com.sumizuri.app.ui.language.stringResource
-import com.sumizuri.app.ui.text.languageName
+import com.sumizuri.app.ui.text.languageAndPlace
 
 // The bar of a source page: the back arrow, the icon, the name and language, the buttons for keeping a search and the filters, and a menu with the settings of the source, its code and a way to remove it.
 @Composable
@@ -93,7 +94,7 @@ fun SourceBrowseTopBar(
     val site = if (source.baseUrl.isNotBlank()) ({ openSite(source.baseUrl) }) else null
     // A phone keeps the name of the source readable by moving the site into the menu.
     val narrow = !isWideWindow()
-    PageTopBar(source.shownName(), subtitle = languageName(source.lang), onBack = onBack, leading = {
+    PageTopBar(source.shownName(), subtitle = languageAndPlace(source.lang), onBack = onBack, leading = {
         SourceMark(source.iconUrl, size = 36.dp, sourceId = source.id)
     }) {
         // The site of the source, where a person can sign in or pass a check, which the source then uses too.
@@ -118,7 +119,8 @@ fun SourceBrowseTopBar(
             state.hasPreferences,
             if (narrow) site else null,
             onPreferences,
-            onEditCode,
+            // An extension in a JAR has no code to edit here.
+            onEditCode.takeIf { source.engineKind != EngineKind.Jar },
             onImport,
             onRemove,
         )
@@ -132,7 +134,7 @@ private fun SourceMenu(
     hasPreferences: Boolean,
     site: (() -> Unit)?,
     onPreferences: () -> Unit,
-    onEditCode: () -> Unit,
+    onEditCode: (() -> Unit)?,
     onImport: (List<PickedFile>) -> Unit,
     onRemove: () -> Unit,
 ) {
@@ -182,14 +184,16 @@ private fun SourceMenu(
                     )
                 }
             } else {
-                AppMenuItem(
-                    text = { Text(stringResource(Res.string.ext_edit_open_code)) },
-                    leadingIcon = { Icon(Icons.Outlined.Code, null, Modifier.size(20.dp)) },
-                    onClick = {
-                        open = false
-                        onEditCode()
-                    },
-                )
+                if (onEditCode != null) {
+                    AppMenuItem(
+                        text = { Text(stringResource(Res.string.ext_edit_open_code)) },
+                        leadingIcon = { Icon(Icons.Outlined.Code, null, Modifier.size(20.dp)) },
+                        onClick = {
+                            open = false
+                            onEditCode()
+                        },
+                    )
+                }
                 // Any source but the built in ones for files can be removed here, also one whose repo was removed.
                 AppMenuItem(
                     text = { Text(stringResource(Res.string.source_remove_menu)) },

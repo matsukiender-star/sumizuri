@@ -1,14 +1,11 @@
 package com.sumizuri.app.feature.player
 
 import com.sumizuri.app.data.text.nowMillis
-import com.sumizuri.app.playback.hls.isStream
-import com.sumizuri.app.source.model.SourceVideo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-// The most lines kept, and the headers that are never written out.
+// The most lines kept.
 private const val MaxEntries = 400
-private val HiddenHeaders = setOf("cookie", "authorization", "proxy-authorization")
 
 // One line of the log, with how long after the start it was said. A line said again straight after itself is counted and not repeated.
 class LogEntry(val atMs: Long, val text: String, val problem: Boolean = false, val count: Int = 1) {
@@ -49,26 +46,6 @@ class PlaybackLog {
 
     // A line with its numbers taken out, so two warnings that only differ by a number count as the same.
     private fun shape(text: String) = text.replace(Numbers, "#")
-}
-
-// A video as the log writes it: its label, what it carries, its address and its headers with the secret ones hidden.
-fun describeVideo(video: SourceVideo): String {
-    val headers = video.headers.entries.map { (key, value) ->
-        if (key.lowercase() in
-            HiddenHeaders
-        ) {
-            "$key: (hidden)"
-        } else {
-            "$key: $value"
-        }
-    }
-    val extras = buildList {
-        if (video.isStream) add("playlist")
-        if (video.subtitles.isNotEmpty()) add("${video.subtitles.size} subtitle(s)")
-        if (video.audioTracks.isNotEmpty()) add("${video.audioTracks.size} audio track(s)")
-    }
-    return (video.quality ?: "no label") + (if (extras.isEmpty()) "" else " [${extras.joinToString(", ")}]") +
-        "\n    ${video.url}" + if (headers.isEmpty()) "" else "\n    headers: ${headers.joinToString("; ")}"
 }
 
 // The numbers in a log line, as hex or plain digits.

@@ -11,6 +11,7 @@ import com.sumizuri.app.data.model.library.LibraryEntry
 import com.sumizuri.app.data.model.library.LibrarySortField
 import com.sumizuri.app.data.model.library.shelf.ShelfCondition
 import com.sumizuri.app.data.model.library.shelf.ShelfContext
+import com.sumizuri.app.data.model.library.shelf.ShelfFacts
 import com.sumizuri.app.data.sources.SourceRepository
 import com.sumizuri.app.data.text.nowMillis
 import kotlinx.coroutines.Dispatchers
@@ -30,17 +31,20 @@ class ShelvesViewModel(private val shelves: CategoryRepository, library: Library
     private var titles = emptyList<Title>()
     private var seen = emptyList<LibraryEntry>()
     private var names = emptyMap<String, String>()
+    private var facts = ShelfFacts()
 
     val categories: StateFlow<List<Category>?> = combine(
         shelves.categories,
         // The shelves page reads when each title was read and updated, so conditions on those count right.
         library.entries(setOf(LibrarySortField.LastRead, LibrarySortField.LatestChapter)),
         sources.installed,
-    ) { all, entries, installed ->
+        library.shelfFacts,
+    ) { all, entries, installed, known ->
+        facts = known
         names = installed.associate { it.id to it.name }
         titles = entries.map { it.title }
         seen = entries
-        val context = ShelfContext.of(names, nowMillis(), entries)
+        val context = ShelfContext.of(names, nowMillis(), entries, known)
         all.map { shelf -> shelf.copy(titles = entries.count { shelf.holds(it, context) }) }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
@@ -66,7 +70,10 @@ class ShelvesViewModel(private val shelves: CategoryRepository, library: Library
             }
             if (edit.kind != shelf.kind) shelves.setKind(shelf.id, edit.kind)
             if (edit.name.trim() != shelf.name) shelves.rename(shelf.id, edit.name)
-            if (edit.exclude != shelf.excludeFromUpdate) shelves.setExcluded(shelf.id, edit.exclude)
+            if (edit.rules != shelf.rules) shelves.setRules(shelf.id, edit.rules)
+            if (edit.icon != shelf.icon || edit.hidden != shelf.hidden || edit.most != shelf.most) {
+                shelves.setLook(shelf.id, edit.icon, edit.hidden, edit.most)
+            }
             if (edit.adult != shelf.adult) shelves.setAdult(shelf.id, edit.adult)
             if (edit.conditions != shelf.conditions ||
                 edit.matchAll != shelf.matchAll
@@ -79,7 +86,7 @@ class ShelvesViewModel(private val shelves: CategoryRepository, library: Library
     fun countMatches(conditions: List<ShelfCondition>, matchAll: Boolean): Int {
         val probe = Category(0, "", false, 0, conditions = conditions, matchAll = matchAll)
         if (!probe.isSmart) return 0
-        val context = ShelfContext.of(names, nowMillis(), seen)
+        val context = ShelfContext.of(names, nowMillis(), seen, facts)
         return titles.count { probe.matches(it, context) }
     }
 }

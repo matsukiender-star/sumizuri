@@ -88,9 +88,14 @@ internal fun SplitArt(
     BoxWithConstraints(modifier) {
         val wide = maxWidth.value.coerceAtLeast(1f)
         if (url.isNullOrBlank()) {
-            // The colors of the title stand in for a title that has no cover.
+            // The colors of the title stand in for a title that has no cover, in the room a cover would have.
+            val room = if (whole) {
+                Modifier.fillMaxSize()
+            } else {
+                Modifier.fillMaxHeight().width(cover + SoftReach).fadeOutEnd(0.3f)
+            }
             Box(
-                Modifier.fillMaxSize().background(
+                room.background(
                     Brush.linearGradient(
                         listOf(Color.hsv(title.hue, 0.42f, 0.42f), Color.hsv((title.hue + 28f) % 360f, 0.55f, 0.22f)),
                     ),

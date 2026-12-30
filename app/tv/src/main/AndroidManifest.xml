@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- The part that runs extensions in JARs needs Android 8. On an older one the app never starts it and says so. -->
+    <uses-sdk tools:overrideLibrary="com.notakari.hashiri.jar" />
+
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Suki: Android 17 keeps the app off the home network, where a sync server or a nearby device can be, until the person allows it. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />

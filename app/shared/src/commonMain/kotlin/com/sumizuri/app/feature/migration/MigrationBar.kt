@@ -56,7 +56,7 @@ internal fun MigrationBar(
         Modifier
             .padding(horizontal = PageGutter, vertical = 10.dp)
             .fillMaxWidth()
-            .softCard(shape = MaterialTheme.shapes.medium)
+            .softCard()
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

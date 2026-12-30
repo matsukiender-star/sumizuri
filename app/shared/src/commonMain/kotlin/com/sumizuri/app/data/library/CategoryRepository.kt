@@ -10,12 +10,22 @@ import com.sumizuri.app.data.model.library.LibrarySortField
 import com.sumizuri.app.data.model.library.SortRule
 import com.sumizuri.app.data.model.library.shelf.ShelfCondition
 import com.sumizuri.app.data.model.library.shelf.ShelfConditions
+import com.sumizuri.app.data.model.rules.CheckPace
+import com.sumizuri.app.data.model.rules.OwnRules
+import com.sumizuri.app.data.text.enumNamed
+import com.sumizuri.app.navigation.bar.NavGlyph
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 // Ids are sent to the database in parts, since a query takes only so many.
 private const val Chunk = 500
+
+// The rules of a shelf. One that was left out of the checks before shelves had rules is never checked.
+private fun CategoryEntity.ownRules(): OwnRules {
+    val rules = OwnRules.read(rules)
+    return if (excludeFromUpdate && rules.pace == null) rules.copy(pace = CheckPace.Never) else rules
+}
 
 // The shelves of the library: making them, renaming, ordering and removing them, and putting titles on them.
 class CategoryRepository(private val db: AppDatabase) {
@@ -34,6 +44,10 @@ class CategoryRepository(private val db: AppDatabase) {
                     conditions = ShelfConditions.decode(row.conditions),
                     matchAll = row.matchAll,
                     adult = row.adult,
+                    rules = row.ownRules(),
+                    icon = enumNamed<NavGlyph>(row.icon),
+                    hidden = row.hidden,
+                    most = row.most,
                 )
             }
         }
@@ -114,6 +128,14 @@ class CategoryRepository(private val db: AppDatabase) {
     suspend fun setExcluded(id: Long, exclude: Boolean) = db.categories().setExcluded(id, exclude)
 
     suspend fun setAdult(id: Long, adult: Boolean) = db.categories().setAdult(id, adult)
+
+    // Sets what the titles on a shelf do in their own way.
+    suspend fun setRules(id: Long, rules: OwnRules) =
+        db.categories().setRules(id, rules.write(), exclude = rules.pace == CheckPace.Never)
+
+    // Sets the icon of a shelf, whether it has no tab in the library, and the most titles it shows.
+    suspend fun setLook(id: Long, icon: NavGlyph?, hidden: Boolean, most: Int) =
+        db.categories().setLook(id, icon?.name.orEmpty(), hidden, most)
 
     // Puts the shelves in the order of the ids.
     suspend fun reorder(ids: List<Long>) {

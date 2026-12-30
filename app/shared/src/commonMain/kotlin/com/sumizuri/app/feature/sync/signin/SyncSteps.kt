@@ -48,7 +48,6 @@ import com.sumizuri.app.shared.resources.sync_welcome_own
 import com.sumizuri.app.shared.resources.sync_welcome_title
 import com.sumizuri.app.shared.resources.sync_welcome_what
 import com.sumizuri.app.ui.kit.card.softCard
-import com.sumizuri.app.ui.kit.card.softFill
 import com.sumizuri.app.ui.kit.chips.FilterTabs
 import com.sumizuri.app.ui.kit.step.StepTrack
 import com.sumizuri.app.ui.language.stringResource
@@ -83,26 +82,26 @@ internal fun WelcomeCard() {
         Modifier
             .fillMaxWidth()
             .entrance()
-            .softCard(shape = MaterialTheme.shapes.large)
-            .padding(18.dp),
+            .softCard()
+            .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(
-                Modifier.size(44.dp).clip(CircleShape).background(softFill(strong = true)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Outlined.Sync, null, Modifier.size(24.dp), tint = colors.primary)
-            }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(Icons.Outlined.Sync, null, Modifier.size(22.dp), tint = colors.primary)
             Text(
                 stringResource(Res.string.sync_welcome_title),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
             )
         }
         for (point in listOf(Res.string.sync_welcome_own, Res.string.sync_welcome_what, Res.string.sync_welcome_home)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Outlined.CheckCircle, null, Modifier.size(18.dp), tint = colors.primary)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(
+                    Icons.Outlined.CheckCircle,
+                    null,
+                    Modifier.padding(horizontal = 2.dp).size(18.dp),
+                    tint = colors.primary,
+                )
                 Text(
                     stringResource(point),
                     style = MaterialTheme.typography.bodyMedium,

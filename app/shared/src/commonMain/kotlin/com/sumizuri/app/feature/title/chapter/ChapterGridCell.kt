@@ -36,7 +36,7 @@ import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.text.numberText
 import com.sumizuri.app.feature.title.ChapterCallbacks
 import com.sumizuri.app.feature.title.ChapterItem
-import com.sumizuri.app.ui.kit.card.softFill
+import com.sumizuri.app.ui.kit.card.plateFill
 import com.sumizuri.app.ui.kit.cover.MarkBar
 import com.sumizuri.app.ui.kit.cover.rememberMarkColors
 import com.sumizuri.app.ui.kit.image.ImageFilter
@@ -69,7 +69,7 @@ internal fun ChapterGridCell(
     Surface(
         modifier.height(if (pictures) PictureCellHeight else CellHeight),
         shape = MaterialTheme.shapes.small,
-        color = softFill(strong = selected),
+        color = plateFill(strong = selected),
         border = if (selected) BorderStroke(2.dp, colors.primary) else null,
     ) {
         Box {

@@ -24,7 +24,7 @@ Sumizuri is a viewer. It ships no content and no sources. Pull requests that add
 
 You need JDK 21, and the Android SDK for the Android app. Android Studio brings both.
 
-Clone with its submodule, the code the app shares with the [sync server](https://github.com/Sumizuri/sync). In a clone you have, run `git submodule update --init`.
+Clone with its submodules. They are the code the app shares with the [sync server](https://github.com/Sumizuri/sync) and [Hashiri](https://github.com/Sumizuri/Hashiri), the engine that runs the sources. In a clone you have, run `git submodule update --init`.
 
 ```bash
 git clone --recurse-submodules https://github.com/Sumizuri/sumizuri.git

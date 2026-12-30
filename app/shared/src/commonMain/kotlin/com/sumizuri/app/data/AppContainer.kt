@@ -7,6 +7,8 @@ import com.sumizuri.app.data.account.LibrarySyncer
 import com.sumizuri.app.data.account.SyncApply
 import com.sumizuri.app.data.account.SyncOnChange
 import com.sumizuri.app.data.account.TitleFromServer
+import com.sumizuri.app.data.anilist.AniListLookup
+import com.sumizuri.app.data.anilist.SkipTimes
 import com.sumizuri.app.data.appupdate.AppUpdater
 import com.sumizuri.app.data.backup.AutoBackups
 import com.sumizuri.app.data.backup.BackupRestorer
@@ -22,6 +24,7 @@ import com.sumizuri.app.data.download.Downloader
 import com.sumizuri.app.data.download.EpisodeChoices
 import com.sumizuri.app.data.download.SavedChapterMoves
 import com.sumizuri.app.data.download.downloadFolder
+import com.sumizuri.app.data.elsewhere.OtherSources
 import com.sumizuri.app.data.language.Languages
 import com.sumizuri.app.data.library.AltNameLookup
 import com.sumizuri.app.data.library.CategoryRepository
@@ -30,6 +33,7 @@ import com.sumizuri.app.data.library.CoverFiles
 import com.sumizuri.app.data.library.EpisodeStills
 import com.sumizuri.app.data.library.KeptCovers
 import com.sumizuri.app.data.library.LibraryRepository
+import com.sumizuri.app.data.library.RuleRepository
 import com.sumizuri.app.data.library.SeasonCovers
 import com.sumizuri.app.data.library.StatisticsRepository
 import com.sumizuri.app.data.library.TitlePictures
@@ -59,6 +63,7 @@ import com.sumizuri.app.data.settings.SettingsRepository
 import com.sumizuri.app.data.settings.ShowRulesRepository
 import com.sumizuri.app.data.settings.ThemeRepository
 import com.sumizuri.app.data.sources.DatabaseHostStore
+import com.sumizuri.app.data.sources.JarSwitch
 import com.sumizuri.app.data.sources.RepoRepository
 import com.sumizuri.app.data.sources.SourceRepository
 import com.sumizuri.app.data.sources.SourceUpdates
@@ -83,6 +88,8 @@ import com.sumizuri.app.source.browser.ChallengeSolver
 import com.sumizuri.app.source.browser.page.RenderPageFactory
 import com.sumizuri.app.source.engine.fillSettingHeaders
 import com.sumizuri.app.source.host.store.FilledHeaders
+import com.sumizuri.app.source.jar.JarFiles
+import com.sumizuri.app.source.jar.jarFolder
 import com.sumizuri.app.ui.kit.image.PageCache
 import com.sumizuri.app.ui.kit.image.PageSnapshots
 import com.sumizuri.app.ui.kit.image.SourceReferers
@@ -90,20 +97,28 @@ import com.sumizuri.app.ui.kit.image.snapshotFolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import kotlin.time.Duration.Companion.milliseconds
 
 // How often the page cache is looked through for pages to let go.
 private const val SweepEveryMillis = 60_000L
+
+// How long after the app opened the read chapters are looked through.
+private const val TidyAfterMs = 30_000L
+
+// How long a profile that is left waits for its work to stop.
+private const val StopWithinMs = 5_000L
 
 // Holds the database, the repositories and the source engine, built once by the entry point of each platform.
 class AppContainer(
@@ -134,6 +149,8 @@ class AppContainer(
 
     // The covers of the seasons of anime from AniList, kept beside the cache of pictures.
     val episodeStills = EpisodeStills()
+    val aniList = AniListLookup()
+    val skipTimes = SkipTimes(database, aniList)
     val seasonCovers = SeasonCovers(FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "sumizuri_covers_meta")
 
     // The other names of titles from AniList.
@@ -144,9 +161,13 @@ class AppContainer(
     // The searches typed lately, kept on this device for each place that searches.
     val searchHistory = SearchHistory(settings, reading)
     val catalogs = CatalogRepository(database)
-    val sources = SourceRepository(database, session)
+
+    // Whether extensions made for Mihon may run.
+    val jarSwitch = JarSwitch(database, settings)
+    val sources = SourceRepository(database, session, jarSwitch.on)
     val hostStore = DatabaseHostStore(database)
-    val manager = SourceManager(pages, hostStore, hostStore, opener)
+    private val jars = JarFiles(jarFolder(databasePath))
+    val manager = SourceManager(pages, hostStore, hostStore, opener, jars, sources::find, jarSwitch::isOn)
 
     // A bot check a person passes in a window they can see.
     val solver: ChallengeSolver get() = manager.solver
@@ -176,8 +197,9 @@ class AppContainer(
     // The models that read the words on manga pages, fetched only once the person asks for them.
     val pageModels = ModelStore(PageModels.pack, modelFolder(databasePath), work)
     val categories = CategoryRepository(database)
+    val rules = RuleRepository(database, library, categories)
     val lists = ListRepository(database)
-    val autoDownloads = AutoDownloads(library, categories, downloads, settings, work)
+    val autoDownloads = AutoDownloads(library, rules, downloads, settings, work)
 
     // A page from inside each chapter for the cells of the chapter grid, kept while the app runs.
     val chapterPictures = ChapterPictures(library, sources, manager, downloads)
@@ -193,10 +215,13 @@ class AppContainer(
     val trackers = Trackers(trackerAccounts, work, trackerApis, trackerSync::forget, trackerSync::afterSignIn)
         // A token that ends soon is renewed by its tracker before it is used.
         .also { trackers -> trackerAccounts.renewer = trackers::renew }
-    val sync = TitleSync(library, sources, manager, settings, carry, autoDownloads)
-    val updates = SourceUpdates(sources, repos, manager.repos, settings)
+    val sync = TitleSync(library, sources, manager, settings, carry, autoDownloads, rules)
+    val updates = SourceUpdates(sources, repos, manager.repos, settings, jarSwitch)
     val focus = CoverFocusRepository(database)
-    val migration = TitleMigration(database, library, reading, focus, carry, savedMoves)
+    val migration = TitleMigration(database, library, rules, reading, focus, carry, savedMoves)
+
+    // The same titles on the other sources, for when their own gives no chapter.
+    val others = OtherSources(database, library, sources, manager, migration, settings)
     val migrationPrefs = MigrationPrefsRepository(settings)
     val playerPrefs = PlayerPrefsRepository(database)
     val episodeChoices = EpisodeChoices(database, library, sources, manager, playerPrefs, downloads, work)
@@ -216,7 +241,7 @@ class AppContainer(
 
     // The rules that join the seasons of one show on Browse.
     val showRules = ShowRulesRepository(database)
-    val restorer = BackupRestorer(database, categories, sources, carry)
+    val restorer = BackupRestorer(database, categories, sources, carry, rules)
     val backupWriter = BackupWriter(database)
     val matcher = SourceMatcher(database, library, sources, manager, carry, migration, repos)
 
@@ -277,8 +302,10 @@ class AppContainer(
                 SourceReferers.headersBySource =
                     list.associate { it.id to it.imageHeaders() }.filterValues { it.isNotEmpty() }
                 list.forEach { fillSettingHeaders(it, hostStore) }
+                jars.clean(list)
             }
         }
+        shared.launch { jarSwitch.watch(manager::closeJars) }
         // Covers ask again with the headers a source fills from its settings once they change.
         shared.launch { FilledHeaders.bySource.collect { SourceReferers.filledBySource = it } }
         work.launch { repos.addOfficialOnce(settings) }
@@ -293,6 +320,12 @@ class AppContainer(
         PageSnapshots.useFolder(snapshotFolder(databasePath))
         // Chapters that wait to be saved go on from where they were.
         downloads.start()
+        // Read chapters that were kept long enough go a while after the app opened, also where no check of the library runs.
+        work.launch {
+            rules.takeOldSkips()
+            delay(TidyAfterMs.milliseconds)
+            autoDownloads.tidy()
+        }
         // Pages of the reader that were not shown for five minutes are let go, on the main thread that uses them.
         sweeper.launch {
             while (true) {
@@ -305,9 +338,11 @@ class AppContainer(
     // Lets go of the database and the sources, for when the profile this container was made for is left.
     suspend fun close() {
         AppLog.removeSink(logSink)
-        sweeper.cancel()
-        shared.cancel()
-        work.cancel()
+        migrations.close()
+        val running = listOf(sweeper, shared, work).mapNotNull { it.coroutineContext[Job] }
+        running.forEach { it.cancel() }
+        // What still writes gets a moment to stop before its database is closed.
+        withTimeoutOrNull(StopWithinMs.milliseconds) { running.joinAll() }
         matcher.close()
         manager.shutdown()
         database.close()

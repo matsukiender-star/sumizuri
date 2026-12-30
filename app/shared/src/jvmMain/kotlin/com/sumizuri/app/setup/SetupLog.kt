@@ -63,7 +63,7 @@ internal fun LogFold(model: SetupModel, open: Boolean, onToggle: () -> Unit, mod
     val notes by model.notes.collectAsState()
     val turn by animateFloatAsState(if (open) 180f else 0f, tween(motionMs(AppMotion.Fast)), label = "fold")
     val ms = motionMs(AppMotion.Medium)
-    Column(modifier.fillMaxWidth().softCard(shape = MaterialTheme.shapes.medium)) {
+    Column(modifier.fillMaxWidth().softCard()) {
         Row(
             Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClick = onToggle).padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,

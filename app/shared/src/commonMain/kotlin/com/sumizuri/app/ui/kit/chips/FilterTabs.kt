@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,6 +49,8 @@ fun <T> FilterTabs(
     onLongPress: ((T) -> Unit)? = null,
     // Tabs that are only drawn, such as those of a preview, take no touches.
     enabled: Boolean = true,
+    // The small icon before the name of a tab, for the tabs that have one.
+    icon: ((T) -> ImageVector?)? = null,
 ) {
     val scroll = rememberScrollState()
     Row(
@@ -93,16 +98,22 @@ fun <T> FilterTabs(
                     tween(motionMs(AppMotion.Fast)),
                     label = "tab text",
                 )
-                Text(
-                    label,
-                    // Suki: a tab keeps to one line, so the single bar stays tidy.
-                    modifier = Modifier.widthIn(max = 180.dp),
-                    color = textColor,
-                    fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    icon?.invoke(value)?.let { Icon(it, null, Modifier.size(16.dp), tint = textColor) }
+                    Text(
+                        label,
+                        // Suki: a tab keeps to one line, so the single bar stays tidy.
+                        modifier = Modifier.widthIn(max = 180.dp),
+                        color = textColor,
+                        fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 StretchDot(chosen, Modifier.padding(top = 5.dp), idle = 0.dp, wide = 22.dp, height = 4.dp)
             }
         }

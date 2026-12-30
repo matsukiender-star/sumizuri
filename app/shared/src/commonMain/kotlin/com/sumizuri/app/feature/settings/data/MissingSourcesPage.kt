@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -26,8 +27,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sumizuri.app.data.LocalAppContainer
+import com.sumizuri.app.data.backup.ImportedSources
 import com.sumizuri.app.data.backup.LinkRun
 import com.sumizuri.app.data.backup.missingSourceName
+import com.sumizuri.app.data.model.Kind
 import com.sumizuri.app.data.model.SourceState
 import com.sumizuri.app.data.model.Title
 import com.sumizuri.app.data.model.library.searchText
@@ -36,9 +39,11 @@ import com.sumizuri.app.data.sources.isOfficialRepo
 import com.sumizuri.app.feature.browse.extensions.AddedSources
 import com.sumizuri.app.feature.browse.extensions.SlowSources
 import com.sumizuri.app.feature.browse.extensions.linkStatus
+import com.sumizuri.app.feature.browse.repo.JarsOffNote
 import com.sumizuri.app.feature.settings.SettingsPageFrame
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.busy_stop
+import com.sumizuri.app.shared.resources.jars_off_missing
 import com.sumizuri.app.shared.resources.missing_detect
 import com.sumizuri.app.shared.resources.missing_detect_hint
 import com.sumizuri.app.shared.resources.missing_filter_hint
@@ -54,17 +59,20 @@ import com.sumizuri.app.shared.resources.settings_missing_sources_hint
 import com.sumizuri.app.shared.resources.source_missing_state
 import com.sumizuri.app.shared.resources.source_off_state
 import com.sumizuri.app.shared.resources.title_action_move
+import com.sumizuri.app.source.jar.jarsRun
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.art.InkLinearProgressIndicator
 import com.sumizuri.app.ui.kit.art.InkOutlinedButton
+import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.setting.SettingRow
 import com.sumizuri.app.ui.kit.setting.SettingsSection
-import com.sumizuri.app.ui.kit.setting.settingPlate
 import com.sumizuri.app.ui.language.pluralStringResource
 import com.sumizuri.app.ui.language.stringResource
 import com.sumizuri.app.ui.text.displayName
 import com.sumizuri.app.ui.text.progressTimeText
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 // A long list of titles is narrowed by a word typed only past this many.
 private const val FilterFrom = 8
@@ -78,6 +86,15 @@ fun MissingSourcesRoute(onBack: () -> Unit, onMove: (Long) -> Unit, onMigrate: (
     val library = LocalAppContainer.current.library
     val titles by remember(library) { library.unreachableTitles() }.collectAsStateWithLifecycle(emptyList<Title>())
     var query by remember { mutableStateOf("") }
+    val switch = LocalAppContainer.current.jarSwitch
+    val jarsOn by remember(switch) { switch.on }.collectAsStateWithLifecycle(null)
+    val paused by remember(switch) { switch.paused }.collectAsStateWithLifecycle(emptySet())
+    val scope = rememberCoroutineScope()
+    // A source that is only off still has its name.
+    val sources = LocalAppContainer.current.sources
+    val names by remember(sources) {
+        sources.installed.map { list -> list.associate { it.id to it.name } }
+    }.collectAsStateWithLifecycle(emptyMap())
     val matcher = LocalAppContainer.current.matcher
     val repoList = LocalAppContainer.current.repos
     val repos by remember(repoList) { repoList.repos }.collectAsStateWithLifecycle(null)
@@ -107,11 +124,29 @@ fun MissingSourcesRoute(onBack: () -> Unit, onMove: (Long) -> Unit, onMigrate: (
                 onMigrateAll = { onMigrate(shown.map { it.id }) },
             )
         }
+        // Titles of a Mihon backup, and those whose extension is off, may only need the switch.
+        val needJars = remember(titles, paused) {
+            titles.any { it.sourceId in paused || (it.kind == Kind.Manga && ImportedSources.isImported(it.sourceId)) }
+        }
+        if (jarsRun && jarsOn == false && needJars) {
+            JarsOffNote(
+                Res.string.jars_off_missing,
+                { scope.launch { switch.set(true) } },
+                Modifier.softCard(),
+            )
+        }
         if (titles.size > FilterFrom) {
             AppSearchBar(query, { query = it }, stringResource(Res.string.missing_filter_hint))
         }
         for ((source, group) in shown.groupBy { it.sourceId }) {
-            SourceGroup(source, group, filtered = query.isNotBlank(), onMove = onMove, onMigrate = onMigrate)
+            SourceGroup(
+                source,
+                names[source] ?: missingSourceName(source),
+                group,
+                filtered = query.isNotBlank(),
+                onMove = onMove,
+                onMigrate = onMigrate,
+            )
         }
     }
 }
@@ -129,7 +164,7 @@ private fun Summary(
     onMigrateAll: () -> Unit,
 ) {
     val checking = run.checking
-    Box(Modifier.fillMaxWidth().settingPlate()) {
+    Box(Modifier.fillMaxWidth().softCard()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (count > 0) {
                 Text(
@@ -190,6 +225,7 @@ private fun Summary(
 @Composable
 private fun SourceGroup(
     source: String,
+    name: String,
     group: List<Title>,
     filtered: Boolean,
     onMove: (Long) -> Unit,
@@ -198,7 +234,7 @@ private fun SourceGroup(
     var open by rememberSaveable(source) { mutableStateOf(false) }
     val visible = if (open || filtered) group else group.take(Peek)
     val move = stringResource(Res.string.title_action_move)
-    SettingsSection("${missingSourceName(source).ifBlank { "?" }} · ${group.size}") {
+    SettingsSection("${name.ifBlank { "?" }} · ${group.size}") {
         if (group.size > 1) {
             row {
                 SettingRow(

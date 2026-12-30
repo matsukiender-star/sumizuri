@@ -1,5 +1,7 @@
 package com.sumizuri.app.feature.updates
 
+import com.sumizuri.app.data.model.library.shelf.ShelfFacts
+import com.sumizuri.app.data.model.library.LibrarySortField
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sumizuri.app.core.perf.timed
@@ -44,7 +46,7 @@ import kotlinx.coroutines.flow.WhileSubscribed
 // The choices made on the page itself, which are not kept between runs.
 private data class Look(val kind: Kind? = null, val shelf: Long? = null)
 
-private class Content(val rows: List<UpdateRow>, val entries: List<LibraryEntry>, val sourceNames: Map<String, String>, val hidden: Int, val total: Int)
+private class Content(val rows: List<UpdateRow>, val entries: List<LibraryEntry>, val sourceNames: Map<String, String>, val hidden: Int, val total: Int, val facts: ShelfFacts = ShelfFacts())
 
 private class Around(val progress: UpdateProgress?, val failures: Pair<List<UpdateFailure>, Int>, val look: Look)
 
@@ -61,9 +63,9 @@ class UpdatesViewModel(
 ) : ViewModel() {
     private val look = MutableStateFlow(Look())
 
-    private val content = combine(library.unreadUpdates, library.entries(), sources.installed, library.unreachableUnreadTitles, library.unreadUpdateCount) { rows, entries, installed, hidden, total ->
+    private val content = combine(library.unreadUpdates, library.entries(setOf(LibrarySortField.LastRead, LibrarySortField.LatestChapter)), sources.installed, library.unreachableUnreadTitles, library.unreadUpdateCount) { rows, entries, installed, hidden, total ->
         Content(rows, entries, installed.associate { it.id to it.name }, hidden, total)
-    }
+    }.combine(library.shelfFacts) { now, facts -> Content(now.rows, now.entries, now.sourceNames, now.hidden, now.total, facts) }
 
     private val settings = combine(shelves.categories, libraryPrefs.prefs, feedPrefs.prefs, ::Settings)
 
@@ -85,7 +87,7 @@ class UpdatesViewModel(
 
     private fun listFor(now: Content, set: Settings, typed: Look): UpdatesState {
         val clock = nowMillis()
-        val context = ShelfContext(now.sourceNames, clock)
+        val context = ShelfContext.of(now.sourceNames, clock, now.entries, now.facts)
         // Only the shelves made for the open kind show, with the ones for every kind.
         val shelves = set.shelves.forKind(typed.kind)
         val hasUncategorized = shelves.isNotEmpty() && now.entries.any { entry -> shelves.none { it.holds(entry, context) } }

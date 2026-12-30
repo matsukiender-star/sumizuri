@@ -14,7 +14,9 @@ import com.sumizuri.app.shared.resources.shelf_template_aside
 import com.sumizuri.app.shared.resources.shelf_template_done
 import com.sumizuri.app.shared.resources.shelf_template_fresh
 import com.sumizuri.app.shared.resources.shelf_template_reading
+import com.sumizuri.app.shared.resources.shelf_template_saved
 import com.sumizuri.app.shared.resources.shelf_template_untouched
+import com.sumizuri.app.shared.resources.shelf_template_untracked
 import com.sumizuri.app.ui.kit.chips.SoftActionChip
 import com.sumizuri.app.ui.language.stringResource
 import org.jetbrains.compose.resources.StringResource
@@ -58,6 +60,14 @@ private val Templates = listOf(
             ShelfCondition(ConditionField.Status, ConditionOp.Is, Status.Completed.name),
             ShelfCondition(ConditionField.Unread, ConditionOp.Is, "0"),
         ),
+    ),
+    ShelfTemplate(
+        Res.string.shelf_template_saved,
+        listOf(ShelfCondition(ConditionField.Saved, ConditionOp.Is, "true")),
+    ),
+    ShelfTemplate(
+        Res.string.shelf_template_untracked,
+        listOf(ShelfCondition(ConditionField.Tracked, ConditionOp.Is, "false")),
     ),
 )
 

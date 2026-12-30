@@ -57,8 +57,7 @@ import com.sumizuri.app.shared.resources.share_kind_repos
 import com.sumizuri.app.shared.resources.share_kind_settings
 import com.sumizuri.app.shared.resources.share_title
 import com.sumizuri.app.ui.kit.card.CardShape
-import com.sumizuri.app.ui.kit.card.cardEdge
-import com.sumizuri.app.ui.kit.card.cardFill
+import com.sumizuri.app.ui.kit.card.plateFill
 import com.sumizuri.app.ui.kit.input.canDropFiles
 import com.sumizuri.app.ui.kit.input.fileDrop
 import com.sumizuri.app.ui.kit.setting.SettingLinkRow
@@ -137,9 +136,12 @@ internal fun ImportHome(onPick: () -> Unit, onDrop: (Path) -> Unit, onOpenBackup
 private fun DropArea(onPick: () -> Unit, onDrop: (Path) -> Unit) {
     var over by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
-    val edge by animateColorAsState(if (over) colors.primary else cardEdge(true), label = "edge")
+    val edge by animateColorAsState(
+        if (over) colors.primary else colors.outlineVariant.copy(alpha = 0.9f),
+        label = "edge",
+    )
     val fill by animateColorAsState(
-        if (over) colors.primaryContainer.copy(alpha = 0.5f) else cardFill(),
+        if (over) colors.primaryContainer.copy(alpha = 0.5f) else plateFill(),
         label = "fill",
     )
     val shape = CardShape

@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.update
 
 private const val MinuteMs = 60_000L
 
-// How long a chapter that failed rests before each new try. After the last one it waits for the person.
+// How long a chapter that failed rests before each new try, with the last one for every try after. Once the tries are used up it waits for the person.
 private val Rests = listOf(1 * MinuteMs, 5 * MinuteMs, 15 * MinuteMs)
 
 // A chapter that failed: how often it was tried again by itself, and when it is next, or null when it is being tried now or no try is left.
@@ -18,9 +18,10 @@ internal class DownloadRetries {
     val all: StateFlow<Map<Long, Retry>> = mutable
 
     // Plans the next try of a chapter that just failed.
-    fun failed(chapterId: Long, now: Long) = mutable.update { all ->
+    fun failed(chapterId: Long, now: Long, most: Int) = mutable.update { all ->
         val tries = all[chapterId]?.tries ?: 0
-        all + (chapterId to Retry(tries + 1, Rests.getOrNull(tries)?.let { now + it }))
+        all +
+            (chapterId to Retry(tries + 1, if (tries < most) now + (Rests.getOrNull(tries) ?: Rests.last()) else null))
     }
 
     // The chapters whose rest is over, which then count as being tried.

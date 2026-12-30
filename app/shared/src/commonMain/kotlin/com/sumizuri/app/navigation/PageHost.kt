@@ -32,6 +32,7 @@ import com.sumizuri.app.feature.settings.SettingsTarget
 import com.sumizuri.app.feature.settings.SettingsTargetRoute
 import com.sumizuri.app.feature.settings.controls.ControlsRoute
 import com.sumizuri.app.feature.share.ImportRoute
+import com.sumizuri.app.feature.similar.SimilarOpen
 import com.sumizuri.app.feature.theme.ThemeEditorRoute
 import com.sumizuri.app.feature.title.PreviewRoute
 import com.sumizuri.app.feature.title.TitleRoute
@@ -137,7 +138,9 @@ fun PageHost(page: Page, navigation: NavigationViewModel) {
                     navigation.push(Page.Migration(it))
                 }, {
                     navigation.push(Page.ThemeEditor(it))
-                }, { navigation.push(Page.Saved(it)) }) { navigation.push(Page.Controls(it)) }
+                }, { navigation.push(Page.Saved(it)) }, { navigation.push(Page.EditShelf(it)) }) {
+                    navigation.push(Page.Controls(it))
+                }
             }
         }
 
@@ -176,9 +179,11 @@ fun PageHost(page: Page, navigation: NavigationViewModel) {
                 onBack = navigation::pop,
                 onOpenChapter = { navigation.push(Page.Reader(it)) },
                 onMigrate = { navigation.push(Page.Migrate(it)) },
+                onFindOther = { navigation.push(Page.Migrate(it, beside = true)) },
                 onOpenComments = { navigation.push(Page.Comments(it)) },
                 onEdit = { navigation.push(Page.EditTitle(it)) },
                 onOpenFeed = { source, feed -> navigation.push(Page.Source(source, feed)) },
+                similar = similarOpen(navigation),
             )
         }
 
@@ -190,6 +195,7 @@ fun PageHost(page: Page, navigation: NavigationViewModel) {
 
         is Page.Migrate -> MigrateRoute(
             titleId = page.titleId,
+            beside = page.beside,
             onBack = navigation::pop,
             // The moved title takes the place of the one that was open, and a list the move was started from is left as it was.
             onMoved = { id -> navigation.moved(page.titleId, id) },
@@ -239,6 +245,7 @@ fun PageHost(page: Page, navigation: NavigationViewModel) {
                 },
                 onOpenComments = { navigation.push(Page.Comments(it)) },
                 onOpenFeed = { source, feed -> navigation.push(Page.Source(source, feed)) },
+                similar = similarOpen(navigation),
             )
         }
 
@@ -253,6 +260,12 @@ private fun BackedPage(onBack: () -> Unit, content: @Composable () -> Unit) {
         Box(Modifier.fillMaxSize()) { content() }
     }
 }
+
+// Where the titles that go with one open.
+private fun similarOpen(navigation: NavigationViewModel) = SimilarOpen(
+    onOpen = { navigation.push(Page.Saved(it)) },
+    onSearch = { name, kind -> navigation.push(Page.GlobalSearch(name, kind)) },
+)
 
 // The page that opens for a target of the settings.
 private fun pageOf(target: SettingsTarget): Page = when (target) {

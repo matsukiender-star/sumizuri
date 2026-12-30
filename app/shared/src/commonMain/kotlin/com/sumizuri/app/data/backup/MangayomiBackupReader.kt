@@ -58,11 +58,12 @@ fun readMangayomiBackup(file: Path, system: FileSystem = FileSystem.SYSTEM): Imp
                 }
             }
             val rows = byTitle[id].orEmpty()
+            val kind = kindOf(manga.int("itemType"))
             ImportedTitle(
                 name = manga.text("name").trim(),
                 url = manga.text("link"),
                 coverUrl = manga.text("imageUrl").ifEmpty { null },
-                kind = kindOf(manga.int("itemType")),
+                kind = kind,
                 favorite = true,
                 sourceName = manga.text("source").ifEmpty { null },
                 sourceUrl = null,
@@ -82,14 +83,14 @@ fun readMangayomiBackup(file: Path, system: FileSystem = FileSystem.SYSTEM): Imp
                         uploadedAt = time(chapter["dateUpload"]) ?: 0L,
                         read = read,
                         readAt = if (read) readAt[url] else null,
-                        position = if (read) {
+                        // Only for a novel is it a share of the chapter. For a manga it is a page and for a video a time, and the backup does not say how long either is.
+                        position = if (read || kind != Kind.Novel) {
                             null
                         } else {
                             (chapter["lastPageRead"] as? JsonPrimitive)
                                 ?.contentOrNull
                                 ?.toDoubleOrNull()
-                                ?.takeIf { it > 0 }
-                                ?.coerceAtMost(1.0)
+                                ?.takeIf { it > 0 && it < 1 }
                         },
                         bookmarked = chapter.flag("isBookmarked"),
                     )

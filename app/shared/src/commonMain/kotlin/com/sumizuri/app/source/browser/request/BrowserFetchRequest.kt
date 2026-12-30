@@ -2,10 +2,6 @@ package com.sumizuri.app.source.browser.request
 
 import com.sumizuri.app.data.net.hostOf
 import com.sumizuri.app.source.host.net.AddressGuard
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import kotlin.time.Duration
 
 class BrowserFetchRequest(
@@ -59,11 +55,4 @@ class BrowserFetchResult(
     val headers: Map<String, String>,
     // True when the body is base64 text for bytes and not a page.
     val binary: Boolean = false,
-) {
-    fun toJson(): JsonObject = buildJsonObject {
-        put("statusCode", statusCode)
-        put("url", url)
-        put(if (binary) "bodyBase64" else "body", body)
-        put("headers", JsonObject(headers.mapValues { JsonPrimitive(it.value) }))
-    }
-}
+)

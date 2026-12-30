@@ -207,7 +207,7 @@ class SyncApply(
             if (w == h) continue
             val chapterId = ids[url] ?: continue
             // Reading that went further elsewhere: a chapter finished there, or a page further on in one.
-            val further = (w.read && !h.read) || (!w.read && (w.position ?: 0.0) > (h.position ?: 0.0))
+            val further = (w.read && !h.read) || (!w.read && !h.read && (w.position ?: 0.0) > (h.position ?: 0.0))
             if (further) {
                 val at = w.readAt ?: nowMillis()
                 if (at > (furthest?.second ?: 0L)) furthest = id to at

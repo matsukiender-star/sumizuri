@@ -6,16 +6,6 @@ interface BrowserFirstFlag {
     suspend fun set()
 }
 
-class InMemoryBrowserFirstFlag : BrowserFirstFlag {
-    private var value = false
-
-    override suspend fun isSet(): Boolean = value
-
-    override suspend fun set() {
-        value = true
-    }
-}
-
 private const val Key = "browserFirst"
 
 // The browser first mark of one source, kept in the value store so it survives a restart.

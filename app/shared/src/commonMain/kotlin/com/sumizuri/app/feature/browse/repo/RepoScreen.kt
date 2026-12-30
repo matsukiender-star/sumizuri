@@ -21,43 +21,44 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.all
+import com.sumizuri.app.shared.resources.jars_off_repo
 import com.sumizuri.app.shared.resources.remove
 import com.sumizuri.app.shared.resources.repo_copy_address
 import com.sumizuri.app.shared.resources.repo_empty
-import com.sumizuri.app.shared.resources.repo_install_all
 import com.sumizuri.app.shared.resources.repo_filtered_empty
+import com.sumizuri.app.shared.resources.repo_install_all
 import com.sumizuri.app.shared.resources.repo_obsolete
 import com.sumizuri.app.shared.resources.repo_obsolete_hint
 import com.sumizuri.app.shared.resources.repo_search_hint
 import com.sumizuri.app.shared.resources.repo_show_nsfw
+import com.sumizuri.app.shared.resources.sources_count
+import com.sumizuri.app.shared.resources.sources_update_all
+import com.sumizuri.app.shared.resources.sources_updates_notice
+import com.sumizuri.app.source.repo.repoPlaceOf
+import com.sumizuri.app.ui.kit.card.SectionHead
 import com.sumizuri.app.ui.kit.card.SoftGap
 import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.chips.ChipRow
 import com.sumizuri.app.ui.kit.chips.ChoiceChip
+import com.sumizuri.app.ui.kit.chips.FilterTabs
 import com.sumizuri.app.ui.kit.chips.ToggleChip
+import com.sumizuri.app.ui.kit.cover.SourceRing
+import com.sumizuri.app.ui.kit.cover.rememberPlaceGlow
 import com.sumizuri.app.ui.kit.input.AppSearchBar
+import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.LoadStatus
 import com.sumizuri.app.ui.kit.page.PageGrid
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.TileWidth
+import com.sumizuri.app.ui.kit.page.ToolLine
 import com.sumizuri.app.ui.kit.page.fullSpan
 import com.sumizuri.app.ui.kit.page.readableLine
 import com.sumizuri.app.ui.kit.setting.SettingRow
-import com.sumizuri.app.ui.motion.entrance
-import com.sumizuri.app.ui.text.languageName
-import org.jetbrains.compose.resources.StringResource
-import com.sumizuri.app.ui.language.stringResource
-import com.sumizuri.app.ui.kit.page.HidingBarFrame
-import com.sumizuri.app.ui.kit.card.SectionHead
-import com.sumizuri.app.ui.kit.cover.SourceRing
-import com.sumizuri.app.ui.kit.cover.rememberPlaceGlow
 import com.sumizuri.app.ui.language.pluralStringResource
-import com.sumizuri.app.shared.resources.sources_count
-import com.sumizuri.app.ui.kit.chips.FilterTabs
-import com.sumizuri.app.ui.kit.page.ToolLine
-import com.sumizuri.app.shared.resources.sources_update_all
-import com.sumizuri.app.shared.resources.sources_updates_notice
-import com.sumizuri.app.source.repo.repoPlaceOf
+import com.sumizuri.app.ui.language.stringResource
+import com.sumizuri.app.ui.motion.entrance
+import com.sumizuri.app.ui.text.languageAndPlace
+import org.jetbrains.compose.resources.StringResource
 
 // The sources one repo lists, under a heading for each language, with the kinds as tabs, a field that narrows them by name and the languages as chips, each tile with the one thing to do with it. Everything uses the whole width like Browse.
 @Composable
@@ -81,6 +82,11 @@ fun RepoScreen(state: RepoState, actions: RepoActions) {
             columns = GridCells.Adaptive(TileWidth + 60.dp),
         ) {
             readableLine("status") { LoadStatus(false, state.error, actions.onLoad) }
+            if (state.jarsOff) {
+                readableLine("jarsOff") {
+                    JarsOffNote(Res.string.jars_off_repo, actions.onTurnOnJars, Modifier.softCard())
+                }
+            }
             // While the repo is read, places in the shape of its tiles stand where they will be.
             if (state.loading && state.available.isEmpty()) {
                 items(RepoPlaces, contentType = { "place" }) { RepoRowPlace(glow) }
@@ -90,7 +96,12 @@ fun RepoScreen(state: RepoState, actions: RepoActions) {
                     Column(Modifier.animateItem(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         ToolLine(
                             field = {
-                                AppSearchBar(state.query, actions.onQuery, stringResource(Res.string.repo_search_hint), it)
+                                AppSearchBar(
+                                    state.query,
+                                    actions.onQuery,
+                                    stringResource(Res.string.repo_search_hint),
+                                    it,
+                                )
                             },
                             tabs = {
                                 if (state.kinds.size > 1 && kind != null) {
@@ -108,16 +119,30 @@ fun RepoScreen(state: RepoState, actions: RepoActions) {
                         val languages = state.languages
                         if (languages.size > 1) {
                             // A wide window shows every language at once, a phone scrolls them sideways.
-                            BoxWithConstraints { ChipRow(wrap = maxWidth >= 600.dp) {
-                                ChoiceChip(
-                                    stringResource(Res.string.all),
-                                    state.language == null,
-                                ) { actions.onLanguage(null) }
-                                for (each in languages) {
-                                    ChoiceChip(languageName(each), each == state.language) { actions.onLanguage(each) }
+                            BoxWithConstraints {
+                                ChipRow(wrap = maxWidth >= 600.dp) {
+                                    ChoiceChip(
+                                        stringResource(Res.string.all),
+                                        state.language == null,
+                                    ) { actions.onLanguage(null) }
+                                    for (each in languages) {
+                                        ChoiceChip(
+                                            languageAndPlace(each),
+                                            each == state.language,
+                                        ) { actions.onLanguage(each) }
+                                    }
                                 }
-                            } }
+                            }
                         }
+                    }
+                }
+                if (state.hasJars) {
+                    readableLine("jars") {
+                        Text(
+                            stringResource(Res.string.jars_off_repo),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.outline,
+                        )
                     }
                 }
                 if (updates.isNotEmpty()) {
@@ -131,7 +156,7 @@ fun RepoScreen(state: RepoState, actions: RepoActions) {
                     }
                 }
             }
-            if (!state.loading && state.error == null && state.available.isEmpty()) {
+            if (!state.loading && state.error == null && !state.jarsOff && state.available.isEmpty()) {
                 readableLine("empty") { Message(Res.string.repo_empty) }
             } else if (state.available.isNotEmpty() && groups.isEmpty()) {
                 readableLine("filtered") { Message(Res.string.repo_filtered_empty) }
@@ -139,7 +164,7 @@ fun RepoScreen(state: RepoState, actions: RepoActions) {
             for (group in groups) {
                 fullSpan("label:${group.language}") {
                     SectionHead(
-                        languageName(group.language),
+                        languageAndPlace(group.language),
                         Modifier.animateItem().padding(bottom = 4.dp),
                         note = pluralStringResource(Res.plurals.sources_count, group.sources.size, group.sources.size),
                         action = stringResource(Res.string.repo_install_all)

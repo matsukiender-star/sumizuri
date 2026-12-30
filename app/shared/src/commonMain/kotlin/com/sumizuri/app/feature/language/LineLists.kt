@@ -56,10 +56,10 @@ import com.sumizuri.app.shared.resources.words_part_titles
 import com.sumizuri.app.shared.resources.words_part_tv
 import com.sumizuri.app.shared.resources.words_progress
 import com.sumizuri.app.ui.kit.art.InkLinearProgressIndicator
+import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.chips.ChipRow
 import com.sumizuri.app.ui.kit.chips.ChoiceChip
 import com.sumizuri.app.ui.kit.page.AppSheet
-import com.sumizuri.app.ui.kit.setting.settingPlate
 import com.sumizuri.app.ui.language.stringResource
 
 // How the lines are ordered: by the parts of the app, by the English, or by length, as short lines are quick to do.
@@ -209,7 +209,7 @@ private fun PartRow(name: String, lines: List<TranslateLine>, chosen: Boolean, o
     Column(
         Modifier
             .fillMaxWidth()
-            .settingPlate()
+            .softCard()
             .clickable(onClick = onChoose)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

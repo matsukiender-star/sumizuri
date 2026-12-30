@@ -20,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -49,6 +50,9 @@ class MigrationSession(
     val state: StateFlow<MigrationState> = mutable
 
     private var job: Job? = null
+
+    // Ends what still runs, for when the profile is left.
+    fun close() = scope.cancel()
 
     @Volatile
     private var stopped = false

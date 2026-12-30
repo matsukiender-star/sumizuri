@@ -57,8 +57,8 @@ sealed interface Page {
     // The page that changes one shelf of the library.
     data class EditShelf(val shelfId: Long) : Page
 
-    // The search that moves a saved title to another source.
-    data class Migrate(val titleId: Long) : Page
+    // The search that moves a saved title to another source, or beside picks one to read it from when its own gives nothing.
+    data class Migrate(val titleId: Long, val beside: Boolean = false) : Page
 
     // The work of moving many titles to other sources. The ids are the titles to take, and none means the whole library.
     data class Migration(val ids: List<Long>) : Page

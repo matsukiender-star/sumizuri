@@ -5,6 +5,7 @@ import com.sumizuri.app.data.db.download.DownloadEntity
 import com.sumizuri.app.data.local.localFileAddress
 import com.sumizuri.app.data.storage.DownloadRoot
 import com.sumizuri.app.data.storage.places.PlaceFiles
+import com.sumizuri.app.data.storage.places.Places
 import com.sumizuri.app.data.storage.places.freeAt
 import com.sumizuri.app.data.storage.places.isInside
 import com.sumizuri.app.source.model.Descramble
@@ -110,6 +111,7 @@ class DownloadFiles(
     // Clears what is there of chapters that are not in the queue any more, such as those of a title that was deleted.
     fun clearParts(queued: Set<Long>): Int = roots().sumOf { root ->
         fs.listOrNull(root).orEmpty().filter { it.name.toLongOrNull() != null }.sumOf { title ->
+            settleAside(title)
             val gone = fs.listOrNull(title).orEmpty().filter {
                 it.name.endsWith(".part") && it.name.removeSuffix(".part").toLongOrNull() !in queued
             }
@@ -125,10 +127,36 @@ class DownloadFiles(
     fun finish(titleId: Long, chapterId: Long, part: Path, chapter: SavedChapter) {
         fs.delete(part / Kept, mustExist = false)
         fs.write(part / Manifest) { writeUtf8(Format.encodeToString(SavedChapter.serializer(), chapter)) }
-        for (root in roots()) fs.deleteRecursively(folderIn(root, titleId, chapterId))
         // The place may have changed while the chapter was saved, so it stays in the one it was begun in and moves on from there.
-        fs.atomicMove(part, part.parent!! / chapterId.toString())
+        replace(titleId, chapterId) { fs.atomicMove(part, part.parent!! / chapterId.toString()) }
         SavingParts.remove(part)
+    }
+
+    // Puts a chapter where one may be saved already. The one before steps aside first and goes only once the new one is in its place, so a move that fails leaves it as it was.
+    private fun replace(titleId: Long, chapterId: Long, put: () -> Unit) {
+        val aside = roots()
+            .map { folderIn(it, titleId, chapterId) }
+            .filter(fs::exists)
+            .map { it to it.parent!! / "$chapterId$Aside" }
+        try {
+            for ((here, there) in aside) {
+                fs.deleteRecursively(there)
+                fs.atomicMove(here, there)
+            }
+            put()
+        } catch (error: Exception) {
+            for ((here, there) in aside) quietly { if (!fs.exists(here)) fs.atomicMove(there, here) }
+            throw error
+        }
+        for ((_, there) in aside) quietly { fs.deleteRecursively(there) }
+    }
+
+    // A chapter that stepped aside when the app was closed goes back, or goes away when the new one made it to its place.
+    private fun settleAside(title: Path) {
+        for (there in fs.listOrNull(title).orEmpty().filter { it.name.endsWith(Aside) }) {
+            val here = title / there.name.removeSuffix(Aside)
+            quietly { if (fs.exists(here / Manifest)) fs.deleteRecursively(there) else fs.atomicMove(there, here) }
+        }
     }
 
     // The chapter is not being saved any more, but what is there of it stays for the next try.
@@ -144,11 +172,11 @@ class DownloadFiles(
 
     // Gives a saved chapter to another chapter, also one of another title.
     fun move(fromTitle: Long, fromChapter: Long, toTitle: Long, toChapter: Long) {
+        if (fromTitle == toTitle && fromChapter == toChapter) return
         val from = savedIn(fromTitle, fromChapter) ?: return
         val root = from.parent!!.parent!!
-        for (each in roots()) fs.deleteRecursively(folderIn(each, toTitle, toChapter))
         fs.createDirectories(root / toTitle.toString())
-        fs.atomicMove(from, folderIn(root, toTitle, toChapter))
+        replace(toTitle, toChapter) { fs.atomicMove(from, folderIn(root, toTitle, toChapter)) }
         clearEmpty(root, fromTitle)
     }
 
@@ -231,7 +259,7 @@ class DownloadFiles(
 
     private fun takeBackIn(root: Path, databases: Path, missing: List<DownloadEntity>): Int {
         val unused = fs.listOrNull(root.parent!!).orEmpty().filter {
-            it != root && !fs.exists(databases / "${it.name}.db")
+            it != root && !Places.isShared(it.name) && !fs.exists(databases / "${it.name}.db")
         }
         return missing.count { row ->
             val target = folderIn(root, row.titleId, row.chapterId)
@@ -262,6 +290,9 @@ class DownloadFiles(
     private companion object {
         const val Manifest = "pages.json"
         const val Kept = "kept.json"
+
+        // The end of the name of a chapter that made room for a newer copy of itself.
+        const val Aside = ".old"
     }
 }
 
