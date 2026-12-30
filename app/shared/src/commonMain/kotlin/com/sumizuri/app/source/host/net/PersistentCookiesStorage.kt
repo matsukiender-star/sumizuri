@@ -19,7 +19,7 @@ class PersistentCookiesStorage(private val scope: String, private val store: Coo
 
     override suspend fun get(requestUrl: Url): List<Cookie> {
         ready()
-        return matcher.get(requestUrl)
+        return newestThatFit(matcher.get(requestUrl))
     }
 
     override suspend fun addCookie(requestUrl: Url, cookie: Cookie) {
@@ -61,4 +61,19 @@ class PersistentCookiesStorage(private val scope: String, private val store: Coo
             }
         }
     }
+}
+
+// The most the cookies of one request may weigh. Servers refuse a line of about 8 KB with a 400.
+private const val MostCookieChars = 6_000
+
+// Suki: some sites give a cookie with a new made up name at each visit, and kept for long they grow until the site refuses every request. The ones that run out first, which are the oldest of those, are left out.
+internal fun newestThatFit(cookies: List<Cookie>): List<Cookie> {
+    fun weight(cookie: Cookie) = cookie.name.length + cookie.value.length + 3
+    if (cookies.sumOf(::weight) <= MostCookieChars) return cookies
+    var room = MostCookieChars
+    val kept = cookies.sortedByDescending { it.expires?.timestamp ?: Long.MAX_VALUE }.takeWhile {
+        room -= weight(it)
+        room >= 0
+    }
+    return cookies.filter { it in kept }
 }
