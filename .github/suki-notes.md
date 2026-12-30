@@ -3,6 +3,7 @@ Versión Suki de Sumizuri sobre la 0.6.0 de Sumizuri, con lo que Akari agregó h
 ## Lo nuevo de Suki
 - Página Experimental en Ajustes > Sistema: un interruptor para todas las funciones en prueba y una tarjeta para cada una (extensiones de Mihon, traducir páginas de manga, En vivo y traducir subtítulos).
 - Arreglado: algunos sitios, como MangaOni, dejaban de responder después de muchas visitas porque se juntaban demasiadas cookies.
+- Arreglado: en instalaciones nuevas de Linux no arrancaba el navegador interno, y las fuentes que lo necesitan se quedaban esperando.
 - Arreglado: en Linux la ventana ya no se queda congelada si el llavero del sistema no contesta.
 - En el celular ya no se cortan textos como «Sincronización», «Seguimiento», «Obtener fuentes» o «Desplazamiento».
 

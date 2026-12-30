@@ -64,6 +64,8 @@ class DesktopBrowserRuntime(
                     // Chromium only reads its switches from the app handler, the list given to the start is dropped on Windows and Linux.
                     appHandler(KCEF.AppHandler((proxy + TrimmedSwitches).toTypedArray()))
                     installDir(installDir)
+                    // Suki: named, since the latest one is at times of an older line whose Chromium does not load on Linux.
+                    download { github { release(BrowserRelease) } }
                     progress {
                         onDownloading { percent ->
                             // Said once for every tenth, where every small step used to fill the log.
@@ -147,7 +149,8 @@ class DesktopBrowserRuntime(
         val parts = installDir.listFiles().orEmpty().filter { it.name != cacheDir.name }
         if (parts.isEmpty()) return
         val helper = listOf("jcef_helper.exe", "jcef_helper").any { File(installDir, it).exists() }
-        if (helper) return
+        // Suki: lible.so only comes with the Java 21 line, whose Chromium does not load on Linux.
+        if (helper && !File(installDir, "lible.so").exists()) return
         AppLog.warn(TAG, "the browser folder holds an unfinished install, clearing it to install again")
         parts.forEach { quietly { it.deleteRecursively() } }
     }
@@ -187,3 +190,5 @@ class DesktopBrowserRuntime(
         val isWindows = System.getProperty("os.name").orEmpty().startsWith("Windows")
     }
 }
+
+private const val BrowserRelease = "jbr-release-25.0.4.1b635.79"
