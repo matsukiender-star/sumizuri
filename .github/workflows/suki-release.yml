@@ -16,11 +16,11 @@ on:
       smoke_old:
         description: Release installed first, as the phone had it
         type: string
-        default: 0.5.6-suki.1
+        default: 0.6.0-suki.2
       smoke_new:
         description: Release installed over it
         type: string
-        default: 0.6.0-suki.2
+        default: 0.6.0-suki.4
   push:
     branches: [suki]
     tags: ["*-suki*"]
