@@ -3,6 +3,7 @@ package com.sumizuri.app.data.account
 import com.sumizuri.app.core.log.AppLog
 import java.security.SecureRandom
 import java.util.Base64
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
@@ -90,6 +91,8 @@ internal object SystemKeyring {
     // Runs a program of the system and gives its exit code, what it wrote and what it said went wrong, or null when it is not there.
     private fun run(command: List<String>, input: String? = null): Triple<Int, String, String>? = runCatching {
         val process = ProcessBuilder(command).start()
+        // Suki: reading waits for the program to end, so one that never answers, as a key store waiting to be unlocked, is ended from outside. Else it would hold the window for good.
+        CompletableFuture.delayedExecutor(WaitSeconds, TimeUnit.SECONDS).execute { process.destroyForcibly() }
         input?.let { text -> process.outputStream.use { it.write(text.encodeToByteArray()) } }
             ?: process.outputStream.close()
         val out = process.inputStream.bufferedReader().readText()
