@@ -39,6 +39,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -87,6 +89,7 @@ internal fun ContinueButton(
     modifier: Modifier = Modifier,
 ) {
     if (target == null) return
+    val narrow = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < NarrowPage
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.large
     val hover = remember { MutableInteractionSource() }
@@ -140,34 +143,11 @@ internal fun ContinueButton(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                val otherId = target.otherId
-                val otherNumber = target.otherNumber
-                if (otherId != null && otherNumber != null) {
-                    Box(
-                        Modifier
-                            .clip(MaterialTheme.shapes.small)
-                            .background(softFill())
-                            .clickable { onContinue(otherId) },
-                    ) {
-                        Row(
-                            Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(Icons.Outlined.History, null, Modifier.size(16.dp), tint = colors.primary)
-                            Text(
-                                stringResource(
-                                    Res.string.title_continue_resume,
-                                    target.otherName ?: spotText(kind, otherNumber, target.otherSeason),
-                                ),
-                                Modifier.padding(start = 6.dp),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = colors.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
+                if (!narrow) ResumeChip(target, kind, onContinue)
+            }
+            // Suki: on a narrow page the chapter to pick up again goes under the next one, so neither is squeezed.
+            if (narrow) {
+                ResumeChip(target, kind, onContinue, Modifier.padding(start = 10.dp, end = 12.dp, bottom = 10.dp))
             }
             // The bar of how far the person is, along the foot of the card.
             // It is drawn at each frame without building the card again.
@@ -243,4 +223,39 @@ private fun lockedLine(lock: ChapterLock): String = when {
     lock.cost != null -> stringResource(Res.string.title_continue_locked_cost, lock.cost)
     lock.paid -> stringResource(Res.string.title_continue_locked_paid)
     else -> stringResource(Res.string.title_continue_locked)
+}
+
+// Under this width of the window the card has no room for two chapters side by side.
+private val NarrowPage = 480.dp
+
+// Suki: the chapter begun or read lately, to pick up again.
+@Composable
+private fun ResumeChip(target: ContinueTarget, kind: Kind, onContinue: (Long) -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val otherId = target.otherId ?: return
+    val otherNumber = target.otherNumber ?: return
+    Box(
+        modifier
+            .clip(MaterialTheme.shapes.small)
+            .background(softFill())
+            .clickable { onContinue(otherId) },
+    ) {
+        Row(
+            Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.History, null, Modifier.size(16.dp), tint = colors.primary)
+            Text(
+                stringResource(
+                    Res.string.title_continue_resume,
+                    target.otherName ?: spotText(kind, otherNumber, target.otherSeason),
+                ),
+                Modifier.padding(start = 6.dp),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }

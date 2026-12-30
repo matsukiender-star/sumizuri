@@ -1,6 +1,7 @@
 package com.sumizuri.app.ui.kit.card
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -51,8 +53,19 @@ fun SectionHead(
         }
         if (action != null) {
             // The way to more never takes more than about a third, so a big font leaves the name room.
-            TextButton(onAction, Modifier.weight(0.5f, fill = false)) {
-                Text(action, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            TextButton(
+                onAction,
+                Modifier.weight(0.6f, fill = false),
+                contentPadding = PaddingValues(horizontal = 4.dp),
+            ) {
+                // Suki: a way to more of two words goes on two lines on a phone instead of being cut.
+                Text(
+                    action,
+                    Modifier.weight(1f, fill = false),
+                    textAlign = TextAlign.End,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, Modifier.size(18.dp))
             }
         }

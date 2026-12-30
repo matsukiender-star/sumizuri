@@ -1,5 +1,9 @@
 package com.sumizuri.app.feature.player
 
+import androidx.compose.runtime.remember
+import com.sumizuri.app.data.LocalAppContainer
+import com.sumizuri.app.data.settings.Experiment
+import com.sumizuri.app.data.settings.experiment
 import com.sumizuri.app.feature.reader.translate.NovelTranslator
 import com.sumizuri.app.playback.PlayerEngine
 import com.sumizuri.app.playback.languageDisplayName
@@ -118,7 +122,10 @@ internal fun rememberSubtitleTranslate(session: PlayerSession, engine: PlayerEng
     val name = translatedName(language)
     val scope = rememberCoroutineScope()
     val offered = SubtitleTranslate.offered(state.current?.subtitles.orEmpty(), player.subtitles, language, name)
-    return language to if (offered) ({ SubtitleTranslate.start(session, engine, scope, language, name) }) else null
+    // Suki: it is one of the experiments, which can be turned off.
+    val settings = LocalAppContainer.current.settings
+    val on by remember(settings) { settings.experiment(Experiment.SubtitleTranslation) }.collectAsStateWithLifecycle(false)
+    return language to if (offered && on) ({ SubtitleTranslate.start(session, engine, scope, language, name) }) else null
 }
 
 // The name of the subtitle made, such as "Español (automático)".

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +33,6 @@ import com.sumizuri.app.shared.resources.update
 import com.sumizuri.app.source.repo.RepoSource
 import com.sumizuri.app.source.repo.versionText
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
-import com.sumizuri.app.ui.kit.art.InkOutlinedButton
 import com.sumizuri.app.ui.kit.art.InkTonalButton
 import com.sumizuri.app.ui.kit.card.softCard
 import com.sumizuri.app.ui.kit.cover.PlaceBlock
@@ -92,10 +92,15 @@ fun RepoSourceRow(
                 Res.string.install.takeIf { have == null } ?: Res.string.update.takeIf { outdated }
                     ?: Res.string.reinstall
             if (have != null && !outdated) {
-                InkOutlinedButton(
-                    onInstall,
-                    Modifier.heightIn(min = 34.dp),
-                ) { Text(stringResource(label), maxLines = 1) }
+                // Suki: only an icon, so the name of an installed source keeps its room.
+                IconButton(onInstall, Modifier.size(40.dp)) {
+                    Icon(
+                        Icons.Outlined.Refresh,
+                        stringResource(label),
+                        Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.outline,
+                    )
+                }
             } else {
                 InkTonalButton(onInstall, Modifier.heightIn(min = 34.dp)) { Text(stringResource(label), maxLines = 1) }
             }

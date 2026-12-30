@@ -1,6 +1,8 @@
 package com.sumizuri.app
 
 import com.sumizuri.app.data.library.UpdatesSeen
+import com.sumizuri.app.data.settings.Experiment
+import com.sumizuri.app.data.settings.experiment
 import com.sumizuri.app.feature.profile.StartupProfileGate
 import com.sumizuri.app.ui.kit.glass.LocalGlass
 import com.sumizuri.app.ui.kit.glass.glassSource
@@ -260,7 +262,9 @@ private fun AppContent(container: AppContainer, windowBar: (@Composable () -> Un
             // The tabs in the order the person chose, without the ones they hid. The updates and the history are also left out while the person folded them into the library.
             // A TV keeps its own tabs and its one library of videos, as the added pages are made for a touch screen or a mouse.
             val tv = remember { isTvDevice() }
-            val tabs = (if (tv) navTabs.withSplit(false) else navTabs).shown.filter { (!tv || it !in NavTabs.Extras) && (it != Destination.Updates || libraryPrefs.showUpdatesTab) && (it != Destination.History || libraryPrefs.showHistoryTab) }
+            // Suki: Live is one of the experiments, so its tab leaves the bar while it is off.
+            val live by remember(container) { container.settings.experiment(Experiment.Live) }.collectAsStateWithLifecycle(true)
+            val tabs = (if (tv) navTabs.withSplit(false) else navTabs).shown.filter { (live || it != Destination.Live) && (!tv || it !in NavTabs.Extras) && (it != Destination.Updates || libraryPrefs.showUpdatesTab) && (it != Destination.History || libraryPrefs.showHistoryTab) }
             // The tab the app opens on and Back leads to.
             val home = navTabs.homeIn(tabs)
             LaunchedEffect(tabs, place.tab, place.restored) {

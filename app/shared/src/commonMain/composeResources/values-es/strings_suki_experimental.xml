@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text of the Suki page of experiments and its short labels, kept apart so it never meets the files Weblate writes. -->
+<resources>
+    <string name="suki_experimental">Experimental</string>
+    <string name="suki_experimental_tag">EXPERIMENTAL</string>
+    <string name="suki_experimental_all">Funciones experimentales</string>
+    <string name="suki_experimental_all_hint">Las activa o desactiva todas de una vez. Cada una recuerda cómo la dejaste.</string>
+    <string name="suki_experimental_live">En vivo</string>
+    <string name="suki_experimental_live_hint">La pestaña con los canales de tus listas M3U. Si la apagas, tus listas se conservan.</string>
+    <string name="suki_experimental_subtitles">Traducir subtítulos</string>
+    <string name="suki_experimental_subtitles_hint">Agrega al reproductor un subtítulo traducido a tu idioma con Google Translate.</string>
+    <string name="suki_mark_group_read">Marcar leídos</string>
+    <string name="suki_reader_auto">Auto</string>
+</resources>

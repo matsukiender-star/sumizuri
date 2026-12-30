@@ -9,7 +9,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sumizuri.app.data.LocalAppContainer
+import com.sumizuri.app.data.settings.Experiment
 import com.sumizuri.app.data.settings.SettingKey
+import com.sumizuri.app.data.settings.experiment
 import com.sumizuri.app.data.translate.models.CanRunModels
 import com.sumizuri.app.data.translate.models.ModelState
 import com.sumizuri.app.feature.reader.ReaderState
@@ -51,12 +53,11 @@ class PageTranslateSetup(private val models: ModelState, private val ready: () -
 fun rememberPageTranslator(state: ReaderState): ReaderTranslator? {
     if (!CanRunModels || state.isText) return null
     val container = LocalAppContainer.current
-    val wanted by remember(container) { container.settings.flag(SettingKey.PageTranslation, false) }
-        .collectAsStateWithLifecycle(false)
-    val shown by remember(container) { container.settings.flag(SettingKey.ShowExperimental, false) }
+    val wanted by remember(container) { container.settings.experiment(Experiment.PageTranslation) }
         .collectAsStateWithLifecycle(false)
     val models by container.pageModels.state.collectAsStateWithLifecycle()
-    if (!wanted && !shown) return null
+    // Suki: turned on or off only on the page of experiments.
+    if (!wanted) return null
     if (wanted && models == ModelState.Ready) {
         val translator = remember {
             PageTranslator { openPageReader(container.pageModels.folder) }

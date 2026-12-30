@@ -10,12 +10,12 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.runtime.Composable
 import com.sumizuri.app.feature.reader.BarState
 import com.sumizuri.app.shared.resources.Res
-import com.sumizuri.app.shared.resources.reader_auto
 import com.sumizuri.app.shared.resources.reader_auto_stop
 import com.sumizuri.app.shared.resources.reader_chapters
 import com.sumizuri.app.shared.resources.reader_light
 import com.sumizuri.app.shared.resources.reader_mode_button
 import com.sumizuri.app.shared.resources.reader_options
+import com.sumizuri.app.shared.resources.suki_reader_auto
 import com.sumizuri.app.ui.kit.dock.DockAction
 import com.sumizuri.app.ui.language.stringResource
 
@@ -43,7 +43,7 @@ internal fun RowScope.ReaderActions(
     if (bar.canAuto) {
         DockAction(
             if (bar.auto) Icons.Outlined.PauseCircle else Icons.Outlined.PlayCircle,
-            stringResource(if (bar.auto) Res.string.reader_auto_stop else Res.string.reader_auto),
+            stringResource(if (bar.auto) Res.string.reader_auto_stop else Res.string.suki_reader_auto),
             bar.auto,
             onAuto,
         )

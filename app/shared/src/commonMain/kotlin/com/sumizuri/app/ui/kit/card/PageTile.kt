@@ -33,18 +33,23 @@ fun PageTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     alert: Boolean = false,
+    // Suki: the icon over the words, for a narrow tile, so a long name keeps the whole width and is not broken in the middle.
+    stacked: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
-    CardButton(onClick, modifier) {
+    val mark = @Composable { place: Modifier ->
         Box(
-            Modifier
-                .padding(start = 12.dp)
+            place
                 .size(38.dp)
                 .clip(CircleShape)
                 .background(if (alert) colors.error.copy(alpha = 0.16f) else softFill(strong = true)),
             contentAlignment = Alignment.Center,
         ) { Icon(icon, null, Modifier.size(20.dp), tint = if (alert) colors.error else colors.primary) }
+    }
+    CardButton(onClick, modifier) {
+        if (!stacked) mark(Modifier.padding(start = 12.dp))
         Column(Modifier.weight(1f).padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (stacked) mark(Modifier.padding(bottom = 6.dp))
             Text(
                 title,
                 style = MaterialTheme.typography.titleSmall,

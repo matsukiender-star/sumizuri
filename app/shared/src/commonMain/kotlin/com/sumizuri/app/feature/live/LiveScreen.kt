@@ -62,6 +62,7 @@ import com.sumizuri.app.shared.resources.suki_live_search_hint
 import com.sumizuri.app.shared.resources.suki_live_title
 import com.sumizuri.app.shared.resources.suki_live_ungrouped
 import com.sumizuri.app.ui.kit.art.InkButton
+import com.sumizuri.app.ui.kit.card.ExperimentalTag
 import com.sumizuri.app.ui.kit.image.AllowPlainHttp
 import com.sumizuri.app.ui.kit.input.AppSearchBar
 import com.sumizuri.app.ui.kit.page.PageGutter
@@ -87,6 +88,7 @@ private fun LiveScreen(
 
     Column(Modifier.fillMaxSize()) {
         PageTopBar(stringResource(Res.string.suki_live_title)) {
+            ExperimentalTag(Modifier.padding(end = 4.dp))
             if (state.playlists.isNotEmpty()) {
                 IconButton(onClick = { manageOpen = true }) {
                     Icon(Icons.Outlined.PlaylistPlay, stringResource(Res.string.suki_live_manage_lists))

@@ -1222,7 +1222,7 @@
     <string name="extensions_empty">Todavía no hay repos. Sumizuri no trae fuentes; agrega un repo para instalar fuentes desde él.</string>
     <string name="extensions_repos">Repos</string>
     <string name="extensions_add_repo">Agregar un repo</string>
-    <string name="extensions_add_file">Agregar una fuente desde un archivo</string>
+    <string name="extensions_add_file">Agregar archivo</string>
     <string name="extensions_add_file_hint">Un archivo de fuente (.js)</string>
     <string name="extensions_file_title">Agregar esta fuente</string>
     <string name="extensions_file_trust">Una fuente es código escrito por otras personas. Agrega solo archivos en los que confíes.</string>

@@ -53,7 +53,7 @@ import com.sumizuri.app.ui.language.stringResource
 @Composable
 internal fun SyncEntry(calls: ProfileCalls, wide: Boolean) {
     val syncTile = @Composable { modifier: Modifier ->
-        PageTile(Icons.Outlined.Sync, stringResource(Res.string.sync_title), syncSummary(), calls.onOpenSync, modifier)
+        PageTile(Icons.Outlined.Sync, stringResource(Res.string.sync_title), syncSummary(), calls.onOpenSync, modifier, stacked = !wide)
     }
     val container = LocalAppContainer.current
     val tracked by remember(container) { container.trackers.signedIn }.collectAsStateWithLifecycle(emptyMap())
@@ -69,6 +69,7 @@ internal fun SyncEntry(calls: ProfileCalls, wide: Boolean) {
             trackers,
             calls.onOpenTrackers,
             modifier,
+            stacked = !wide,
         )
     }
     val lists by remember(container) { container.lists.lists }.collectAsStateWithLifecycle(null)
@@ -85,6 +86,7 @@ internal fun SyncEntry(calls: ProfileCalls, wide: Boolean) {
             listsSummary,
             calls.onOpenLists,
             modifier,
+            stacked = !wide,
         )
     }
     val book by LocalProfiles.current.nearby.book
@@ -102,6 +104,7 @@ internal fun SyncEntry(calls: ProfileCalls, wide: Boolean) {
             nearbySummary,
             calls.onOpenNearby,
             modifier,
+            stacked = !wide,
         )
     }
     // A wide window has the tiles in one row, and a phone has them two by two. An iPhone has no nearby sync yet, so it keeps three.

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.SettingsBackupRestore
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.TouchApp
@@ -41,7 +42,6 @@ import com.sumizuri.app.data.storage.places.libraryPlace
 import com.sumizuri.app.data.widget.HomeWidgets
 import com.sumizuri.app.feature.settings.controls.ControlsPage
 import com.sumizuri.app.feature.settings.library.updateIntervalLabel
-import com.sumizuri.app.feature.settings.system.HasExperiments
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.about_licenses
 import com.sumizuri.app.shared.resources.advanced_reset_library
@@ -100,7 +100,7 @@ import com.sumizuri.app.shared.resources.download_settings_hint
 import com.sumizuri.app.shared.resources.download_skip_shelves
 import com.sumizuri.app.shared.resources.download_title
 import com.sumizuri.app.shared.resources.download_wifi_only
-import com.sumizuri.app.shared.resources.experimental_show
+import com.sumizuri.app.shared.resources.experimental_pages
 import com.sumizuri.app.shared.resources.hide_age_rated
 import com.sumizuri.app.shared.resources.home_widgets_hint
 import com.sumizuri.app.shared.resources.home_widgets_title
@@ -173,6 +173,7 @@ import com.sumizuri.app.shared.resources.settings_appearance
 import com.sumizuri.app.shared.resources.settings_backup
 import com.sumizuri.app.shared.resources.settings_compact_lists
 import com.sumizuri.app.shared.resources.settings_diagnostics
+import com.sumizuri.app.shared.resources.settings_experimental_hint
 import com.sumizuri.app.shared.resources.settings_home_parts
 import com.sumizuri.app.shared.resources.settings_import_page
 import com.sumizuri.app.shared.resources.settings_import_page_hint
@@ -229,6 +230,10 @@ import com.sumizuri.app.shared.resources.storage_page_cache
 import com.sumizuri.app.shared.resources.storage_path_database
 import com.sumizuri.app.shared.resources.storage_path_images
 import com.sumizuri.app.shared.resources.storage_paths_hint
+import com.sumizuri.app.shared.resources.suki_experimental
+import com.sumizuri.app.shared.resources.suki_experimental_all
+import com.sumizuri.app.shared.resources.suki_experimental_live
+import com.sumizuri.app.shared.resources.suki_experimental_subtitles
 import com.sumizuri.app.shared.resources.tap_zones_enabled
 import com.sumizuri.app.shared.resources.theme_import
 import com.sumizuri.app.shared.resources.theme_new
@@ -311,7 +316,9 @@ internal fun settingsPages(now: SettingsNow, opens: SettingsOpens): List<Setting
         // System
         add(page(SettingsGroup.System, Icons.Outlined.Lock, stringResource(Res.string.settings_security), stringResource(Res.string.settings_security_hint), listOf(Res.string.lock_on, Res.string.lock_after, Res.string.lock_now, Res.string.profile_pin, Res.string.secure_screen, Res.string.incognito_mode, Res.string.hide_age_rated), SettingsTarget.Security))
         if (networkSupported) add(page(SettingsGroup.System, Icons.Outlined.Lan, stringResource(Res.string.settings_network), stringResource(Res.string.settings_network_hint), listOf(Res.string.network_routes_title, Res.string.network_connections, Res.string.network_type_wireguard), SettingsTarget.Network))
-        add(page(SettingsGroup.System, Icons.Outlined.Tune, stringResource(Res.string.settings_advanced), stringResource(Res.string.settings_advanced_hint), listOf(Res.string.advanced_reset_look, Res.string.advanced_reset_library, Res.string.advanced_reset_reader, Res.string.settings_diagnostics, Res.string.settings_logs, Res.string.diagnostics_copy, Res.string.diagnostics_safe_next) + listOfNotNull(Res.string.experimental_show.takeIf { HasExperiments }), SettingsTarget.Advanced))
+        add(page(SettingsGroup.System, Icons.Outlined.Tune, stringResource(Res.string.settings_advanced), stringResource(Res.string.settings_advanced_hint), listOf(Res.string.advanced_reset_look, Res.string.advanced_reset_library, Res.string.advanced_reset_reader, Res.string.settings_diagnostics, Res.string.settings_logs, Res.string.diagnostics_copy, Res.string.diagnostics_safe_next), SettingsTarget.Advanced))
+        // Suki: the features still being tried out have a page of their own in the list, with a switch over all of them.
+        add(page(SettingsGroup.System, Icons.Outlined.Science, stringResource(Res.string.suki_experimental), stringResource(Res.string.settings_experimental_hint), listOf(Res.string.suki_experimental_all, Res.string.experimental_pages, Res.string.suki_experimental_live, Res.string.suki_experimental_subtitles), SettingsTarget.Experimental))
         add(page(SettingsGroup.System, Icons.Outlined.Info, stringResource(Res.string.settings_about), updateLine, listOf(Res.string.about_licenses, Res.string.legal_title, Res.string.privacy_title, Res.string.appupdate_title, Res.string.appupdate_check_now, Res.string.appupdate_auto_check, Res.string.appupdate_prerelease, Res.string.appupdate_source, Res.string.appupdate_changes), SettingsTarget.About))
     }
 }
