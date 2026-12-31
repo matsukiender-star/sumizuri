@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FileUpload
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +35,7 @@ import com.sumizuri.app.shared.resources.ext_edit_tab_code
 import com.sumizuri.app.shared.resources.ext_edit_tab_details
 import com.sumizuri.app.shared.resources.ext_edit_tab_test
 import com.sumizuri.app.shared.resources.ext_edit_unsaved
+import com.sumizuri.app.shared.resources.suki_export_source
 import com.sumizuri.app.ui.kit.art.InkButton
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
 import com.sumizuri.app.ui.kit.chips.FilterTabs
@@ -156,6 +161,11 @@ private fun EditorTopBar(state: ExtensionEditorState, actions: ExtensionEditorAc
         onBack = actions.onClose,
         leading = { SourceMark(state.iconUrl, size = 36.dp) },
     ) {
+        if (state.canExport) {
+            IconButton(actions.onExport) {
+                Icon(Icons.Outlined.FileUpload, stringResource(Res.string.suki_export_source))
+            }
+        }
         InkButton(actions.onSave, Modifier.padding(horizontal = 8.dp), enabled = state.canSave) {
             if (state.saving) {
                 InkCircularProgressIndicator(

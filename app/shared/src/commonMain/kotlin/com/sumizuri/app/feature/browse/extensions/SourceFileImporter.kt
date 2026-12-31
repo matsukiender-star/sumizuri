@@ -18,7 +18,7 @@ import okio.FileSystem
 import okio.Path
 import com.sumizuri.app.ui.language.getString
 
-// Installs a source from a file the person has, an extension in the source format. The file is started once to check it runs. Such a file says nothing about itself, so its name starts from the file name and the person fills in the rest. It is then kept under an id of its own, and the same file added again takes the place of the first.
+// Installs a source from a file the person has, an extension in the source format. The file is started once to check it runs. A file the app saved says what it is on its first line. Any other says nothing about itself, so its name starts from the file name and the person fills in the rest. It is then kept under an id of its own, and the same file added again takes the place of the first.
 class SourceFileImporter(private val manager: SourceManager, private val sources: SourceRepository) {
     suspend fun read(path: Path): ImportSourceState = withContext(Dispatchers.IO) {
         val text = try {
@@ -29,24 +29,17 @@ class SourceFileImporter(private val manager: SourceManager, private val sources
             return@withContext ImportSourceState(problem = getString(Res.string.ext_file_unreadable))
         }
         if (text.isBlank()) return@withContext ImportSourceState(problem = getString(Res.string.ext_file_empty))
+        val file = readSourceFile(text, path.name)
         val probe = InstalledSource(
             id = "probe:${nowMillis()}", repoUrl = null, name = path.name, lang = "", kind = Kind.Manga,
-            engineKind = EngineKind.Current, version = 1, iconUrl = "", baseUrl = "", code = text,
+            engineKind = EngineKind.Current, version = 1, iconUrl = "", baseUrl = file.baseUrl, code = file.code, extra = file.extra,
         )
         val opened = manager.open(probe)
         manager.close(probe.id)
         when (opened) {
             is SourceResult.Err -> ImportSourceState(problem = opened.error.message)
 
-            is SourceResult.Ok -> {
-                ImportSourceState(
-                    name = path.name
-                        .substringBeforeLast('.')
-                        .takeIf { it.lowercase() != "index" }
-                        .orEmpty(),
-                    code = text,
-                )
-            }
+            is SourceResult.Ok -> file
         }
     }
 
@@ -62,6 +55,7 @@ class SourceFileImporter(private val manager: SourceManager, private val sources
             InstalledSource(
                 id = id, repoUrl = null, name = draft.name.trim().ifEmpty { id }, lang = draft.lang.ifBlank { "multi" }, kind = draft.kind,
                 engineKind = EngineKind.Current, version = (before?.version ?: 0) + 1, iconUrl = draft.iconUrl, baseUrl = draft.baseUrl, code = draft.code,
+                extra = draft.extra,
             ),
         )
     }

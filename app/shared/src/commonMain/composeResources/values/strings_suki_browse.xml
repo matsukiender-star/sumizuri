@@ -17,4 +17,5 @@
     <string name="folder_face_pick">Choose a picture</string>
     <string name="folder_face_pick_again">Change the picture</string>
     <string name="folder_face_pick_failed">That file is not a picture</string>
+    <string name="suki_export_source">Export as a file</string>
 </resources>

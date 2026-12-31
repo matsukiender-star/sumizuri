@@ -105,6 +105,8 @@ data class ImportSourceState(
     val iconUrl: String = "",
     val kind: Kind = Kind.Manga,
     val code: String = "",
+    // What the source needs beside its code, such as the hosts it may reach.
+    val extra: String = "",
     // The file is being read and started once to see what it says.
     val busy: Boolean = false,
     val problem: String? = null,

@@ -167,7 +167,8 @@ class ExtensionEditorViewModel(
         }
     }
 
-    private fun draft(): InstalledSource {
+    // What the page holds now, which is also what goes out as a file.
+    fun draft(): InstalledSource {
         val now = mutable.value
         return InstalledSource(
             id = localId ?: sourceId ?: "draft", repoUrl = null, name = now.name, lang = now.lang, kind = now.kind, engineKind = EngineKind.Current,

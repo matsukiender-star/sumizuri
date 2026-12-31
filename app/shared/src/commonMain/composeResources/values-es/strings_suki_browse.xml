@@ -17,4 +17,5 @@
     <string name="folder_face_pick">Elegir una imagen</string>
     <string name="folder_face_pick_again">Cambiar la imagen</string>
     <string name="folder_face_pick_failed">Ese archivo no es una imagen</string>
+    <string name="suki_export_source">Exportar como archivo</string>
 </resources>

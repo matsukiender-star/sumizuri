@@ -24,4 +24,7 @@ data class ExtensionEditorState(
 ) {
     // A new extension can be saved as the template is, and one that was opened once something changed.
     val canSave: Boolean get() = !saving && name.isNotBlank() && (dirty || (sourceId == null && savedAs == null))
+
+    // Suki: a source of a repo goes out as a file only once it is a copy of the person's own.
+    val canExport: Boolean get() = name.isNotBlank() && code.isNotBlank() && (!fromRepo || savedAs != null)
 }

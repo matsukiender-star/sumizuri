@@ -27,6 +27,7 @@ import com.sumizuri.app.shared.resources.editor_keep_editing
 import com.sumizuri.app.shared.resources.ext_edit_discard_message
 import com.sumizuri.app.source.model.CommentSort
 import com.sumizuri.app.source.model.SourceCatalog
+import com.sumizuri.app.feature.browse.extensions.rememberSourceExporter
 import com.sumizuri.app.source.model.SourceChapter
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.ui.kit.art.InkButton
@@ -39,6 +40,7 @@ import com.sumizuri.app.ui.language.stringResource
 class ExtensionEditorActions(
     val onClose: () -> Unit,
     val onSave: () -> Unit,
+    val onExport: () -> Unit,
     val onName: (String) -> Unit,
     val onLang: (String) -> Unit,
     val onKind: (Kind) -> Unit,
@@ -83,10 +85,12 @@ fun ExtensionEditorRoute(sourceId: String?, onBack: () -> Unit) {
         leaving =
             true
     }
-    val actions = remember(viewModel, onBack) {
+    val export = rememberSourceExporter()
+    val actions = remember(viewModel, onBack, export) {
         ExtensionEditorActions(
             onClose = { if (viewModel.state.value.dirty) leaving = true else onBack() },
             onSave = viewModel::onSave,
+            onExport = { export(viewModel.draft()) },
             onName = viewModel::onName,
             onLang = viewModel::onLang,
             onKind = viewModel::onKind,

@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.PushPin
@@ -24,6 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.sumizuri.app.data.local.LocalSources
+import com.sumizuri.app.feature.browse.extensions.isOwn
+import com.sumizuri.app.feature.browse.extensions.rememberSourceExporter
 import com.sumizuri.app.shared.resources.Res
 import com.sumizuri.app.shared.resources.browse_pin
 import com.sumizuri.app.shared.resources.browse_turn_off
@@ -35,6 +38,7 @@ import com.sumizuri.app.shared.resources.ext_edit_open_code
 import com.sumizuri.app.shared.resources.folder_move
 import com.sumizuri.app.shared.resources.source_migrate_titles
 import com.sumizuri.app.shared.resources.source_remove_menu
+import com.sumizuri.app.shared.resources.suki_export_source
 import com.sumizuri.app.shared.resources.title_action_web
 import com.sumizuri.app.source.repo.EngineKind
 import com.sumizuri.app.source.repo.InstalledSource
@@ -71,6 +75,7 @@ internal fun SourceMenu(
 ) {
     val openSite = LocalOpenSite.current
     val local = LocalSources.isLocal(source.id)
+    val export = if (source.isOwn) rememberSourceExporter() else null
     AppMenu(open, onDismiss) {
         Item(if (pinned) Res.string.browse_unpin else Res.string.browse_pin, Icons.Outlined.PushPin) {
             onDismiss()
@@ -108,6 +113,12 @@ internal fun SourceMenu(
             Item(Res.string.ext_edit_open_code, Icons.Outlined.Code) {
                 onDismiss()
                 calls.onEditCode(source)
+            }
+        }
+        export?.let { save ->
+            Item(Res.string.suki_export_source, Icons.Outlined.FileUpload) {
+                onDismiss()
+                save(source)
             }
         }
         Item(
