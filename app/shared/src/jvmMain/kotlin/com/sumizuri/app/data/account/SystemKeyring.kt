@@ -14,6 +14,10 @@ private const val Account = "device-key"
 private const val IvBytes = 12
 private const val TagBits = 128
 private const val WaitSeconds = 20L
+private const val SecretsBus = "org.freedesktop.secrets"
+
+// The store in an answer of busctl such as o "/org/freedesktop/secrets/collection/login", or null for "/", which means there is none.
+internal fun storePath(answer: String): String? = answer.substringAfter('"', "").substringBefore('"').takeIf { it.length > 1 }
 
 // A key of the app kept in the key store of the system, the Keychain on a Mac and the Secret Service of the desktop on Linux, which seals secrets with AES-GCM. A new key is made only when the store says it has none, never when the store is locked or missing, so a secret sealed before is never left without its key.
 internal object SystemKeyring {
@@ -59,6 +63,11 @@ internal object SystemKeyring {
             AppLog.warn("secret", "the key store of the system cannot be used, secrets are kept in a private file only")
             return null
         }
+        // Suki: on Linux, storing with no default store asks the person to make one, with a password, at every start.
+        if (!mac && !defaultStoreOpen()) {
+            AppLog.info("secret", "no open key store on this system, secrets are kept in a private file only")
+            return null
+        }
         val made = ByteArray(32).also(SecureRandom()::nextBytes)
         val encoded = Base64.getEncoder().encodeToString(made)
         val stored = if (mac) {
@@ -78,6 +87,19 @@ internal object SystemKeyring {
         }
         AppLog.info("secret", "a key for secrets was made in the key store of the system")
         return SecretKeySpec(made, "AES")
+    }
+
+    // Suki: a locked store also hides the key it holds, so a new one must not be made over it. Without busctl it cannot be told, and the store is used as before.
+    private fun defaultStoreOpen(): Boolean {
+        val asked = run(
+            listOf("busctl", "--user", "call", SecretsBus, "/org/freedesktop/secrets", "org.freedesktop.Secret.Service", "ReadAlias", "s", "default"),
+        )
+        if (asked?.first != 0) return true
+        val store = storePath(asked.second) ?: return false
+        val locked = run(
+            listOf("busctl", "--user", "get-property", SecretsBus, store, "org.freedesktop.Secret.Collection", "Locked"),
+        )
+        return locked?.second?.trim() != "b true"
     }
 
     // The key is handed over as a typed line, since what stands on the command line of a program can be seen by every other program. That way says nothing of a failure, so the key is read back, and only when it is not there the plain command is used.
