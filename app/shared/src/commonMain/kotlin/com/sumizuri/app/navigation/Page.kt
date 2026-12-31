@@ -100,6 +100,9 @@ sealed interface Page {
     // A live IPTV channel playing in its own screen without progress tracking.
     // Suki: the player of the Live tab.
     data class LivePlayer(val playlistId: String, val channelId: String) : Page
+
+    // Suki: identifies an anime title from a screenshot via trace.moe.
+    data object IdentifyAnime : Page
 }
 
 // A page that draws to the edges of the screen, under the bars of the system, and keeps its own controls clear of them: the reader and the player fill the screen, and a title page has its cover behind the status bar. Every other page is kept clear of the bars as a whole.

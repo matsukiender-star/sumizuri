@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ImageSearch
 import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +44,8 @@ import com.sumizuri.app.shared.resources.global_search_no_sources
 import com.sumizuri.app.shared.resources.global_search_no_sources_kind
 import com.sumizuri.app.shared.resources.global_search_none
 import com.sumizuri.app.shared.resources.global_search_title
+import com.sumizuri.app.shared.resources.suki_identify_short
+import com.sumizuri.app.shared.resources.suki_identify_title
 import com.sumizuri.app.source.model.SourceEntry
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.ui.kit.art.InkCircularProgressIndicator
@@ -60,6 +63,7 @@ import com.sumizuri.app.ui.kit.page.HidingBarFrame
 import com.sumizuri.app.ui.kit.page.PageGutter
 import com.sumizuri.app.ui.kit.page.PageTopBar
 import com.sumizuri.app.ui.kit.page.ReadableWidth
+import com.sumizuri.app.ui.kit.page.TopBarButton
 import com.sumizuri.app.ui.kit.page.hidingBarRoom
 import com.sumizuri.app.ui.kit.scroll.mouseDragScroll
 import com.sumizuri.app.ui.language.stringResource
@@ -83,6 +87,7 @@ internal fun GlobalSearchScreen(
     onRetrySource: (String) -> Unit,
     onSolveSource: (String, String) -> Unit,
     onMore: (InstalledSource) -> Unit,
+    onIdentify: () -> Unit = {},
     onOpen: (InstalledSource, SourceEntry) -> Unit,
 ) {
     // A page opened with a name to search shows its results, with no keyboard over them.
@@ -101,7 +106,7 @@ internal fun GlobalSearchScreen(
             }
         }
     }
-    HidingBarFrame(top = { SearchTop(state, onBack, onQuery, onKind) }) {
+    HidingBarFrame(top = { SearchTop(state, onBack, onQuery, onKind, onIdentify) }) {
         val results = rememberLazyListState()
         FollowHidingBar(results)
         LazyColumn(
@@ -148,9 +153,17 @@ private fun SearchTop(
     onBack: () -> Unit,
     onQuery: (String) -> Unit,
     onKind: (Kind?) -> Unit,
+    onIdentify: () -> Unit,
 ) {
     Column {
-        PageTopBar(stringResource(Res.string.global_search_title), onBack = onBack)
+        PageTopBar(stringResource(Res.string.global_search_title), onBack = onBack) {
+            TopBarButton(
+                onIdentify,
+                Icons.Outlined.ImageSearch,
+                stringResource(Res.string.suki_identify_title),
+                shortLabel = stringResource(Res.string.suki_identify_short),
+            )
+        }
         Column(
             Modifier.widthIn(max = ReadableWidth).padding(horizontal = PageGutter),
             verticalArrangement = Arrangement.spacedBy(8.dp),

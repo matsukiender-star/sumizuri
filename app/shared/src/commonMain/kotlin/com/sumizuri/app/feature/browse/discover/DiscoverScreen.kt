@@ -103,6 +103,8 @@ internal class DiscoverCalls(
     val onAdd: (Pick) -> Unit = {},
     // Turns Browse into the list of the sources.
     val onShowSources: () -> Unit = {},
+    // Suki: opens screenshot anime identification.
+    val onIdentify: () -> Unit = {},
 )
 
 // What changes the parts of the page.

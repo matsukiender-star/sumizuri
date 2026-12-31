@@ -22,6 +22,7 @@ fun BrowseRoute(
     onManage: () -> Unit,
     onEditSource: (InstalledSource) -> Unit,
     onOpenSaved: (Long) -> Unit,
+    onIdentify: () -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val choice = viewModel { BrowseLookViewModel(container.settings) }
@@ -40,6 +41,7 @@ fun BrowseRoute(
             onEditSource,
             onOpenSaved,
             onShowSources = { choice.onLook(BrowseLook.Sources) },
+            onIdentify = onIdentify,
         )
 
         BrowseLook.Sources -> SourceListRoute(
@@ -48,6 +50,7 @@ fun BrowseRoute(
             onManage,
             onEditSource,
             onShowDiscovery = { choice.onLook(BrowseLook.Discovery) },
+            onIdentify = onIdentify,
         )
     }
 }

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="suki_identify_title">Identificar anime</string>
+    <string name="suki_identify_short">Identificar</string>
+    <string name="suki_identify_subtitle">Encuentra el título desde una captura</string>
+    <string name="suki_identify_notice">La imagen que elijas se envía a trace.moe solo cuando pulses Identificar.</string>
+    <string name="suki_identify_pick">Elegir imagen</string>
+    <string name="suki_identify_pick_again">Cambiar imagen</string>
+    <string name="suki_identify_paste">Pegar (Ctrl+V)</string>
+    <string name="suki_identify_run">Identificar</string>
+    <string name="suki_identify_searching">Buscando la escena…</string>
+    <string name="suki_identify_hint_pick">Elige una captura de tu dispositivo para buscarla.</string>
+    <string name="suki_identify_hint_paste">Elige una captura o pégala con Ctrl+V.</string>
+    <string name="suki_identify_clipboard_empty">No hay ninguna imagen en el portapapeles.</string>
+    <string name="suki_identify_bad_preview">Ese archivo no se pudo mostrar como imagen.</string>
+    <string name="suki_identify_episode">Episodio %1$s</string>
+    <string name="suki_identify_episode_unknown">Episodio sin dato</string>
+    <string name="suki_identify_similarity">%1$d%% de parecido</string>
+    <string name="suki_identify_doubtful">Dudoso</string>
+    <string name="suki_identify_results_hint">Toca un resultado para buscarlo en tus fuentes.</string>
+    <string name="suki_identify_empty">No se encontró ninguna escena que coincida.</string>
+    <string name="suki_identify_err_offline">No se pudo conectar con trace.moe. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="suki_identify_err_limited">Se alcanzó el límite de uso de trace.moe. Espera un poco e inténtalo de nuevo.</string>
+    <string name="suki_identify_err_too_large">Esa imagen es demasiado grande (máximo 25 MB).</string>
+    <string name="suki_identify_err_invalid">trace.moe no pudo leer esa imagen. Prueba con otra captura.</string>
+    <string name="suki_identify_err_server">trace.moe devolvió un error: %1$s</string>
+    <string name="suki_identify_err_unknown">No se pudo identificar esa imagen.</string>
+</resources>

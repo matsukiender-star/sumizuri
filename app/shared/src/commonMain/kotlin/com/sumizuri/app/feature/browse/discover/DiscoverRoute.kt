@@ -27,6 +27,7 @@ internal fun DiscoverRoute(
     onEditSource: (InstalledSource) -> Unit,
     onOpenSaved: (Long) -> Unit,
     onShowSources: () -> Unit,
+    onIdentify: () -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val viewModel = viewModel {
@@ -51,7 +52,17 @@ internal fun DiscoverRoute(
     // Suki: a suggestion added from its menu first asks when the library has a title of the same name.
     val guard = rememberDuplicateGuard(onOpen = onOpenSaved)
     val calls = remember(
-        viewModel, care, onOpenSource, onOpenEntry, onSearch, onManage, onEditSource, onOpenSaved, onShowSources, guard,
+        viewModel,
+        care,
+        onOpenSource,
+        onOpenEntry,
+        onSearch,
+        onManage,
+        onEditSource,
+        onOpenSaved,
+        onShowSources,
+        onIdentify,
+        guard,
     ) {
         DiscoverCalls(
             viewModel::onKind,
@@ -78,6 +89,7 @@ internal fun DiscoverRoute(
             viewModel::onShowHidden,
             onAdd = { pick -> guard(pick.entry.names, pick.source.kind, -1L) { viewModel.onQuickAdd(pick) } },
             onShowSources = onShowSources,
+            onIdentify = onIdentify,
         )
     }
     DiscoverScreen(state, calls)

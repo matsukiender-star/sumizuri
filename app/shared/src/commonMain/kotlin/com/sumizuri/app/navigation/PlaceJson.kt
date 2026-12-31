@@ -162,6 +162,9 @@ internal object PlaceJson {
                                 // Live playback is never restored on restart.
                                 // Suki: the player of the Live tab.
                                 is Page.LivePlayer -> put("type", "live_player")
+
+                                // Suki: screenshot anime identifier.
+                                Page.IdentifyAnime -> put("type", "identify_anime")
                             }
                         },
                     )
@@ -226,6 +229,8 @@ internal object PlaceJson {
                 "web" -> text("url")?.let { Page.Web(it) }
 
                 "global_search" -> Page.GlobalSearch(text("query").orEmpty(), text("kind")?.toIntOrNull())
+
+                "identify_anime" -> Page.IdentifyAnime
 
                 "block_script" -> text("block")?.let { Page.BlockScript(it) }
 

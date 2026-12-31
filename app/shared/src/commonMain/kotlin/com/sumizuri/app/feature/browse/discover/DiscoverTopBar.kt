@@ -8,6 +8,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.ImageSearch
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.RestartAlt
@@ -44,6 +45,8 @@ import com.sumizuri.app.shared.resources.more
 import com.sumizuri.app.shared.resources.nav_search
 import com.sumizuri.app.shared.resources.profile_edit_short
 import com.sumizuri.app.shared.resources.sources_count
+import com.sumizuri.app.shared.resources.suki_identify_short
+import com.sumizuri.app.shared.resources.suki_identify_title
 import com.sumizuri.app.ui.kit.art.InkTonalButton
 import com.sumizuri.app.ui.kit.menu.AppMenu
 import com.sumizuri.app.ui.kit.menu.AppMenuItem
@@ -93,6 +96,12 @@ internal fun DiscoverTopBar(state: DiscoverState, calls: DiscoverCalls, tools: E
         }
         // Hides the sources and titles for adults, the same setting as on the page of the sources and in the library.
         AgeLimitButton()
+        TopBarButton(
+            calls.onIdentify,
+            Icons.Outlined.ImageSearch,
+            stringResource(Res.string.suki_identify_title),
+            shortLabel = stringResource(Res.string.suki_identify_short),
+        )
         if (state.sourceCount > 0) {
             // Suki: with one source chosen, the search is its own page, with its whole catalog, the one before Browse.
             val one = state.chosen

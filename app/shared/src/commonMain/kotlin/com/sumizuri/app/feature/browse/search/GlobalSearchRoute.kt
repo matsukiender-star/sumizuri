@@ -18,6 +18,7 @@ fun GlobalSearchRoute(
     onBack: () -> Unit,
     onOpenSaved: (Long) -> Unit,
     onOpenPreview: (InstalledSource, SourceEntry) -> Unit,
+    onIdentify: () -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     // Suki: one model per search: without a key the app-wide store hands back the first one, still holding its old words.
@@ -36,6 +37,7 @@ fun GlobalSearchRoute(
         onRetrySource = viewModel::onRetrySource,
         onSolveSource = viewModel::onSolveSource,
         onMore = viewModel::onMore,
+        onIdentify = onIdentify,
     ) { source, entry ->
         // An entry that is saved already opens as the saved title.
         scope.launch {

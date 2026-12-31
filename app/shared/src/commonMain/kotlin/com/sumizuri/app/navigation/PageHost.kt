@@ -9,6 +9,7 @@ import com.sumizuri.app.feature.backup.BackupRoute
 import com.sumizuri.app.feature.blockscript.BlockScriptRoute
 import com.sumizuri.app.feature.browse.editor.ExtensionEditorRoute
 import com.sumizuri.app.feature.browse.extensions.ReposRoute
+import com.sumizuri.app.feature.browse.identify.IdentifyAnimeRoute
 import com.sumizuri.app.feature.browse.repo.RepoRoute
 import com.sumizuri.app.feature.browse.search.GlobalSearchRoute
 import com.sumizuri.app.feature.browse.source.SourceBrowseRoute
@@ -218,6 +219,12 @@ fun PageHost(page: Page, navigation: NavigationViewModel) {
             onBack = navigation::pop,
             onOpenSaved = { navigation.push(Page.Saved(it)) },
             onOpenPreview = { source, entry -> navigation.push(Page.Preview(source, entry)) },
+            onIdentify = { navigation.push(Page.IdentifyAnime) },
+        )
+
+        Page.IdentifyAnime -> IdentifyAnimeRoute(
+            onBack = navigation::pop,
+            onSearch = { navigation.push(Page.GlobalSearch(it)) },
         )
 
         is Page.Preview -> if (LocalTv.current) {

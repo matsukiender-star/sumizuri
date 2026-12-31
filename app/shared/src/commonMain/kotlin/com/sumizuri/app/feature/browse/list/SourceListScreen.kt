@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.ImageSearch
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -44,6 +45,7 @@ import com.sumizuri.app.shared.resources.repos_by_hand
 import com.sumizuri.app.shared.resources.repos_find_source
 import com.sumizuri.app.shared.resources.repos_no_match
 import com.sumizuri.app.shared.resources.sources_count
+import com.sumizuri.app.shared.resources.suki_identify_title
 import com.sumizuri.app.source.repo.InstalledSource
 import com.sumizuri.app.ui.kit.card.AppListRow
 import com.sumizuri.app.ui.kit.card.SectionHead
@@ -73,6 +75,7 @@ internal class SourceListCalls(
     val onManage: () -> Unit,
     val onShowDiscovery: () -> Unit,
     val source: SourceCalls,
+    val onIdentify: () -> Unit = {},
 )
 
 // Browse as a list: a field that finds a source by its name or site, the kinds and the grouping, a notice of updates, a row of pinned and lately used sources, then each group as tiles with the hidden and the turned off ones at the end. A tap opens a source, and nothing is asked of any of them before that.
@@ -180,6 +183,9 @@ private fun TopBar(state: SourceListState, calls: SourceListCalls) {
     ) {
         // Hides the sources and titles for adults, the same setting as on the page of the sources and in the library.
         AgeLimitButton()
+        IconButton(calls.onIdentify) {
+            Icon(Icons.Outlined.ImageSearch, stringResource(Res.string.suki_identify_title))
+        }
         if (count > 0) {
             IconButton({ calls.onSearch("", state.kind) }) {
                 Icon(Icons.Outlined.Search, stringResource(Res.string.global_search_title))

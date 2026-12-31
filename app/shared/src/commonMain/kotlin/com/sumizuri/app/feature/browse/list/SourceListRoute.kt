@@ -20,6 +20,7 @@ internal fun SourceListRoute(
     onManage: () -> Unit,
     onEditSource: (InstalledSource) -> Unit,
     onShowDiscovery: () -> Unit,
+    onIdentify: () -> Unit = {},
 ) {
     val container = LocalAppContainer.current
     val viewModel = viewModel {
@@ -36,8 +37,17 @@ internal fun SourceListRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val removing by care.removing.collectAsStateWithLifecycle()
     val moveToFolder = rememberFolderMover(container.session)
-    val calls =
-        remember(viewModel, care, onOpenSource, onSearch, onManage, onEditSource, onShowDiscovery, moveToFolder) {
+    val calls = remember(
+        viewModel,
+        care,
+        onOpenSource,
+        onSearch,
+        onManage,
+        onEditSource,
+        onShowDiscovery,
+        onIdentify,
+        moveToFolder,
+    ) {
             SourceListCalls(
                 onKind = viewModel::onKind,
                 onGrouping = viewModel::onGrouping,
@@ -49,6 +59,7 @@ internal fun SourceListRoute(
                 onSearch = onSearch,
                 onManage = onManage,
                 onShowDiscovery = onShowDiscovery,
+                onIdentify = onIdentify,
                 source = SourceCalls(
                     care::onPin,
                     care::onEnabled,

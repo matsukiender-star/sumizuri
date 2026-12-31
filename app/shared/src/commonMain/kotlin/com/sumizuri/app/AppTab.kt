@@ -82,6 +82,7 @@ internal fun AppTab(tab: Destination, tabs: List<Destination>, navigation: Navig
                 },
                 onEditSource = { navigation.push(Page.ExtensionEditor(it.id)) },
                 onOpenSaved = { navigation.push(Page.Saved(it)) },
+                onIdentify = { navigation.push(Page.IdentifyAnime) },
             )
         }
 
