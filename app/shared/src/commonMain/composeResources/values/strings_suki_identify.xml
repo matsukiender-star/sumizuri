@@ -15,7 +15,7 @@
     <string name="suki_identify_bad_preview">That file could not be shown as an image.</string>
     <string name="suki_identify_episode">Episode %1$s</string>
     <string name="suki_identify_episode_unknown">Episode unknown</string>
-    <string name="suki_identify_similarity">%1$d%% match</string>
+    <string name="suki_identify_similarity">%1$d% match</string>
     <string name="suki_identify_doubtful">Uncertain</string>
     <string name="suki_identify_results_hint">Tap a result to search for it in your sources.</string>
     <string name="suki_identify_empty">No matching anime scene was found.</string>

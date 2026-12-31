@@ -15,7 +15,7 @@
     <string name="suki_identify_bad_preview">Ese archivo no se pudo mostrar como imagen.</string>
     <string name="suki_identify_episode">Episodio %1$s</string>
     <string name="suki_identify_episode_unknown">Episodio sin dato</string>
-    <string name="suki_identify_similarity">%1$d%% de parecido</string>
+    <string name="suki_identify_similarity">%1$d% de parecido</string>
     <string name="suki_identify_doubtful">Dudoso</string>
     <string name="suki_identify_results_hint">Toca un resultado para buscarlo en tus fuentes.</string>
     <string name="suki_identify_empty">No se encontró ninguna escena que coincida.</string>

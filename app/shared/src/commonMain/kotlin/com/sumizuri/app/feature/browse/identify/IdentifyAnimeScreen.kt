@@ -198,7 +198,7 @@ internal fun IdentifyAnimeScreen(
                     )
                 }
                 items(state.matches, key = { "${it.title}|${it.episode}|${it.fromSeconds}|${it.similarity}" }) { match ->
-                    MatchCard(match, onClick = { onOpenMatch(match.title) }, Modifier.widthIn(max = ReadableWidth))
+                    MatchCard(match, onClick = { onOpenMatch(match.searchTitle) }, Modifier.widthIn(max = ReadableWidth))
                 }
             }
         }

@@ -24,6 +24,8 @@ data class TraceMoeMatch(
     val fromSeconds: Double,
     val similarity: Double,
     val imageUrl: String?,
+    // The name sources are searched by: most know the romaji one, and few have a season in it.
+    val searchTitle: String = title,
 ) {
     val percent: Int get() = (similarity * 100.0).roundToInt().coerceIn(0, 100)
     val doubtful: Boolean get() = similarity < TraceMoeDoubtfulThreshold
@@ -106,6 +108,7 @@ fun parseTraceMoeResponse(statusCode: Int, body: String): TraceMoeOutcome {
         .list()
         .mapNotNull { it.obj()?.toMatch() }
         .sortedByDescending { it.similarity }
+        .distinctBy { it.title to it.episode }
     return if (items.isEmpty()) TraceMoeOutcome.Empty else TraceMoeOutcome.Matches(items)
 }
 
@@ -115,9 +118,8 @@ private fun isRateLimitMessage(message: String): Boolean =
         message.contains("limit", ignoreCase = true)
 
 private fun JsonObject.toMatch(): TraceMoeMatch? {
-    val anilistTitle = this["anilist"].obj()?.get("title").obj()?.let { title ->
-        title.text("english") ?: title.text("romaji") ?: title.text("native")
-    }
+    val names = this["anilist"].obj()?.get("title").obj()
+    val anilistTitle = names.text("english") ?: names.text("romaji") ?: names.text("native")
     val title = anilistTitle ?: cleanFilename(text("filename")) ?: return null
     val episode = (this["episode"] as? JsonPrimitive)
         ?.takeIf { it !is JsonNull }
@@ -130,8 +132,13 @@ private fun JsonObject.toMatch(): TraceMoeMatch? {
         fromSeconds = number("from") ?: 0.0,
         similarity = number("similarity") ?: 0.0,
         imageUrl = text("image"),
+        searchTitle = (names.text("romaji") ?: title).withoutSeason(),
     )
 }
+
+private val SeasonEnding = Regex("""[\s:]+(season \d+|\d+(st|nd|rd|th) season)$""", RegexOption.IGNORE_CASE)
+
+private fun String.withoutSeason(): String = replace(SeasonEnding, "").ifBlank { this }
 
 private fun cleanFilename(raw: String?): String? {
     val name = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null

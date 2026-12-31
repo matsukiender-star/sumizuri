@@ -174,4 +174,15 @@ class TraceMoeParserTest {
         )
         assertEquals("0:00", formatTraceTimestamp(-5.0))
     }
+
+    @Test
+    fun sameEpisodeShowsOnceAndIsSearchedByItsRomajiName() {
+        fun hit(episode: Int, similarity: Double) =
+            """{"anilist":{"title":{"romaji":"Mushishi 2nd Season","english":"Mushi-Shi Season 2"}},"episode":$episode,"similarity":$similarity,"from":1}"""
+        val outcome = parseTraceMoeResponse(200, """{"error":"","result":[${hit(1, 0.98)},${hit(1, 0.99)},${hit(7, 0.57)}]}""")
+        val items = (outcome as TraceMoeOutcome.Matches).items
+        assertEquals(listOf(99, 57), items.map { it.percent })
+        assertEquals("Mushi-Shi Season 2", items[0].title)
+        assertEquals("Mushishi", items[0].searchTitle)
+    }
 }
