@@ -80,6 +80,8 @@ class HomeServer(
             "-Xmx96m",
             "-XX:+UseSerialGC",
             "-XX:TieredStopAtLevel=1",
+            // SQLite unpacks a library of its own and loads it, which a system that runs nothing from its temporary folder refuses.
+            "-Dorg.sqlite.tmpdir=${folder.absolutePath}",
             "-cp",
             classes.absolutePath + File.separator + "*",
             ServerMain,
@@ -125,8 +127,10 @@ class HomeServer(
             if (!ready.isCompleted) end()
         }
         if (answer == null) {
+            // Its output closes as it ends, so its code is there in a moment: 2 for settings, 3 for the database, 143 when the app gave up waiting.
+            val ended = if (started.waitFor(1, TimeUnit.SECONDS)) "code ${started.exitValue()}" else "still running"
             end()
-            AppLog.warn(Tag, "the home server did not get ready")
+            AppLog.warn(Tag, "the home server did not get ready, $ended")
             return null
         }
         up = answer

@@ -100,6 +100,7 @@ private suspend fun pairStep(work: suspend () -> Unit): SyncProblem? = try {
 } catch (cancel: CancellationException) {
     throw cancel
 } catch (problem: SyncProblem) {
+    AppLog.warn("sync", "pairing did not work, ${problem.code}: ${problem.message}")
     problem
 } catch (error: Exception) {
     SyncProblem(SyncProblem.BadAnswer, error.message ?: error::class.simpleName.orEmpty())
