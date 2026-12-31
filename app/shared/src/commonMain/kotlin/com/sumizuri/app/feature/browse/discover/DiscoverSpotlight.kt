@@ -104,7 +104,7 @@ internal fun Spotlight(picks: List<Pick>, details: Map<String, SourceEntry>, onO
             pager.canScrollForward,
             { forward ->
                 touched = true
-                pager.animateScrollToPage((pager.currentPage + if (forward) 1 else -1).coerceIn(0, picks.size - 1))
+                pager.animateScrollToPage((pager.currentPage + if (forward) 1 else -1).coerceIn(0, (picks.size - 1).coerceAtLeast(0)))
             },
             Modifier.bleed(side).fillMaxWidth(),
             hover = hover,
@@ -121,9 +121,10 @@ internal fun Spotlight(picks: List<Pick>, details: Map<String, SourceEntry>, onO
                     pageSize = PageSize.Fixed(width),
                     contentPadding = PaddingValues(horizontal = side),
                     pageSpacing = if (wide) 12.dp else side * 2,
-                    key = { picks[it].key },
+                    // Suki: the pager can ask for a card once more after the list got shorter, which closed the app.
+                    key = { picks.getOrNull(it)?.key ?: it },
                 ) { index ->
-                    val pick = picks[index]
+                    val pick = picks.getOrNull(index) ?: return@HorizontalPager
                     SpotlightCard(
                         pick,
                         details[pick.key],

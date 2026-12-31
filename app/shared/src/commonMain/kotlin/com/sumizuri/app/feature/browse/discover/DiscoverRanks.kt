@@ -84,8 +84,9 @@ internal fun RankChart(
                     contentPadding = PaddingValues(horizontal = PageGutter),
                     pageSpacing = PageGutter * 2,
                     verticalAlignment = Alignment.Top,
-                    key = { columns[it].first().key },
-                ) { index -> column(index, Modifier.fillMaxWidth()) }
+                    // Suki: the pager can ask for a column once more after the list got shorter.
+                    key = { columns.getOrNull(it)?.first()?.key ?: it },
+                ) { index -> if (index < columns.size) column(index, Modifier.fillMaxWidth()) }
                 if (columns.size > 1) PageDashes(columns.size, pager.currentPage)
             }
         }
